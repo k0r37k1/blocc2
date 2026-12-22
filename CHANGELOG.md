@@ -2,6 +2,11 @@
 
 Alle wichtigen Änderungen an Blocc 2. Aufbau nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen nach [Semantic Versioning](https://semver.org/lang/de/).
 
+## [Unveröffentlicht]
+
+### Behoben
+- Kästchen in Aufgabenlisten haben jetzt einen Namen, Screenreader lesen „Erledigt“ oder „Offen“ vor
+
 ## [1.0.0] – 2026-12-22
 
 Erste Version von Blocc 2, komplett neu geschrieben: reines PHP und Markdown-Dateien statt Laravel und Datenbank.

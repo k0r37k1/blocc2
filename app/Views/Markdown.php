@@ -1,4 +1,6 @@
-<?php declare(strict_types=1);
+<?php
+
+declare(strict_types=1);
 
 namespace Blocc\Views;
 
@@ -52,7 +54,7 @@ final class Markdown
     {
         preg_match_all('#<h([23]) id="([^"]+)">(.*?)</h\1>#s', $html, $m, PREG_SET_ORDER);
 
-        return array_map(fn (array $h) => [
+        return array_map(fn(array $h) => [
             'level' => (int) $h[1],
             'id' => $h[2],
             'text' => trim(html_entity_decode(strip_tags($h[3]), ENT_QUOTES | ENT_HTML5, 'UTF-8')),
@@ -62,6 +64,9 @@ final class Markdown
     public function render(string $markdown): string
     {
         $html = (string) $this->converter->convert($markdown);
+
+        // Aufgabenlisten: Ohne Namen lesen Screenreader nur „Kontrollkästchen“ vor (WCAG 4.1.2).
+        $html = strtr($html, ['<input checked' => '<input aria-label="Erledigt" checked', '<input disabled' => '<input aria-label="Offen" disabled']);
 
         // Scrollbare Codeblöcke müssen per Tastatur erreichbar sein (WCAG 2.1.1). Rohes HTML ist gestrippt, also nur eigene <pre>.
         return (string) preg_replace('/<pre(?=[\s>])/', '<pre tabindex="0"', $html);

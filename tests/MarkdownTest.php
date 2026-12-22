@@ -1,4 +1,6 @@
-<?php declare(strict_types=1);
+<?php
+
+declare(strict_types=1);
 
 namespace Blocc\Tests;
 
@@ -9,7 +11,7 @@ final class MarkdownTest extends TestCase
 {
     private function md(string $src): string
     {
-        return (new Markdown('example.org'))->render($src);
+        return new Markdown('example.org')->render($src);
     }
 
     public function testRendersBasicMarkdown(): void
@@ -31,6 +33,14 @@ final class MarkdownTest extends TestCase
         $html = $this->md('[klick](javascript:alert(1))');
 
         $this->assertStringNotContainsString('javascript:', $html);
+    }
+
+    public function testTaskListBoxesHaveANameForScreenReaders(): void
+    {
+        $html = $this->md("- [ ] eins\n- [x] zwei\n\n`<input >`");
+        $this->assertStringContainsString('<input aria-label="Offen" disabled', $html);
+        $this->assertStringContainsString('<input aria-label="Erledigt" checked', $html);
+        $this->assertSame(2, substr_count($html, 'aria-label'), 'Code bleibt unverändert');
     }
 
     public function testExternalLinksGetRelAndInternalDoNot(): void
