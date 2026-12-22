@@ -1,5 +1,7 @@
 # Blocc 2
 
+[![Testabdeckung](https://coveralls.io/repos/github/k0r37k1/blocc2/badge.svg?branch=main)](https://coveralls.io/github/k0r37k1/blocc2?branch=main)
+
 Ein schlankes Blog ohne Datenbank. Beiträge sind einfache Markdown-Dateien, geschrieben wird im eigenen Dashboard. Es läuft mit reinem PHP auf normalem Webspace: entpacken, hochladen, anmelden, losschreiben.
 
 Blocc 2 ist für alle gedacht, die ein eigenes Blog zu beliebigen Themen führen wollen, ohne ein großes CMS zu pflegen.

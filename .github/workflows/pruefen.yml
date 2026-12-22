@@ -30,10 +30,21 @@ jobs:
         with:
           php-version: ${{ matrix.php }}
           extensions: mbstring, gd, zip, sodium
-          coverage: none
+          coverage: ${{ matrix.php == '8.5' && 'pcov' || 'none' }}
       - run: composer install --no-interaction --no-progress
       - run: mkdir -p storage && bin/build
       - run: bin/check
+      # Eine PHP-Version genügt, sonst zählt Coveralls jede Zeile doppelt.
+      - name: Testabdeckung messen
+        if: matrix.php == '8.5'
+        run: vendor/bin/phpunit --no-progress --coverage-text --only-summary-for-coverage-text --coverage-cobertura=cobertura.xml
+      - name: Testabdeckung an Coveralls
+        if: matrix.php == '8.5'
+        uses: coverallsapp/github-action@8d6379e14d29928660c4ba802d8e85393440b329 # v2.3.8
+        with:
+          file: cobertura.xml
+          format: cobertura
+          fail-on-error: false # Fällt Coveralls aus, bleibt unsere Prüfung grün.
 
   browser:
     name: Browser und Barrierefreiheit
