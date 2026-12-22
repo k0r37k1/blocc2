@@ -1,0 +1,13 @@
+{
+  "name": "blocc2-e2e",
+  "private": true,
+  "description": "Browser-Tests für Blog und Dashboard. Nur zum Entwickeln, nicht zum Betrieb.",
+  "type": "module",
+  "scripts": {
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.1"
+  }
+}

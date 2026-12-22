@@ -100,10 +100,13 @@ bin/serve
 |---|---|
 | `bin/serve` | Blog auf <http://localhost:8080> starten |
 | `bin/build` | CSS bauen |
-| `bin/check` | Tests, PHPStan und Template-Prüfung |
+| `bin/check` | Tests, PHPStan, Code-Stil und Template-Prüfung |
+| `vendor/bin/php-cs-fixer fix` | Code-Stil automatisch richten |
+| `npm ci --prefix e2e` | Browser-Tests einmalig installieren (Node und Chrome nötig) |
+| `npm test --prefix e2e` | Blog und Dashboard im Browser prüfen, mit Barrierefreiheit nach WCAG 2.2 AA |
 | `bin/clear-cache` | Cache leeren |
 | `lefthook install` | Prüfungen vor jedem Commit und Push einschalten ([Lefthook](https://github.com/evilmartians/lefthook) nötig) |
-| `bin/release` | Pakete in `dist/` bauen |
+| `bin/release` | Alles prüfen, auch auf bekannte Sicherheitslücken, und Pakete in `dist/` bauen |
 
 Der Code folgt Model-View-Controller:
 

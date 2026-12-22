@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# Alles prüfen: Tests, statische Analyse, Template-Syntax. Vor jedem Deploy ausführen.
+# Alles prüfen: Tests, statische Analyse, Code-Stil, Template-Syntax. Vor jedem Deploy ausführen.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 vendor/bin/phpunit
 vendor/bin/phpstan analyse --no-progress --memory-limit=512M
+vendor/bin/php-cs-fixer check --show-progress=none
 vendor/bin/latte-lint themes
 vendor/bin/latte-lint app/Views/admin
 php -l public/index.php >/dev/null && echo "index.php: Syntax ok"

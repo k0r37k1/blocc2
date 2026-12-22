@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Frisches Blog für die Browser-Tests, wie nach dem Entpacken. Die eigenen Inhalte und Zugangsdaten des Projekts bleiben unberührt.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+site=$PWD/e2e/.site
+rm -rf "$site"
+mkdir -p "$site"/{config,content/pages,storage,public}
+cp -R app themes modules version.json "$site/"
+cp config/site.php "$site/config/"
+cp -R public/index.php public/favicon.svg public/assets "$site/public/"
+mkdir "$site/public/uploads" "$site/bin"
+rm -f "$site"/public/assets/eigen.*
+cp bin/dev-router.php "$site/bin/"
+cp -R release/content/posts "$site/content/"
+cp -R e2e/content/. "$site/content/"
+ln -s "$PWD/vendor" "$site/vendor"
+printf "<?php return ['url' => 'http://localhost:%s'];\n" "$PORT" > "$site/config/local.php"
+cd "$site"
+exec php -d upload_max_filesize=64M -d post_max_size=72M -S "localhost:$PORT" -t public bin/dev-router.php

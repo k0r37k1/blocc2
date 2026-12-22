@@ -8,6 +8,9 @@ pre-commit:
     - name: PHPStan
       glob: "*.php"
       run: vendor/bin/phpstan analyse --no-progress --memory-limit=512M
+    - name: Code-Stil
+      glob: "*.php"
+      run: vendor/bin/php-cs-fixer check --config=.php-cs-fixer.dist.php --path-mode=intersection --show-progress=none --diff {staged_files}
     - name: Templates
       glob: "*.latte"
       run: vendor/bin/latte-lint themes && vendor/bin/latte-lint app/Views/admin
@@ -19,5 +22,7 @@ pre-push:
       run: vendor/bin/phpunit --no-progress
     - name: PHPStan
       run: vendor/bin/phpstan analyse --no-progress --memory-limit=512M
+    - name: Code-Stil
+      run: vendor/bin/php-cs-fixer check --show-progress=none
     - name: Templates
       run: vendor/bin/latte-lint themes && vendor/bin/latte-lint app/Views/admin

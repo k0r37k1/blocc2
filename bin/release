@@ -5,6 +5,11 @@ cd "$(dirname "$0")/.."
 root=$PWD
 bin/build
 bin/check
+npm test --prefix e2e -- --reporter=dot
+# Bekannte Sicherheitslücken in Paketen (braucht Internet)
+php -d error_reporting=0 composer.phar audit --locked
+npm audit --prefix editor --package-lock-only
+npm audit --prefix e2e --package-lock-only
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 full=$tmp/blocc2
