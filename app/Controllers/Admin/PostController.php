@@ -157,6 +157,7 @@ final class PostController extends Controller
         $saved = new Post($slug, $title, $date, $updated?->setTimezone(new \DateTimeZone(date_default_timezone_get())), $tags, $values['summary'], $values['draft'], $body, $values['category'], $values['image'], $values['image_alt'], $aliases);
         $this->app->posts->save($saved);
         $moved && $this->app->posts->delete($original);
+        $moved && $this->app->hooks->emit('post_moved', $original, $slug);
         $moved && $this->app->hooks->emit('post_deleted', $original);
         $this->app->hooks->emit('post_saved', $saved);
         $this->invalidateCache();

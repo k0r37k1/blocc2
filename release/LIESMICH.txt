@@ -35,6 +35,12 @@ Beitraege, Seiten, Bilder, Einstellungen, Custom Code und Login sind im Update
 nicht enthalten und bleiben, wie sie sind. Den vorigen Stand legt Weg 1 in
 storage/update/old ab.
 
+MODULE (zum Beispiel blocc2_modul_comments.zip fuer Kommentare)
+Im vollen Paket ist "Comments" schon dabei. In ein bestehendes Blog ab Version
+1.1.0: ZIP entpacken und den Ordner "comments" per FTP in den Ordner "modules"
+kopieren. Danach im Dashboard unter "Kommentare" einschalten. Updates fassen den
+Ordner "modules" nie an. Mehr dazu, auch fuer eigene Module: modules/README.md.
+
 MAILS (Passwort vergessen, Aenderungen bestaetigen)
 Ohne weitere Angaben verschickt der Webspace die Mails selbst. Zuverlaessiger ist
 dein eigenes Postfach: Dashboard > Setup > Mailversand.

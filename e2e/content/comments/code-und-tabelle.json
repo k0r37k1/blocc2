@@ -1,0 +1,42 @@
+[
+ {
+  "id": "aaaaaaaaaaaa",
+  "parent": "",
+  "name": "Robin",
+  "text": "Die Tabelle hat mir sehr geholfen.\n\nGibt es das auch für ältere Versionen?",
+  "time": 1781000000,
+  "approved": true,
+  "author": false,
+  "token": "0000000000000000000000000000000000000000000000000000000000000000"
+ },
+ {
+  "id": "bbbbbbbbbbbb",
+  "parent": "aaaaaaaaaaaa",
+  "name": "Alex",
+  "text": "Ja, ein Nachtrag folgt.",
+  "time": 1781003600,
+  "approved": true,
+  "author": true,
+  "token": "0000000000000000000000000000000000000000000000000000000000000000"
+ },
+ {
+  "id": "cccccccccccc",
+  "parent": "",
+  "name": "Kim",
+  "text": "Danke für den Beitrag!",
+  "time": 1781100000,
+  "approved": true,
+  "author": false,
+  "token": "0000000000000000000000000000000000000000000000000000000000000000"
+ },
+ {
+  "id": "dddddddddddd",
+  "parent": "",
+  "name": "Werbefritze",
+  "text": "Kauft Uhren.",
+  "time": 1781200000,
+  "approved": false,
+  "author": false,
+  "token": "0000000000000000000000000000000000000000000000000000000000000000"
+ }
+]

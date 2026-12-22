@@ -60,6 +60,8 @@ final class AdminController extends Controller
         '/admin/profile' => ['GET' => [SettingsController::class, 'profilePage'], 'POST' => [SettingsController::class, 'saveProfile']],
         '/admin/code' => ['GET' => [SettingsController::class, 'codePage'], 'POST' => [SettingsController::class, 'saveCode']],
 
+        '/admin/modules' => ['GET' => [SetupController::class, 'modulesPage']],
+        '/admin/modules/*' => ['GET' => [SetupController::class, 'modulePage'], 'POST' => [SetupController::class, 'modulePage']],
         '/admin/setup' => ['GET' => [SetupController::class, 'setupPage']],
         '/admin/mail' => ['GET' => [SetupController::class, 'mailPage'], 'POST' => [SetupController::class, 'saveMail']],
         '/admin/export' => ['POST' => [SetupController::class, 'export']],

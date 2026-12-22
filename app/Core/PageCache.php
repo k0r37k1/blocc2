@@ -7,8 +7,11 @@ namespace Blocc\Core;
 /** Statische HTML-Dateien pro URL-Pfad. Dateiname = Hash, daher kein Path-Traversal. Schreiben atomar (AtomicFile). */
 final class PageCache
 {
-    /** @param \Closure(): int|null $clock Uhr (für Tests); Standard time() */
-    public function __construct(private readonly string $dir, private readonly ?\Closure $clock = null) {}
+    /**
+     * @param \Closure(): int|null $clock Uhr (für Tests); Standard time()
+     * @param string $version Stand der Module: Bei einem anderen Stand gelten die alten Seiten nicht mehr
+     */
+    public function __construct(private readonly string $dir, private readonly ?\Closure $clock = null, private readonly string $version = '') {}
 
     public function read(string $urlPath): ?string
     {
@@ -54,6 +57,6 @@ final class PageCache
 
     private function file(string $urlPath): string
     {
-        return $this->dir . '/' . hash('sha256', $urlPath) . '.html';
+        return $this->dir . '/' . hash('sha256', $this->version . $urlPath) . '.html';
     }
 }

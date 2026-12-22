@@ -1,0 +1,17 @@
+COMMENTS - Kommentare mit Moderation, Modul fuer Blocc 2
+
+Noetig: Blocc 2 Version 1.1.0 oder neuer. Aeltere Blogs zuerst aktualisieren
+(Dashboard > Setup > Update).
+
+EINBAUEN
+1. ZIP entpacken und den Ordner "comments" per FTP in den Ordner "modules" des
+   Blogs kopieren. Danach gibt es modules/comments/module.php.
+2. Im Dashboard steht unter "Module" jetzt "Comments" mit dem Status "Aktiv".
+3. Unter "Kommentare" die Kommentare einschalten. Dort liegt auch die Moderation;
+   sie ist von Haus aus an.
+
+NEUE VERSION: Dateien im Ordner modules/comments ersetzen.
+ENTFERNEN: Ordner modules/comments loeschen. Die Kommentare bleiben in
+content/comments liegen, bis du auch diesen Ordner loeschst.
+
+Lizenz: MIT, Copyright wie Blocc 2 (https://github.com/k0r37k1/blocc2)

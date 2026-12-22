@@ -32,6 +32,14 @@ final class DeployTest extends TestCase
         $this->assertMatchesRegularExpression('#new AdminController\(.*preview: .*->preview\(#s', $this->read('public/index.php'), 'sonst liefert /admin/vorschau/… immer 404');
     }
 
+    public function testTheBackupContainsTheCommentsAndFormsFromOtherSitesAreIgnored(): void
+    {
+        $index = $this->read('public/index.php');
+
+        $this->assertStringContainsString("'content/comments' => ", $index);
+        $this->assertStringContainsString('HTTP_SEC_FETCH_SITE', $index);
+    }
+
     public function testUploadsNeverRunCode(): void
     {
         $this->assertMatchesRegularExpression('#php\|phtml\|phar#', $this->read('public/uploads/.htaccess'));

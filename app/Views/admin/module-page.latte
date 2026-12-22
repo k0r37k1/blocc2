@@ -1,0 +1,8 @@
+{* Seite eines Moduls. $html kommt fertig vom Modul (Code des Betreibers) und wird deshalb nicht maskiert. *}
+{layout 'layout.latte'}
+{import '_components.latte'}
+{block content}
+<h1 class="page-title">{$pageTitle}</h1>
+{if $saved}{include saved}{/if}
+{$html|noescape}
+{/block}

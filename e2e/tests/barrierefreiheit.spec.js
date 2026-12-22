@@ -4,7 +4,7 @@ import { test, expect } from '@playwright/test';
 const BLOG = ['/', '/blog/willkommen', '/blog/code-und-tabelle', '/ueber', '/archiv', '/suche?q=code', '/tag/php', '/kategorie/technik', '/gibt-es-nicht'];
 const ADMIN = [
 	'', '/new', '/edit/willkommen', '/delete/willkommen', '/taxonomy', '/pages', '/pages/new', '/pages/edit/ueber', '/media',
-	'/settings', '/profile', '/code', '/setup', '/mail', '/password', '/identity', '/totp',
+	'/settings', '/profile', '/code', '/modules', '/modules/comments', '/setup', '/mail', '/password', '/identity', '/totp',
 ].map((path) => '/admin' + path);
 const WCAG = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 

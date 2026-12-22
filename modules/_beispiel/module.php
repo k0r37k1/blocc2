@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 // Vorlage für ein Modul: Ordner kopieren, den Unterstrich vom Namen entfernen (z. B. modules/lesezeichen/), anpassen.
-// Danach den Seiten-Cache leeren (Admin speichert etwas oder bin/clear-cache), damit die Seiten neu entstehen.
+// Danach steht es im Dashboard unter „Module“, und die Seiten entstehen von selbst neu.
 
 use Blocc\Core\Hooks;
 
@@ -25,8 +25,12 @@ return function (Hooks $hooks): void {
     $hooks->on('post_saved', function (Blocc\Models\Post $post): void {
         // $post->draft prüfen: auch Entwürfe werden gemeldet.
     });
+    $hooks->on('post_moved', function (string $from, string $to): void {});
     $hooks->on('post_deleted', function (string $slug): void {});
 
     // Eigene Adresse, z. B. /llms.txt. Eingebaute Adressen, Beiträge und Seiten gehen vor; /admin ist tabu.
     $hooks->route('/beispiel.txt', fn(): Blocc\Core\Response => new Blocc\Core\Response(200, "Hallo\n", ['Content-Type' => 'text/plain; charset=utf-8']));
+
+    // Eigene Seite im Dashboard unter /admin/modules/beispiel samt Menüpunkt. Formulare von Besuchern: siehe form() in modules/comments.
+    $hooks->addPage('beispiel', 'Beispiel', 'puzzle', fn(Blocc\Core\Request $request, string $csrf): string => '<h1 class="page-title">Beispiel</h1>');
 };

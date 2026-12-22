@@ -73,6 +73,7 @@ abstract class Controller
             str_starts_with($path, '/admin/media') => 'media',
             str_starts_with($path, '/admin/taxonomy') => 'taxonomy',
             $path === '/admin/code' => 'code',
+            str_starts_with($path, '/admin/modules') => substr($path, strlen('/admin/')), // „modules“ oder „modules/<name>“
             $path === '/admin/profile' => 'profile',
             $path === '/admin/settings' => 'settings',
             in_array($path, ['/admin/setup', '/admin/password', '/admin/identity', '/admin/mail', '/admin/confirm', '/admin/totp'], true) => 'setup',
@@ -87,6 +88,8 @@ abstract class Controller
             'site' => $this->app->site,
             'nonce' => $this->nonce,
             'editorMedia' => in_array($template, ['form', 'page-form'], true) ? json_encode($this->editorMedia(), JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES) : '[]',
+            'hasModules' => $this->app->modules !== [],
+            'modulePages' => $this->app->hooks->pages(),
             'navCurrent' => $this->navSection($r->path),
             'saved' => $status === 200 && ($r->query['saved'] ?? '') === '1',
             'deleted' => $status === 200 && ($r->query['deleted'] ?? '') === '1',

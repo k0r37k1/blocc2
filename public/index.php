@@ -69,10 +69,10 @@ $custom = new CustomCode(__DIR__ . '/assets');
 $hooks = new Hooks();
 $modules = new Modules($root . '/modules');
 $modules->load($hooks);
-foreach ($modules->errors() as $moduleError) {
-    error_log($moduleError);
+foreach (array_filter($modules->all(), is_string(...)) as $name => $error) {
+    error_log("Modul $name: $error");
 }
-$pageCache = new PageCache($root . '/storage/cache/pages');
+$pageCache = new PageCache($root . '/storage/cache/pages', version: $modules->version());
 $mailbox = new MailSettings($root . '/storage/auth/mail.json');
 
 $app = fn(): BlogController => new BlogController(
@@ -100,6 +100,7 @@ $kernel = new Kernel(
             'public/assets/eigen.js' => __DIR__ . '/assets/eigen.js',
             'content/posts' => $root . '/content/posts',
             'content/pages' => $root . '/content/pages',
+            'content/comments' => $root . '/content/comments',
             'content/settings.json' => $root . '/content/settings.json',
             'public/uploads' => __DIR__ . '/uploads',
         ]),
@@ -115,6 +116,7 @@ $kernel = new Kernel(
         mail: fn(string $to, string $subject, string $text, ?array $smtp = null): ?string => Mail::send($to, $subject, $text, $config['url'], $smtp ?? $mailbox->get(), $isLocal ? $root . '/storage/mail.txt' : null),
         update: new Update($root),
         mailbox: $mailbox,
+        modules: $modules->all(),
     )),
 );
 
@@ -170,7 +172,10 @@ if ($isAdminRequest) {
     }
     session_write_close();
 } else {
-    $response = $kernel->handle($method, $uri, $_SERVER['HTTP_IF_NONE_MATCH'] ?? null);
+    // Formulare für Module nur von der eigenen Seite; Browser nennen die Herkunft im Kopf, den fremde Websites nicht fälschen können.
+    $foreign = $method !== 'POST' || !in_array($_SERVER['HTTP_SEC_FETCH_SITE'] ?? 'same-origin', ['same-origin', 'none'], true);
+    $form = $foreign ? null : new Request($method, (string) $path, array_filter($_POST, is_string(...)), LoginThrottle::client($_SERVER['REMOTE_ADDR'] ?? ''), time(), new Session());
+    $response = $kernel->handle($method, $uri, $_SERVER['HTTP_IF_NONE_MATCH'] ?? null, $form);
 }
 
 http_response_code($response->status);

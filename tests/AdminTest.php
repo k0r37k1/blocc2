@@ -77,7 +77,8 @@ final class AdminTest extends TestCase
         return new Auth($this->tmp . '/auth.json', new LoginThrottle($this->tmp . '/throttle.json', 3, 600), $options);
     }
 
-    private function admin(bool $authRequired = true, ?\Closure $preview = null, ?\Blocc\Core\Hooks $hooks = null, bool $tools = true): AdminController
+    /** @param array<string, ?string> $modules */
+    private function admin(bool $authRequired = true, ?\Closure $preview = null, ?\Blocc\Core\Hooks $hooks = null, bool $tools = true, array $modules = []): AdminController
     {
         return new AdminController(new Context(
             $this->posts,
@@ -101,6 +102,7 @@ final class AdminTest extends TestCase
             },
             $tools ? new \Blocc\Models\Update($this->tmp, TestKey::public()) : null,
             $tools ? new \Blocc\Models\MailSettings($this->tmp . '/mail.json') : null,
+            $modules,
         ));
     }
 
@@ -1843,6 +1845,43 @@ final class AdminTest extends TestCase
         $this->assertSame(['alt'], $deleted);
     }
 
+    public function testRenamingAPostTellsModulesWhereItWentBeforeTheOldAddressIsGone(): void
+    {
+        $this->blogPost('alt');
+        $log = [];
+        $hooks = new Hooks();
+        $hooks->on('post_moved', function (string $from, string $to) use (&$log): void {
+            $log[] = "$from>$to";
+        });
+        $hooks->on('post_deleted', function (string $slug) use (&$log): void {
+            $log[] = "-$slug";
+        });
+        $session = $this->loggedIn();
+
+        $this->admin(hooks: $hooks)->handle($this->req('POST', '/admin/save', $this->editPost($this->csrf($session), ['slug' => 'neu']), $session));
+
+        $this->assertSame(['alt>neu', '-alt'], $log);
+    }
+
+    public function testAModulePageNeedsLoginAndCsrfAndAppearsInTheMenu(): void
+    {
+        $hooks = new Hooks();
+        $hooks->addPage('notizen', 'Notizen', 'puzzle', fn(Request $r, string $csrf): string|Response => $r->method === 'POST'
+            ? new Response(302, '', ['Location' => '/admin/modules/notizen?saved=1']) : "<p>Inhalt $csrf</p>", fn(): int => 2);
+        $admin = $this->admin(hooks: $hooks, modules: ['notizen' => null]);
+        $session = $this->loggedIn();
+
+        $this->assertSame('/admin/login', $admin->handle($this->req('GET', '/admin/modules/notizen'))->headers['Location']);
+        $page = $admin->handle($this->req('GET', '/admin/modules/notizen', session: $session));
+        $this->assertSame(200, $page->status);
+        $this->assertStringContainsString('<p>Inhalt ' . $this->csrf($session) . '</p>', $page->body);
+        $this->assertMatchesRegularExpression('#<a href="/admin/modules/notizen" aria-current="page"[^>]*>.*?Notizen.*?2#s', $page->body);
+        $this->assertDoesNotMatchRegularExpression('#<a href="/admin/modules" aria-current#', $page->body);
+        $this->assertSame(403, $admin->handle($this->req('POST', '/admin/modules/notizen', [], $session))->status);
+        $this->assertSame(302, $admin->handle($this->req('POST', '/admin/modules/notizen', ['csrf' => $this->csrf($session)], $session))->status);
+        $this->assertSame(404, $admin->handle($this->req('GET', '/admin/modules/fehlt', session: $session))->status);
+    }
+
     public function testTaxonomyPageUsesTheWordTagsLinksToThePublicPagesAndCountsPerRow(): void
     {
         $this->posts->save(new Post('a', 'A', new \DateTimeImmutable('2026-06-01 10:00'), null, ['PHP'], '', false, 'x', 'Küche'));
@@ -2215,5 +2254,20 @@ final class AdminTest extends TestCase
         foreach (['/admin/mail', '/admin/update'] as $path) {
             $this->assertSame(404, $this->admin(tools: false)->handle($this->req('POST', $path, ['csrf' => $this->csrf($session)], $session))->status, $path);
         }
+    }
+
+    public function testModulesAppearInTheMenuOnlyWhenThereAreSome(): void
+    {
+        $get = fn(array $modules, string $path): Response => $this->admin(modules: $modules)->handle($this->req('GET', $path, session: $this->loggedIn()));
+
+        $this->assertStringNotContainsString('href="/admin/modules"', $get([], '/admin')->body);
+        $this->assertStringContainsString('Noch keine Module', $get([], '/admin/modules')->body);
+
+        $this->assertStringContainsString('href="/admin/modules"', $get(['lesezeichen' => null], '/admin')->body);
+        $body = $get(['lesezeichen' => null, 'kaputt' => 'syntax error <x>'], '/admin/modules')->body;
+        $this->assertMatchesRegularExpression('#href="/admin/modules" aria-current="page"#', $body);
+        $this->assertMatchesRegularExpression('#Lesezeichen</td>\s*<td>\s*Aktiv#', $body);
+        $this->assertStringContainsString('syntax error &lt;x&gt;', $body);
+        $this->assertSame(1, substr_count($body, 'Fehler</span>'));
     }
 }

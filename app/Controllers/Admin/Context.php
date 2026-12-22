@@ -43,5 +43,7 @@ final readonly class Context
         public ?\Closure $mail = null,
         public ?Update $update = null,
         public ?MailSettings $mailbox = null,
+        /** @var array<string, ?string> Name => Fehler beim Laden, null = aktiv */
+        public array $modules = [],
     ) {}
 }

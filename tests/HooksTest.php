@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace Blocc\Tests;
 
 use Blocc\Core\Hooks;
+use Blocc\Core\Request;
 use Blocc\Core\Response;
+use Blocc\Core\Session;
 use Blocc\Models\Post;
 use PHPUnit\Framework\TestCase;
 
@@ -115,10 +117,45 @@ final class HooksTest extends TestCase
         $this->assertCount(1, $log);
     }
 
+    public function testFormsReachTheModuleWithTheRequest(): void
+    {
+        $hooks = new Hooks(fn(string $m) => null);
+        $hooks->form('/gruss', fn(Request $r): Response => new Response(200, 'Hallo ' . $r->post['name']));
+        $hooks->form('/kaputt', fn(Request $r) => throw new \RuntimeException('boom'));
+        $request = new Request('POST', '/gruss', ['name' => 'Kim'], '', 0, new Session());
+
+        $this->assertSame('Hallo Kim', $hooks->submit('/gruss', $request)?->body);
+        $this->assertNull($hooks->submit('/anders', $request));
+        $this->assertNull($hooks->respond('/gruss'), 'nur zum Abschicken, nicht zum Aufrufen');
+        $this->assertSame(500, $hooks->submit('/kaputt', $request)?->status, 'der Besucher muss merken, dass nichts ankam');
+        $this->expectException(\InvalidArgumentException::class);
+        $hooks->form('/admin/x', fn(Request $r): Response => new Response(200, ''));
+    }
+
+    public function testModulesCanAddADashboardPageWithACounter(): void
+    {
+        $log = [];
+        $hooks = new Hooks(function (string $m) use (&$log): void {
+            $log[] = $m;
+        });
+        $hooks->addPage('notizen', 'Notizen', 'puzzle', fn(Request $r, string $csrf): string => "Seite $csrf", fn(): int => 3);
+        $hooks->addPage('kaputt', 'Kaputt', 'puzzle', fn(Request $r, string $csrf): string => '', fn(): int => throw new \RuntimeException('boom'));
+        $request = new Request('GET', '/admin/modules/notizen', [], '', 0, new Session());
+
+        $pages = $hooks->pages();
+        $this->assertSame(['label' => 'Notizen', 'icon' => 'puzzle', 'count' => 3], $pages['notizen']);
+        $this->assertSame(0, $pages['kaputt']['count'], 'ein kaputter Zähler legt das Dashboard nicht lahm');
+        $this->assertCount(1, $log);
+        $this->assertSame('Seite T', $hooks->page('notizen', $request, 'T'));
+        $this->assertNull($hooks->page('fehlt', $request, 'T'));
+        $this->expectException(\InvalidArgumentException::class);
+        $hooks->addPage('Nicht/Gut', 'x', 'puzzle', fn(): string => '');
+    }
+
     public function testNewExtensionPointsAreKnown(): void
     {
         $hooks = new Hooks();
-        foreach (['post_after', 'sidebar', 'post_saved', 'post_deleted'] as $name) {
+        foreach (['post_after', 'sidebar', 'post_saved', 'post_moved', 'post_deleted'] as $name) {
             $hooks->on($name, fn() => '');
         }
         $this->addToAssertionCount(1);

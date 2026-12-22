@@ -32,10 +32,14 @@
 				<li><a href="/admin/pages" n:attr="aria-current: $navCurrent === 'pages' ? 'page'" class="nav-item">{icon('files', 'size-5')}<span class="nav-label">Seiten</span></a></li>
 				<li><a href="/admin/media" n:attr="aria-current: $navCurrent === 'media' ? 'page'" class="nav-item">{icon('image', 'size-5')}<span class="nav-label">Medien</span></a></li>
 				<li><a href="/admin/taxonomy" n:attr="aria-current: $navCurrent === 'taxonomy' ? 'page'" class="nav-item">{icon('tag', 'size-5')}<span class="nav-label">Kategorien &amp; Tags</span></a></li>
+				{foreach $modulePages as $name => $page}
+				<li><a href="/admin/modules/{$name}" n:attr="aria-current: $navCurrent === 'modules/' . $name ? 'page'" class="nav-item">{icon($page['icon'], 'size-5')}<span class="nav-label">{$page['label']}</span>{if $page['count'] > 0}<span class="nav-count">{$page['count']}<span class="sr-only"> offen</span></span>{/if}</a></li>
+				{/foreach}
 			</ul>
 			<ul class="mt-4 space-y-0.5 border-t border-night-800 pt-4">
 				<li><a href="/admin/profile" n:attr="aria-current: $navCurrent === 'profile' ? 'page'" class="nav-item">{icon('user', 'size-5')}<span class="nav-label">Profil</span></a></li>
 				<li><a href="/admin/code" n:attr="aria-current: $navCurrent === 'code' ? 'page'" class="nav-item">{icon('code-xml', 'size-5')}<span class="nav-label">Custom Code</span></a></li>
+				{if $hasModules}<li><a href="/admin/modules" n:attr="aria-current: $navCurrent === 'modules' ? 'page'" class="nav-item">{icon('puzzle', 'size-5')}<span class="nav-label">Module</span></a></li>{/if}
 				<li><a href="/admin/settings" n:attr="aria-current: $navCurrent === 'settings' ? 'page'" class="nav-item">{icon('settings', 'size-5')}<span class="nav-label">Einstellungen</span></a></li>
 				<li><a href="/admin/setup" n:attr="aria-current: $navCurrent === 'setup' ? 'page'" class="nav-item">{icon('wrench', 'size-5')}<span class="nav-label">Setup</span></a></li>
 			</ul>

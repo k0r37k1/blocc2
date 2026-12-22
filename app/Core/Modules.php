@@ -10,10 +10,9 @@ namespace Blocc\Core;
  */
 final class Modules
 {
-    /** @var list<string> */
-    private array $loaded = [];
-    /** @var list<string> */
-    private array $errors = [];
+    /** @var array<string, ?string> */
+    private array $all = [];
+    private string $version = '';
 
     public function __construct(private readonly string $dir) {}
 
@@ -26,28 +25,29 @@ final class Modules
             if (str_starts_with($name, '_')) {
                 continue;
             }
+            $this->version .= $name . filemtime($file);
+            $this->all[$name] = null;
             try {
                 $register = (static fn() => require $file)();
                 if (!is_callable($register)) {
                     throw new \UnexpectedValueException('module.php muss eine Funktion zurückgeben');
                 }
                 $register($hooks);
-                $this->loaded[] = $name;
             } catch (\Throwable $e) {
-                $this->errors[] = "Modul $name: {$e->getMessage()}";
+                $this->all[$name] = $e->getMessage();
             }
         }
     }
 
-    /** @return list<string> */
-    public function loaded(): array
+    /** @return array<string, ?string> Name => Fehler beim Laden, null = aktiv */
+    public function all(): array
     {
-        return $this->loaded;
+        return $this->all;
     }
 
-    /** @return list<string> */
-    public function errors(): array
+    /** Ändert sich, sobald ein Modul dazukommt, wegfällt oder seine module.php bearbeitet wird. */
+    public function version(): string
     {
-        return $this->errors;
+        return $this->version;
     }
 }

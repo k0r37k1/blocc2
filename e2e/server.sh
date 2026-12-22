@@ -17,6 +17,9 @@ else
 	cp -R release/content/posts "$site/content/"
 	ln -s "$PWD/vendor" "$site/vendor"
 fi
+cp -R modules/_beispiel "$site/modules/beispiel" # die Vorlage muss als echtes Modul laufen
+mkdir "$site/modules/kaputt"
+echo '<?php return 42;' > "$site/modules/kaputt/module.php"
 mkdir "$site/bin"
 cp bin/dev-router.php "$site/bin/"
 cp -R e2e/content/. "$site/content/"

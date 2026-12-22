@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Blocc\Controllers;
 
 use Blocc\Core\Hooks;
+use Blocc\Core\Request;
 use Blocc\Core\Response;
 use Blocc\Core\Router;
 use Blocc\Core\Slug;
@@ -39,8 +40,12 @@ final class BlogController
         $this->latte->addFunction('slug', Slug::make(...));
     }
 
-    public function handle(string $method, string $path, string $query = ''): Response
+    public function handle(string $method, string $path, string $query = '', ?Request $form = null): Response
     {
+        $answer = $method === 'POST' && $form !== null ? $this->hooks->submit($path, $form) : null;
+        if ($answer !== null) {
+            return $answer;
+        }
         if (!in_array($method, ['GET', 'HEAD'], true)) {
             return new Response(405, '', ['Allow' => 'GET, HEAD']);
         }

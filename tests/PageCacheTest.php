@@ -127,4 +127,16 @@ final class PageCacheTest extends TestCase
         $now = (int) strtotime('2027-01-01 00:00:00');
         $this->assertNull($cache->read('/'));
     }
+
+    public function testPagesOfAnotherModuleVersionAreNotServedButStillCleared(): void
+    {
+        $dir = sys_get_temp_dir() . '/blocc2-cachev-' . bin2hex(random_bytes(4));
+        new PageCache($dir, version: 'a')->write('/', 'alt');
+
+        $this->assertSame('alt', new PageCache($dir, version: 'a')->read('/'));
+        $this->assertNull(new PageCache($dir, version: 'b')->read('/'));
+        new PageCache($dir, version: 'b')->clear();
+        $this->assertNull(new PageCache($dir, version: 'a')->read('/'));
+        \Blocc\Core\Folder::remove($dir);
+    }
 }

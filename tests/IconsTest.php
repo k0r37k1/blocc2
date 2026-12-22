@@ -45,7 +45,7 @@ final class IconsTest extends TestCase
     {
         $sprite = (string) file_get_contents(__DIR__ . '/../public/assets/icons.svg');
         $used = [];
-        foreach (array_merge(glob(__DIR__ . '/../themes/classic/*.latte') ?: [], glob(__DIR__ . '/../app/Views/admin/*.latte') ?: []) as $file) {
+        foreach (array_merge(glob(__DIR__ . '/../themes/classic/*.latte') ?: [], glob(__DIR__ . '/../app/Views/admin/*.latte') ?: [], glob(__DIR__ . '/../modules/*/*.latte') ?: []) as $file) {
             preg_match_all("/icon\\('([a-z0-9-]+)'/", (string) file_get_contents($file), $m);
             foreach ($m[1] as $name) {
                 $used[$name][] = basename($file);

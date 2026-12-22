@@ -37,9 +37,10 @@ final class Kernel
         private readonly ?\Closure $adminFactory = null,
     ) {}
 
-    public function handle(string $method, string $uri, ?string $ifNoneMatch = null): Response
+    /** @param Request|null $form abgeschicktes Formular für ein Modul; null, wenn es keines gibt oder es von einer fremden Website kommt */
+    public function handle(string $method, string $uri, ?string $ifNoneMatch = null, ?Request $form = null): Response
     {
-        return $this->guarded(fn() => $this->respond($method, $uri, $ifNoneMatch));
+        return $this->guarded(fn() => $this->respond($method, $uri, $ifNoneMatch, $form));
     }
 
     /** Admin-Anfragen: nie gecacht, gleiche Header und gleiche 500-Behandlung wie die Leseseite. */
@@ -78,7 +79,7 @@ final class Kernel
         return new Response($response->status, $response->body, $response->headers + $overrides + self::SECURITY, $response->file);
     }
 
-    private function respond(string $method, string $uri, ?string $ifNoneMatch): Response
+    private function respond(string $method, string $uri, ?string $ifNoneMatch, ?Request $form): Response
     {
         $path = parse_url($uri, PHP_URL_PATH);
         $path = is_string($path) ? $path : '';
@@ -99,7 +100,7 @@ final class Kernel
         } else {
             // HEAD läuft als GET, damit der ETag zum echten Body passt; der Body wird unten entfernt.
             $app = ($this->appFactory)();
-            $response = $app->handle($readOnly ? 'GET' : $method, $path, $query);
+            $response = $app->handle($readOnly ? 'GET' : $method, $path, $query, $form);
             // Der Cache kennt nur den Body: Antworten mit eigenen Headern (Adressen von Modulen) bleiben draußen.
             if ($cacheable && $response->status === 200 && $response->headers === ['Content-Type' => self::TYPES[$path] ?? Response::HTML]) {
                 $this->cache->write($path, $response->body);

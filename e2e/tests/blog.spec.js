@@ -47,6 +47,21 @@ test('Suche findet den Beitrag', async ({ page, isMobile }) => {
 	await expect(page.getByRole('main').getByRole('link', { name: 'Code und Tabelle' })).toBeVisible();
 });
 
+test('ein Modul wirkt im Blog und steht im Dashboard', async ({ page, isMobile }) => {
+	await page.goto('/');
+	await expect(page.getByText('Gebaut mit Blocc 2.')).toBeVisible();
+	await page.goto('/admin');
+	if (isMobile) {
+		await page.getByRole('button', { name: 'Menü öffnen' }).click();
+	}
+	await page.getByRole('link', { name: 'Module', exact: true }).click();
+	await expect(page.getByRole('row', { name: 'Beispiel Aktiv' })).toBeVisible();
+	await expect(page.getByRole('row', { name: /Kaputt Fehler/ })).toBeVisible();
+	await expect(page.getByRole('row', { name: 'Comments Aktiv', exact: true })).toBeVisible();
+	await page.goto('/admin/modules/comments');
+	await expect(page.getByRole('heading', { name: 'Kommentare', exact: true })).toBeVisible();
+});
+
 for (const path of ['/', '/blog/code-und-tabelle', '/archiv', '/admin', '/admin/new', '/admin/settings', '/admin/setup']) {
 	test(`nichts ragt seitlich heraus: ${path}`, async ({ page }) => {
 		await page.goto(path);

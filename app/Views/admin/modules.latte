@@ -1,0 +1,27 @@
+{layout 'layout.latte'}
+{import '_components.latte'}
+{block content}
+<h1 class="page-title">Module</h1>
+<p class="page-lead">Erweiterungen aus dem Ordner <code>modules</code>. Zum Abschalten einen Unterstrich vor den Ordnernamen setzen, zum Entfernen den Ordner löschen.</p>
+{if $modules === []}
+<p class="empty mt-6">{icon('puzzle', 'size-6')}<span>Noch keine Module. Lege den Ordner eines Moduls auf dem Webspace in <code>modules</code>, dann ist es aktiv.</span></p>
+{else}
+<div class="relative overflow-x-auto mt-6 panel-flush">
+	<table class="data-table">
+		<thead>
+			<tr><th scope="col">Name</th><th scope="col">Status</th></tr>
+		</thead>
+		<tbody>
+			{foreach $modules as $name => $error}
+			<tr>
+				<td class="font-semibold">{$name|firstUpper}</td>
+				<td>
+					{if $error === null}Aktiv{else}<span class="badge badge-error">{icon('triangle-alert', 'size-3.5')}Fehler</span> <span class="break-words">{$error}</span>{/if}
+				</td>
+			</tr>
+			{/foreach}
+		</tbody>
+	</table>
+</div>
+{/if}
+{/block}

@@ -42,9 +42,8 @@ final class ModulesTest extends TestCase
 
         $modules->load($hooks);
 
-        $this->assertSame(['eins', 'zwei'], $modules->loaded());
+        $this->assertSame(['eins' => null, 'zwei' => null], $modules->all());
         $this->assertSame('EZ', $hooks->apply('footer', ''));
-        $this->assertSame([], $modules->errors());
     }
 
     public function testFoldersStartingWithUnderscoreAreTemplatesAndIgnored(): void
@@ -68,8 +67,9 @@ final class ModulesTest extends TestCase
 
         $modules->load($hooks);
 
-        $this->assertSame(['d-gut'], $modules->loaded());
-        $this->assertCount(3, $modules->errors());
+        $this->assertSame(['a-syntax', 'b-wirft', 'c-falsch', 'd-gut'], array_keys($modules->all()));
+        $this->assertSame(['d-gut'], array_keys($modules->all(), null, true));
+        $this->assertSame('kaputt', $modules->all()['b-wirft']);
         $this->assertSame('ok', $hooks->apply('head', ''));
     }
 
@@ -78,6 +78,46 @@ final class ModulesTest extends TestCase
         $modules = new Modules($this->dir . '/gibt-es-nicht');
         $modules->load(new Hooks());
 
-        $this->assertSame([], $modules->loaded());
+        $this->assertSame([], $modules->all());
+    }
+
+    public function testTheVersionChangesWhenAModuleIsAddedChangedOrRemoved(): void
+    {
+        $version = function (): string {
+            clearstatcache();
+            $modules = new Modules($this->dir);
+            $modules->load(new Hooks());
+
+            return $modules->version();
+        };
+        $none = $version();
+        $this->module('_vorlage', '<?php return fn () => null;');
+        $this->assertSame($none, $version(), 'Vorlagen zählen nicht');
+        $this->module('eins', '<?php return fn () => null;');
+        $added = $version();
+        $this->assertSame($added, $version());
+        touch("$this->dir/eins/module.php", 1_000_000_000);
+        $changed = $version();
+
+        $this->assertCount(3, array_unique([$none, $added, $changed]));
+        rename("$this->dir/eins", "$this->dir/_eins");
+        $this->assertSame($none, $version());
+    }
+
+    public function testTheExampleInTheManualAndTheTemplateWork(): void
+    {
+        $root = dirname(__DIR__);
+        preg_match('/```php\n(.+?)```/s', (string) file_get_contents("$root/modules/README.md"), $example);
+        $this->module('danke', $example[1]);
+        $this->module('vorlage', (string) file_get_contents("$root/modules/_beispiel/module.php"));
+        $hooks = new Hooks();
+        $modules = new Modules($this->dir);
+
+        $modules->load($hooks);
+
+        $this->assertSame(['danke' => null, 'vorlage' => null], $modules->all());
+        $this->assertSame('<p class="danke">Danke fürs Lesen!</p>', $hooks->apply('post_after', '', 'start'));
+        $this->assertSame("Hallo\n", $hooks->respond('/beispiel.txt')?->body);
+        $this->assertSame(['beispiel'], array_keys($hooks->pages()));
     }
 }

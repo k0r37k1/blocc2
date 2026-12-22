@@ -2,6 +2,18 @@
 
 Alle wichtigen Änderungen an Blocc 2. Aufbau nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen nach [Semantic Versioning](https://semver.org/lang/de/).
 
+## [1.1.0] – 2026-12-22
+
+### Neu
+- Kommentare unter Beiträgen als Modul `modules/comments`: Antworten, Badge für den Autor, eigene Kommentare eine Stunde lang ändern oder löschen. Kommentare und Moderation lassen sich im Dashboard einzeln ein- und ausschalten, von Haus aus sind die Kommentare aus. E-Mail und Website sind freiwillig, die E-Mail sieht nur der Betreiber. Ohne IP-Adresse, Cookies und fremde Server. Bestehende Blogs bauen es mit `blocc2_modul_comments.zip` ein
+- Anleitung zum Einbauen und Schreiben von Modulen mit fertigem Beispiel in `modules/README.md`
+- Module können Formulare annehmen und eine eigene Seite im Dashboard mitbringen
+- Das Backup enthält die Kommentare
+- Menüpunkt „Module“ im Dashboard, sobald ein Modul im Ordner `modules` liegt: Name, Status und bei einem kaputten Modul der Fehler
+
+### Behoben
+- Ein neues, geändertes oder entferntes Modul wirkt sofort, nicht erst nach dem nächsten Speichern
+
 ## [1.0.2] – 2026-12-22
 
 ### Behoben

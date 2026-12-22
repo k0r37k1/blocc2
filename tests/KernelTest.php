@@ -82,6 +82,19 @@ final class KernelTest extends TestCase
         $this->assertSame('text/html; charset=utf-8', $second->headers['Content-Type']);
     }
 
+    public function testPostReachesOnlyFormsOfModulesAndIsNeverCached(): void
+    {
+        $hooks = new \Blocc\Core\Hooks();
+        $hooks->form('/gruss', fn(Request $r) => new \Blocc\Core\Response(200, 'Hallo ' . $r->post['name'], ['Content-Type' => 'text/html; charset=utf-8']));
+        $kernel = $this->kernel(hooks: $hooks);
+        $form = new Request('POST', '/gruss', ['name' => 'Kim'], '', 0, new Session());
+
+        $this->assertSame('Hallo Kim', $kernel->handle('POST', '/gruss', form: $form)->body);
+        $this->assertSame(404, $kernel->handle('GET', '/gruss')->status);
+        $this->assertSame(405, $kernel->handle('POST', '/', form: $form)->status);
+        $this->assertSame(405, $kernel->handle('POST', '/gruss')->status, 'von einer fremden Website: index.php reicht kein Formular durch');
+    }
+
     public function testCacheCanBeDisabled(): void
     {
         $kernel = $this->kernel(cache: false);

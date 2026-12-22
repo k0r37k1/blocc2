@@ -2,6 +2,7 @@
 @source "../*.latte";
 @source "../../../app/Views/admin/*.latte";
 @source "../../../editor/src/main.js";
+@source "../../../modules/comments/*.latte";
 @plugin "@tailwindcss/typography";
 @plugin "@tailwindcss/forms";
 
@@ -190,6 +191,7 @@ html[data-font=sans] .entry { font-family: var(--font-sans); }
 	.link-danger { @apply text-red-800 dark:text-red-300; }
 	.badge { @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[0.8125rem] font-semibold; }
 	.badge-draft { @apply bg-amber-100 text-amber-900 dark:bg-amber-900 dark:text-amber-100; }
+	.badge-error { @apply bg-red-100 text-red-900 dark:bg-red-900 dark:text-red-100; }
 	.badge-plan { @apply bg-sky-100 text-sky-900 dark:bg-sky-900 dark:text-sky-100; }
 	.notice { @apply flex items-start gap-3 rounded-lg border px-4 py-3 text-sm; }
 	.notice-ok { @apply border-emerald-700 bg-emerald-50 text-emerald-900 dark:border-emerald-400 dark:bg-emerald-950 dark:text-emerald-100; }
@@ -249,6 +251,23 @@ html[data-font=sans] .entry { font-family: var(--font-sans); }
 	.turn-post { @apply block hover:text-accent; }
 	.turn-note { @apply flex items-center gap-1.5 text-sm text-zinc-600 dark:text-night-400; }
 	.turn-title { @apply mt-1 block font-serif text-lg leading-snug font-semibold text-balance; }
+	/* Kommentare (Modul): Avatar links, daneben Name, Datum und Text; Antworten eingerückt an einer Linie. */
+	.comments { @apply scroll-mt-8 border-t border-zinc-200 pt-8 dark:border-night-800; }
+	.comment { @apply flex scroll-mt-8 items-start gap-3; }
+	.comment-list { @apply space-y-6; }
+	.comment-replies { @apply mt-4 space-y-4 border-l-2 border-zinc-200 pl-4 dark:border-night-800; }
+	.comment-text { @apply mt-1 leading-relaxed break-words whitespace-pre-line; }
+	/* Im Blog wie der Beitragstext: Schrift und Größe aus den Einstellungen, eine Spur kleiner. */
+	.comments .comment-text { font-family: var(--font-serif); font-size: calc(var(--entry-size) * 0.9); }
+	html[data-font=sans] .comments .comment-text { font-family: var(--font-sans); }
+	.avatar { @apply inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-zinc-200 object-cover text-sm font-semibold text-zinc-700 dark:bg-night-700 dark:text-night-100; }
+	.avatar-author { @apply ring-2 ring-accent; }
+	.comment-replies .avatar { @apply size-7 text-xs; }
+	/* Felder: dieselbe feine Linie wie die Trennlinien im Blog, beim Schreiben in Akzentfarbe. */
+	.comments .field { @apply border border-zinc-200 bg-transparent focus:border-accent focus:ring-1 focus:ring-accent dark:border-night-800 dark:bg-transparent dark:focus:border-accent; outline: none !important; transition: border-color 150ms ease; }
+	@media (hover: hover) { .comments .field:hover:not(:focus) { @apply border-zinc-300 dark:border-night-700; } }
+	/* Rückmeldung ohne Skript: Der Server führt zu #kommentar-gesendet, erst dann ist der Satz zu sehen. */
+	.comment-sent:not(:target) { display: none; }
 	.theme-toggle, .side-toggle { @apply inline-flex size-10 items-center justify-center rounded-lg text-zinc-600 hover:text-accent dark:text-night-200; }
 	.theme-toggle[hidden] { display: none; }
 	/*
@@ -299,6 +318,7 @@ html[data-font=sans] .entry { font-family: var(--font-sans); }
 	/* Menüknopf nur zeigen, wenn das Skript läuft (sonst bleibt das Menü offen) und nur auf kleinen Bildschirmen. */
 	/* Seitenleiste im Admin: immer dunkel (Anthrazit), unabhängig vom gewählten Schema. Aktiver Eintrag: Fläche, fette Schrift, Sandfarbe. */
 	.nav-item { display: flex; min-height: 2.5rem; width: 100%; align-items: center; gap: 0.75rem; border-radius: 0.5rem; padding: 0.5rem 0.75rem; color: var(--color-night-200); font-size: 0.9375rem; }
+	.nav-count { @apply ml-auto min-w-6 rounded-full bg-amber-100 px-1.5 text-center text-xs leading-6 font-semibold text-amber-900 tabular-nums; }
 	.nav-item:hover { background-color: var(--color-night-800); color: var(--color-night-100); }
 	.nav-item[aria-current=page] { background-color: var(--color-night-800); color: #d4a278; font-weight: 700; }
 	.nav-item:focus-visible { outline-color: #d4a278; outline-offset: -2px; }
@@ -313,6 +333,8 @@ html[data-font=sans] .entry { font-family: var(--font-sans); }
 		html.rail .admin-top { justify-content: center !important; padding-inline: 0 !important; } /* schlägt die Abstands-Klassen im Template */
 		html.rail .admin-name { display: none; }
 		html.rail .nav-label { @apply sr-only; }
+		html.rail .nav-item { position: relative; }
+		html.rail .nav-count { @apply absolute top-0 right-0 min-w-4.5 px-1 leading-4.5; }
 	}
 	.menu-toggle { display: none; }
 	.menu-toggle-lg { display: none; }

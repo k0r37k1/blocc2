@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Blocc\Controllers\Admin;
 
+use Blocc\Core\Csrf;
 use Blocc\Core\Request;
 use Blocc\Core\Response;
 use Blocc\Core\Upload;
@@ -71,6 +72,24 @@ final class SetupController extends Controller
         $this->app->mailbox->save($values);
 
         return $this->redirect('/admin/mail?saved=1');
+    }
+
+    public function modulesPage(Request $r): Response
+    {
+        return $this->render('modules', $r, ['modules' => $this->app->modules, 'pageTitle' => 'Module']);
+    }
+
+    /** Seite, die ein Modul selbst mitbringt (Hooks::addPage). */
+    public function modulePage(Request $r, string $name): Response
+    {
+        $page = $this->app->hooks->page($name, $r, Csrf::token($r->session->data));
+        if ($page instanceof Response) {
+            return $page;
+        }
+
+        return $page === null
+            ? $this->message(404, 'Nicht gefunden', $r)
+            : $this->render('module-page', $r, ['html' => $page, 'pageTitle' => $this->app->hooks->pages()[$name]['label']]);
     }
 
     public function export(Request $r): Response

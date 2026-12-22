@@ -13,8 +13,9 @@ Blocc 2 ist für alle gedacht, die ein eigenes Blog zu beliebigen Themen führen
 - **Gestalten:** Name, Logo, Akzentfarben, Profil mit Social Links, eigenes CSS und JavaScript
 - **Absichern:** Zwei-Faktor-Authentifizierung, Änderungen am Zugang nur mit Code per Mail, Sperre nach 5 Fehlversuchen
 - **Pflegen:** Backup als ZIP, unterschriebene Updates, beides im Dashboard
+- **Erweitern:** [Module](#module) als einfache Ordner, Kommentare mit Moderation sind dabei
 
-Kommentare, Newsletter und ein Plugin-System gibt es bewusst nicht. Kleine Erweiterungen gehen über [Module](modules/README.md).
+Newsletter und ein Plugin-System gibt es bewusst nicht.
 
 ## Voraussetzungen
 
@@ -79,9 +80,24 @@ Hier steht der **Text**.
 
 Pflicht sind nur `title` und `date`. Nach Änderungen direkt an Dateien den Ordner `storage/cache` löschen oder im Dashboard etwas speichern.
 
+## Module
+
+Ein Modul ist ein Ordner in `modules`. Hineinkopieren schaltet es ein, löschen entfernt es. Name, Status und Fehler stehen im Dashboard unter „Module“.
+
+| Modul | Was es kann | Download |
+|---|---|---|
+| **Comments** | Kommentare unter Beiträgen mit Antworten und Moderation, ohne Cookies und fremde Server | [blocc2_modul_comments.zip](https://github.com/k0r37k1/blocc2/releases/latest/download/blocc2_modul_comments.zip) |
+
+In `blocc2_full.zip` ist „Comments“ schon enthalten. Bestehende Blogs ab Version 1.1.0 bauen es so ein:
+
+1. ZIP entpacken und den Ordner `comments` per FTP in den Ordner `modules` kopieren.
+2. Im Dashboard unter „Kommentare“ einschalten.
+
+Eigene Module sind wenige Zeilen PHP: [Anleitung mit Beispiel](modules/README.md).
+
 ## Backup und Update
 
-- **Backup:** Setup → Backup lädt Beiträge, Seiten, Bilder, Einstellungen und Custom Code als ZIP. Der Login ist nicht enthalten.
+- **Backup:** Setup → Backup lädt Beiträge, Seiten, Bilder, Kommentare, Einstellungen und Custom Code als ZIP. Der Login ist nicht enthalten.
 - **Update:** Setup → Update nimmt `blocc2_update.zip`. Darin sind nur geänderte Dateien, deshalb Versionen der Reihe nach einspielen. Unechte oder unpassende Pakete werden abgelehnt.
 - **Von Hand:** Der Weg per FTP steht in [LIESMICH.txt](release/LIESMICH.txt).
 
@@ -118,6 +134,7 @@ app/Views         Darstellung und Dashboard-Templates
 app/Controllers   Blog und Dashboard
 app/Core          Router, Session, Cache, Mail
 themes/classic    Templates des Blogs
+modules/          Erweiterungen
 content/          Beiträge, Seiten, Einstellungen
 public/           Webverzeichnis
 ```
