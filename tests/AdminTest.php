@@ -2270,4 +2270,17 @@ final class AdminTest extends TestCase
         $this->assertStringContainsString('syntax error &lt;x&gt;', $body);
         $this->assertSame(1, substr_count($body, 'Fehler</span>'));
     }
+
+    public function testABrokenModulePageKeepsTheDashboardAndNamesTheModule(): void
+    {
+        $hooks = new Hooks();
+        $hooks->addPage('notizen', 'Notizen', 'puzzle', fn(): string => throw new \RuntimeException('kaputt <x>'));
+        $log = ini_set('error_log', '/dev/null');
+        $page = $this->admin(hooks: $hooks, modules: ['notizen' => null])->handle($this->req('GET', '/admin/modules/notizen', session: $this->loggedIn()));
+        ini_set('error_log', (string) $log);
+
+        $this->assertSame(500, $page->status);
+        $this->assertStringContainsString('href="/admin/modules"', $page->body);
+        $this->assertStringContainsString('Fehler im Modul „Notizen“: kaputt &lt;x&gt;', $page->body);
+    }
 }

@@ -2,6 +2,11 @@
 
 Alle wichtigen Änderungen an Blocc 2. Aufbau nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen nach [Semantic Versioning](https://semver.org/lang/de/).
 
+## [1.1.1] – 2026-12-22
+
+### Behoben
+- Stürzt die Dashboard-Seite eines Moduls ab, bleibt das Menü stehen und die Meldung nennt das Modul
+
 ## [1.1.0] – 2026-12-22
 
 ### Neu

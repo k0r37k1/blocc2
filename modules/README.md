@@ -45,12 +45,12 @@ Eine Vorlage mit allen Möglichkeiten liegt in `modules/_beispiel`: Ordner kopie
 | `footer`    | bisheriges HTML          | HTML am Ende der Fußzeile |
 | `post_html` | HTML des Beitrags, Slug  | geändertes HTML         |
 | `post_after`| bisheriges HTML, Slug    | HTML unter dem Beitrag  |
-| `sidebar`   | bisheriges HTML          | HTML am Ende der Seitenleiste |
+| `sidebar`   | bisheriges HTML          | HTML am Ende der Seitenleiste (nur wenn sie eingeschaltet ist) |
 
 ## Ereignisse und eigene Adressen
 
 - `post_saved` (bekommt den `Post`) und `post_deleted` (bekommt den Slug) melden, was im Admin passiert. Ein Umzug auf eine neue Adresse meldet erst `post_moved` (alter und neuer Slug), dann `post_deleted` für die alte und `post_saved` für die neue. Entwürfe werden mitgemeldet: `$post->draft` selbst prüfen. Ein Fehler in einem Modul stoppt die anderen nicht.
-- `$hooks->route('/llms.txt', fn () => new Response(...))` liefert eine eigene Adresse. Eingebaute Adressen, Beiträge und Seiten gehen vor, `/admin` ist gesperrt. Eine Adresse besteht aus Buchstaben, Ziffern und `._~-`, Teile mit `/` getrennt. Der Handler läuft bei jedem Aufruf (kein Seiten-Cache), also schnell halten.
+- `$hooks->route('/llms.txt', fn () => new Response(...))` liefert eine eigene Adresse. Eingebaute Adressen, Beiträge und Seiten gehen vor, `/admin` ist gesperrt. Eine Adresse besteht aus Buchstaben, Ziffern und `._~-`, Teile mit `/` getrennt. Der Handler bekommt keine Argumente und läuft bei jedem Aufruf (kein Seiten-Cache), also schnell halten.
 - `$hooks->form('/gruss', fn (Request $r) => new Response(...))` nimmt ein Formular von Besuchern entgegen (POST), nur von der eigenen Website. Es gibt keine Anmeldung und keine Sitzung: Eingaben prüfen und die Menge mit `LoginThrottle` begrenzen.
 - `$hooks->addPage('notizen', 'Notizen', 'puzzle', fn (Request $r, string $csrf) => '<p>…</p>', fn () => 3)` legt eine Seite unter `/admin/modules/notizen` samt Menüpunkt an. Login und CSRF sind geprüft, bevor die Funktion läuft; jedes Formular braucht `<input type="hidden" name="csrf" value="…">` mit dem übergebenen Token. Zurück kommt HTML für den Inhalt oder eine Response (Weiterleitung, mit `?saved=1` erscheint „Gespeichert.“). Die letzte Funktion ist optional und liefert die Zahl neben dem Menüpunkt.
 - Daten eines Moduls gehören nach `content/`, Zugangsdaten (z. B. ein IndexNow-Schlüssel) in `config/local.php`, Skripte nach `public/assets/` oder über `route()`. Das Backup enthält nur Beiträge, Seiten, Kommentare, Einstellungen, Bilder und Custom Code.
