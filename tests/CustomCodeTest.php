@@ -1,4 +1,6 @@
-<?php declare(strict_types=1);
+<?php
+
+declare(strict_types=1);
 
 namespace Blocc\Tests;
 
@@ -86,6 +88,6 @@ final class CustomCodeTest extends TestCase
 
     public function testInvalidUtf8IsRejected(): void
     {
-        self::assertNotSame([], (new CustomCode($this->dir))->save('css', "a{content:'\xff'}"));
+        self::assertNotSame([], new CustomCode($this->dir)->save('css', "a{content:'\xff'}"));
     }
 }

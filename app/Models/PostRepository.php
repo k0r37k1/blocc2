@@ -1,4 +1,6 @@
-<?php declare(strict_types=1);
+<?php
+
+declare(strict_types=1);
 
 namespace Blocc\Models;
 
@@ -24,7 +26,7 @@ final class PostRepository
     /** @return list<Post> veröffentlichte Beiträge, neueste zuerst */
     public function all(): array
     {
-        return array_values(array_filter($this->every(), fn (Post $p) => !$p->draft && $p->date <= $this->now));
+        return array_values(array_filter($this->every(), fn(Post $p) => !$p->draft && $p->date <= $this->now));
     }
 
     /** @return list<Post> Admin-Sicht: auch Entwürfe und geplante Beiträge */
@@ -160,7 +162,7 @@ final class PostRepository
      */
     public function byTag(string $tag): array
     {
-        return array_values(array_filter($this->all(), fn (Post $p) => in_array($tag, array_map(Slug::make(...), $p->tags), true)));
+        return array_values(array_filter($this->all(), fn(Post $p) => in_array($tag, array_map(Slug::make(...), $p->tags), true)));
     }
 
     /**
@@ -169,7 +171,7 @@ final class PostRepository
      */
     public function byCategory(string $category): array
     {
-        return array_values(array_filter($this->all(), fn (Post $p) => $p->category !== '' && Slug::make($p->category) === $category));
+        return array_values(array_filter($this->all(), fn(Post $p) => $p->category !== '' && Slug::make($p->category) === $category));
     }
 
     /**
@@ -196,7 +198,7 @@ final class PostRepository
                     return false;
                 }
                 $tokens ??= array_unique(preg_split('/[^\p{L}\p{N}]+/u', $haystack, -1, PREG_SPLIT_NO_EMPTY) ?: []);
-                if (array_filter($tokens, fn (string $t): bool => self::near($word, $t)) === []) {
+                if (array_filter($tokens, fn(string $t): bool => self::near($word, $t)) === []) {
                     return false;
                 }
             }
@@ -267,9 +269,9 @@ final class PostRepository
             }
         }
         // all() ist neueste zuerst und usort stabil: gleiche Punktzahl behält diese Reihenfolge.
-        usort($scored, fn (array $a, array $b) => $b[0] <=> $a[0]);
+        usort($scored, fn(array $a, array $b) => $b[0] <=> $a[0]);
 
-        return array_map(fn (array $s) => $s[1], array_slice($scored, 0, $limit));
+        return array_map(fn(array $s) => $s[1], array_slice($scored, 0, $limit));
     }
 
     /** @return list<string> */
@@ -295,7 +297,7 @@ final class PostRepository
                 $this->errors[] = $e->getMessage();
             }
         }
-        usort($posts, fn (Post $a, Post $b) => $b->date <=> $a->date);
+        usort($posts, fn(Post $a, Post $b) => $b->date <=> $a->date);
 
         return $posts;
     }

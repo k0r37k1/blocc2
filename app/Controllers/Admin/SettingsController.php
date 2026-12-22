@@ -1,4 +1,6 @@
-<?php declare(strict_types=1);
+<?php
+
+declare(strict_types=1);
 
 namespace Blocc\Controllers\Admin;
 
@@ -17,13 +19,13 @@ final class SettingsController extends Controller
     public function settingsPage(Request $r, ?array $values = null, array $errors = [], int $status = 200): Response
     {
         $values ??= $this->app->settings->all();
-        $ratio = static fn (mixed $hex, string $background): ?string => is_string($hex) && Contrast::isHex($hex)
+        $ratio = static fn(mixed $hex, string $background): ?string => is_string($hex) && Contrast::isHex($hex)
             ? number_format(Contrast::ratio($hex, $background), 1, ',', '')
             : null;
 
         return $this->render('settings', $r, [
             's' => $values,
-            'logos' => array_map(fn (string $key) => $this->app->media->info($this->app->settings->all()[$key]), array_combine(array_keys(Settings::LOGOS), array_keys(Settings::LOGOS))),
+            'logos' => array_map(fn(string $key) => $this->app->media->info($this->app->settings->all()[$key]), array_combine(array_keys(Settings::LOGOS), array_keys(Settings::LOGOS))),
             'errors' => $errors,
             'saved' => $errors === [] && ($r->query['saved'] ?? '') === '1',
             'contrastLight' => $ratio($values['accent'] ?? null, Settings::LIGHT_BACKGROUND),

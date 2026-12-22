@@ -1,4 +1,6 @@
-<?php declare(strict_types=1);
+<?php
+
+declare(strict_types=1);
 
 namespace Blocc\Tests;
 
@@ -30,7 +32,7 @@ final class KernelTest extends TestCase
     protected function setUp(): void
     {
         $this->tmp = sys_get_temp_dir() . '/blocc2-kernel-' . bin2hex(random_bytes(4));
-        mkdir($this->tmp . '/posts/a', 0777, true);
+        mkdir($this->tmp . '/posts/a', 0o777, true);
         file_put_contents($this->tmp . '/posts/a/post.md', "---\ntitle: Hallo\ndate: 2026-12-01\n---\nText");
         $this->built = 0;
     }
@@ -65,7 +67,7 @@ final class KernelTest extends TestCase
             );
         };
 
-        return new Kernel(new PageCache($this->tmp . '/pages', fn (): int => (int) strtotime($this->now)), $factory, $cache);
+        return new Kernel(new PageCache($this->tmp . '/pages', fn(): int => (int) strtotime($this->now)), $factory, $cache);
     }
 
     public function testSecondRequestIsServedFromCacheWithoutBuildingTheApp(): void
@@ -113,7 +115,7 @@ final class KernelTest extends TestCase
     public function testModuleAddressesKeepTheirOwnContentType(): void
     {
         $hooks = new \Blocc\Core\Hooks();
-        $hooks->route('/llms.txt', fn () => new \Blocc\Core\Response(200, 'Hallo', ['Content-Type' => 'text/plain; charset=utf-8']));
+        $hooks->route('/llms.txt', fn() => new \Blocc\Core\Response(200, 'Hallo', ['Content-Type' => 'text/plain; charset=utf-8']));
         $kernel = $this->kernel(hooks: $hooks);
         $kernel->handle('GET', '/llms.txt');
 
@@ -201,7 +203,7 @@ final class KernelTest extends TestCase
 
     public function testExceptionBecomes500WithoutLeakingDetails(): void
     {
-        $kernel = $this->kernel(factory: fn () => throw new \RuntimeException('geheimes Passwort im Pfad /srv/x'));
+        $kernel = $this->kernel(factory: fn() => throw new \RuntimeException('geheimes Passwort im Pfad /srv/x'));
         $prev = ini_set('error_log', '/dev/null');
         $res = $kernel->handle('GET', '/');
         ini_set('error_log', (string) $prev);
@@ -232,7 +234,7 @@ final class KernelTest extends TestCase
             ));
         };
 
-        return new Kernel(new PageCache($this->tmp . '/pages'), fn () => throw new \LogicException('öffentliche App darf hier nicht gebaut werden'), true, $adminFactory);
+        return new Kernel(new PageCache($this->tmp . '/pages'), fn() => throw new \LogicException('öffentliche App darf hier nicht gebaut werden'), true, $adminFactory);
     }
 
     private int $adminBuilt = 0;
@@ -259,7 +261,7 @@ final class KernelTest extends TestCase
 
     public function testAdminExceptionBecomes500WithoutDetails(): void
     {
-        $kernel = $this->adminKernel(fn () => throw new \RuntimeException('geheim: /srv/pfad'));
+        $kernel = $this->adminKernel(fn() => throw new \RuntimeException('geheim: /srv/pfad'));
         $prev = ini_set('error_log', '/dev/null');
         $res = $kernel->admin(new Request('GET', '/admin', [], '1.1.1.1', time(), new Session()));
         ini_set('error_log', (string) $prev);

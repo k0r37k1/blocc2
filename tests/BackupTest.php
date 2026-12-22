@@ -1,4 +1,6 @@
-<?php declare(strict_types=1);
+<?php
+
+declare(strict_types=1);
 
 namespace Blocc\Tests;
 
@@ -12,7 +14,7 @@ final class BackupTest extends TestCase
     protected function setUp(): void
     {
         $this->dir = sys_get_temp_dir() . '/blocc2-backup-' . bin2hex(random_bytes(4));
-        mkdir($this->dir . '/posts/a', 0777, true);
+        mkdir($this->dir . '/posts/a', 0o777, true);
         file_put_contents($this->dir . '/posts/a/post.md', 'Beitrag');
         file_put_contents($this->dir . '/posts/.versteckt', 'geheim');
         file_put_contents($this->dir . '/settings.json', '{}');
@@ -48,14 +50,14 @@ final class BackupTest extends TestCase
 
     public function testZipsFoldersAndSingleFilesUnderTheirPrefixAndSkipsHiddenFiles(): void
     {
-        $zip = (new Backup(['content/posts' => $this->dir . '/posts', 'content/settings.json' => $this->dir . '/settings.json', 'content/leer' => $this->dir . '/gibt-es-nicht']))->create();
+        $zip = new Backup(['content/posts' => $this->dir . '/posts', 'content/settings.json' => $this->dir . '/settings.json', 'content/leer' => $this->dir . '/gibt-es-nicht'])->create();
 
         $this->assertSame(['content/posts/a/post.md' => 'Beitrag', 'content/settings.json' => '{}'], $this->entries($zip));
     }
 
     public function testAnEmptyBackupIsStillAValidZip(): void
     {
-        $this->assertSame([], $this->entries((new Backup([]))->create()));
+        $this->assertSame([], $this->entries(new Backup([])->create()));
     }
 
     private function zip(array $entries): string
@@ -128,21 +130,21 @@ final class BackupTest extends TestCase
 
     public function testAFailedBackupIsAnErrorAndNotAnEmptyZip(): void
     {
-        chmod($this->dir . '/posts/a/post.md', 0000);
+        chmod($this->dir . '/posts/a/post.md', 0o000);
         try {
             $this->backup()->create();
             $this->fail('unlesbare Datei muss auffallen');
         } catch (\RuntimeException $e) {
             $this->assertStringContainsString('Backup', $e->getMessage());
         } finally {
-            chmod($this->dir . '/posts/a/post.md', 0644);
+            chmod($this->dir . '/posts/a/post.md', 0o644);
         }
     }
 
     public function testTheBackupFileIsNotReadableForOthers(): void
     {
         $file = $this->backup()->create();
-        $this->assertSame(0600, fileperms($file) & 0777);
+        $this->assertSame(0o600, fileperms($file) & 0o777);
         unlink($file);
     }
 

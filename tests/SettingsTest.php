@@ -1,4 +1,6 @@
-<?php declare(strict_types=1);
+<?php
+
+declare(strict_types=1);
 
 namespace Blocc\Tests;
 
@@ -212,7 +214,7 @@ final class SettingsTest extends TestCase
 
     public function testSettingsFileWithoutTheNewKeysKeepsTheirDefaults(): void
     {
-        is_dir(dirname($this->file)) || mkdir(dirname($this->file), 0777, true);
+        is_dir(dirname($this->file)) || mkdir(dirname($this->file), 0o777, true);
         file_put_contents($this->file, json_encode(['title' => 'Alt', 'per_page' => 5]));
 
         $all = $this->settings()->all();

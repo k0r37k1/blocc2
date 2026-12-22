@@ -1,4 +1,6 @@
-<?php declare(strict_types=1);
+<?php
+
+declare(strict_types=1);
 
 namespace Blocc\Tests;
 
@@ -101,7 +103,7 @@ final class PostTest extends TestCase
 
     public function testToMarkdownWritesShortDateAtMidnightAndOmitsEmptyFields(): void
     {
-        $md = (new Post('x', 'T', new \DateTimeImmutable('2026-12-21'), null, [], '', false, 'Text'))->toMarkdown();
+        $md = new Post('x', 'T', new \DateTimeImmutable('2026-12-21'), null, [], '', false, 'Text')->toMarkdown();
 
         $this->assertStringContainsString("date: '2026-12-21'\n", $md);
         foreach (['tags', 'summary', 'draft', 'updated'] as $key) {
@@ -111,7 +113,7 @@ final class PostTest extends TestCase
 
     public function testToMarkdownNormalizesLineEndings(): void
     {
-        $md = (new Post('x', 'T', new \DateTimeImmutable('2026-12-21'), null, [], '', false, "a\r\nb"))->toMarkdown();
+        $md = new Post('x', 'T', new \DateTimeImmutable('2026-12-21'), null, [], '', false, "a\r\nb")->toMarkdown();
 
         $this->assertStringNotContainsString("\r", $md);
     }
@@ -132,7 +134,7 @@ final class PostTest extends TestCase
     {
         $with = new Post('x', 'T', new \DateTimeImmutable('2026-12-21'), null, [], '', false, 'Text', 'Küche & Garten');
         $this->assertEquals($with, Post::parse('x', $with->toMarkdown()));
-        $this->assertStringNotContainsString('category', (new Post('x', 'T', new \DateTimeImmutable('2026-12-21'), null, [], '', false, 'Text'))->toMarkdown());
+        $this->assertStringNotContainsString('category', new Post('x', 'T', new \DateTimeImmutable('2026-12-21'), null, [], '', false, 'Text')->toMarkdown());
     }
 
 

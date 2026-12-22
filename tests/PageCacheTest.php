@@ -1,4 +1,6 @@
-<?php declare(strict_types=1);
+<?php
+
+declare(strict_types=1);
 
 namespace Blocc\Tests;
 
@@ -26,7 +28,7 @@ final class PageCacheTest extends TestCase
 
     public function testMissReturnsNull(): void
     {
-        $this->assertNull((new PageCache($this->dir))->read('/blog/x'));
+        $this->assertNull(new PageCache($this->dir)->read('/blog/x'));
     }
 
     public function testRoundtrip(): void
@@ -78,7 +80,7 @@ final class PageCacheTest extends TestCase
 
     public function testClearOnMissingDirIsFine(): void
     {
-        (new PageCache($this->dir))->clear();
+        new PageCache($this->dir)->clear();
 
         $this->assertDirectoryDoesNotExist($this->dir);
     }
@@ -87,7 +89,9 @@ final class PageCacheTest extends TestCase
     public function testEntriesExpireWhenTheScheduledMomentPasses(): void
     {
         $now = 1000;
-        $cache = new PageCache($this->dir, function () use (&$now): int { return $now; });
+        $cache = new PageCache($this->dir, function () use (&$now): int {
+            return $now;
+        });
         $cache->write('/a', 'alt');
         $cache->expireAt(2000);
 
@@ -102,7 +106,7 @@ final class PageCacheTest extends TestCase
     public function testExpireAtNullRemovesTheMark(): void
     {
         $now = 5000;
-        $cache = new PageCache($this->dir, fn () => $now);
+        $cache = new PageCache($this->dir, fn() => $now);
         $cache->write('/a', 'x');
         $cache->expireAt(1000);
         $cache->expireAt(null);

@@ -1,4 +1,6 @@
-<?php declare(strict_types=1);
+<?php
+
+declare(strict_types=1);
 
 namespace Blocc\Core;
 
@@ -42,7 +44,7 @@ final class Mail
     public static function send(string $to, string $subject, string $text, string $siteUrl, ?array $smtp = null, ?string $localFile = null): ?string
     {
         if ($smtp === null && $localFile !== null) {
-            AtomicFile::write($localFile, "An: $to\nBetreff: $subject\n\n$text\n", 0600);
+            AtomicFile::write($localFile, "An: $to\nBetreff: $subject\n\n$text\n", 0o600);
 
             return null;
         }

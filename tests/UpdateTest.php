@@ -1,4 +1,6 @@
-<?php declare(strict_types=1);
+<?php
+
+declare(strict_types=1);
 
 namespace Blocc\Tests;
 
@@ -24,7 +26,7 @@ final class UpdateTest extends TestCase
 
     protected function tearDown(): void
     {
-        chmod($this->root . '/public/assets', 0755);
+        chmod($this->root . '/public/assets', 0o755);
         Folder::remove($this->root);
     }
 
@@ -32,7 +34,7 @@ final class UpdateTest extends TestCase
     private function put(array $files): void
     {
         foreach ($files as $name => $content) {
-            is_dir(dirname("$this->root/$name")) || mkdir(dirname("$this->root/$name"), 0755, true);
+            is_dir(dirname("$this->root/$name")) || mkdir(dirname("$this->root/$name"), 0o755, true);
             file_put_contents("$this->root/$name", $content);
         }
     }
@@ -190,7 +192,7 @@ final class UpdateTest extends TestCase
     public function testNamesFoldersWithoutWritePermissionBeforeTouchingAnything(): void
     {
         $this->assertSame([], $this->update()->unwritable());
-        chmod($this->root . '/public/assets', 0555);
+        chmod($this->root . '/public/assets', 0o555);
         $this->assertSame(['public/assets'], $this->update()->unwritable());
         try {
             $this->update()->apply($this->zip());

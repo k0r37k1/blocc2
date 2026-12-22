@@ -1,4 +1,6 @@
-<?php declare(strict_types=1);
+<?php
+
+declare(strict_types=1);
 
 namespace Blocc\Models;
 
@@ -63,6 +65,6 @@ final class MailSettings
 
             return;
         }
-        AtomicFile::write($this->file, (string) json_encode($values), 0600);
+        AtomicFile::write($this->file, (string) json_encode($values), 0o600);
     }
 }

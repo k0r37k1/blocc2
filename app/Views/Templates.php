@@ -1,4 +1,6 @@
-<?php declare(strict_types=1);
+<?php
+
+declare(strict_types=1);
 
 namespace Blocc\Views;
 
@@ -12,7 +14,7 @@ final class Templates
     /** Latte legt das Cache-Verzeichnis nicht rekursiv an; auf einem frischen Host wäre sonst jede Seite ein 500. */
     public static function engine(string $themeDir, string $cacheDir, bool $autoRefresh): Engine
     {
-        if (!is_dir($cacheDir) && !mkdir($cacheDir, 0755, true) && !is_dir($cacheDir)) {
+        if (!is_dir($cacheDir) && !mkdir($cacheDir, 0o755, true) && !is_dir($cacheDir)) {
             throw new \RuntimeException("Cache-Verzeichnis nicht anlegbar: $cacheDir");
         }
         $latte = new Engine();
@@ -20,7 +22,7 @@ final class Templates
         $latte->setAutoRefresh($autoRefresh);
         $latte->setLoader(new FileLoader($themeDir));
         $latte->addFunction('icon', self::icon(...));
-        $latte->addFunction('networks', static fn (): array => Settings::NETWORKS);
+        $latte->addFunction('networks', static fn(): array => Settings::NETWORKS);
 
         return $latte;
     }

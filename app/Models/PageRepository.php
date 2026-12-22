@@ -1,4 +1,6 @@
-<?php declare(strict_types=1);
+<?php
+
+declare(strict_types=1);
 
 namespace Blocc\Models;
 
@@ -26,7 +28,7 @@ final class PageRepository
      */
     public function all(): array
     {
-        return array_values(array_filter($this->every(), fn (Page $p): bool => !$p->draft));
+        return array_values(array_filter($this->every(), fn(Page $p): bool => !$p->draft));
     }
 
     /**
@@ -113,7 +115,7 @@ final class PageRepository
                 $this->errors[] = $e->getMessage();
             }
         }
-        usort($pages, fn (Page $a, Page $b) => [$a->order, mb_strtolower($a->title)] <=> [$b->order, mb_strtolower($b->title)]);
+        usort($pages, fn(Page $a, Page $b) => [$a->order, mb_strtolower($a->title)] <=> [$b->order, mb_strtolower($b->title)]);
 
         return $pages;
     }

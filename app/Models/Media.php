@@ -1,4 +1,6 @@
-<?php declare(strict_types=1);
+<?php
+
+declare(strict_types=1);
 
 namespace Blocc\Models;
 
@@ -56,8 +58,8 @@ final class Media
 
         $base = (Slug::make(pathinfo($originalName, PATHINFO_FILENAME)) ?: 'bild') . '-' . bin2hex(random_bytes(4));
         $sourceWidth = imagesx($source);
-        $widths = array_values(array_unique([...array_filter(self::WIDTHS, fn (int $w) => $w < $sourceWidth), min($sourceWidth, max(self::WIDTHS))]));
-        is_dir($this->dir) || mkdir($this->dir, 0755, true);
+        $widths = array_values(array_unique([...array_filter(self::WIDTHS, fn(int $w) => $w < $sourceWidth), min($sourceWidth, max(self::WIDTHS))]));
+        is_dir($this->dir) || mkdir($this->dir, 0o755, true);
         foreach ($widths as $width) {
             $scaled = $width === $sourceWidth ? $source : imagescale($source, $width, -1, IMG_BILINEAR_FIXED);
             if ($scaled === false) {
@@ -71,7 +73,7 @@ final class Media
                 @unlink($tmp);
                 throw new \RuntimeException('Bild lässt sich nicht speichern.');
             }
-            @chmod("$this->dir/$base-$width.webp", 0644);
+            @chmod("$this->dir/$base-$width.webp", 0o644);
         }
 
         return $base;
@@ -87,7 +89,7 @@ final class Media
                 $found[$m[1]]['time'] = max($found[$m[1]]['time'] ?? 0, (int) filemtime($file));
             }
         }
-        uksort($found, fn (string $a, string $b) => [$found[$b]['time'], $b] <=> [$found[$a]['time'], $a]);
+        uksort($found, fn(string $a, string $b) => [$found[$b]['time'], $b] <=> [$found[$a]['time'], $a]);
 
         return array_map(
             function (string $name) use ($found): array {
@@ -123,7 +125,7 @@ final class Media
         if ($widths === []) {
             return null;
         }
-        $fitting = array_filter($widths, fn (int $w) => $w <= self::SRC_WIDTH);
+        $fitting = array_filter($widths, fn(int $w) => $w <= self::SRC_WIDTH);
         $srcWidth = $fitting === [] ? min($widths) : max($fitting);
         $size = @getimagesize("$this->dir/$name-$srcWidth.webp");
         if ($size === false) {
@@ -132,7 +134,7 @@ final class Media
 
         return [
             'src' => self::URL . "/$name-$srcWidth.webp",
-            'srcset' => implode(', ', array_map(fn (int $w) => self::URL . "/$name-$w.webp {$w}w", $widths)),
+            'srcset' => implode(', ', array_map(fn(int $w) => self::URL . "/$name-$w.webp {$w}w", $widths)),
             'width' => $size[0],
             'height' => $size[1],
         ];

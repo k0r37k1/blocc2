@@ -1,4 +1,6 @@
-<?php declare(strict_types=1);
+<?php
+
+declare(strict_types=1);
 
 namespace Blocc\Tests;
 
@@ -96,13 +98,13 @@ final class MediaTest extends TestCase
     public function testRejectsHugeImagesAndFiles(): void
     {
         $this->expectException(\InvalidArgumentException::class);
-        (new Media($this->dir, maxPixels: 1000))->store($this->png(100, 100), 'gross.png');
+        new Media($this->dir, maxPixels: 1000)->store($this->png(100, 100), 'gross.png');
     }
 
     public function testRejectsFilesOverTheByteLimit(): void
     {
         $this->expectException(\InvalidArgumentException::class);
-        (new Media($this->dir, maxBytes: 10))->store($this->png(100, 100), 'schwer.png');
+        new Media($this->dir, maxBytes: 10)->store($this->png(100, 100), 'schwer.png');
     }
 
     public function testAllListsNewestFirstWithWidths(): void
@@ -158,7 +160,7 @@ final class MediaTest extends TestCase
         $dir = $file . '-uploads';
         ini_set('memory_limit', (string) (memory_get_usage(true) + 8_000_000));
         try {
-            (new Media($dir))->store($file, 'x.png');
+            new Media($dir)->store($file, 'x.png');
             $this->assertSame('512M', ini_get('memory_limit'));
         } finally {
             ini_set('memory_limit', $before);

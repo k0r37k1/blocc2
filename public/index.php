@@ -1,4 +1,6 @@
-<?php declare(strict_types=1);
+<?php
+
+declare(strict_types=1);
 
 use Blocc\Controllers\Admin\Context;
 use Blocc\Controllers\AdminController;
@@ -61,9 +63,9 @@ $cssUrl = $config['assets']['url'] . (is_file($config['assets']['file']) ? '?v='
 // Zugang abschalten (config/local.php: 'admin_auth' => false) geht nur für localhost; sonst bleibt die Anmeldung Pflicht.
 $isLocal = in_array(parse_url($config['url'], PHP_URL_HOST), ['localhost', '127.0.0.1'], true);
 $authRequired = ($config['admin_auth'] ?? true) !== false || !$isLocal || $fixedUrl === ''; // nur mit fester Adresse: der Host-Kopf ist fälschbar
-$posts = fn (): PostRepository => new PostRepository($root . '/content/posts');
-$pages = fn (): PageRepository => new PageRepository($root . '/content/pages');
-$media = fn (): Media => new Media(__DIR__ . '/uploads');
+$posts = fn(): PostRepository => new PostRepository($root . '/content/posts');
+$pages = fn(): PageRepository => new PageRepository($root . '/content/pages');
+$media = fn(): Media => new Media(__DIR__ . '/uploads');
 $custom = new CustomCode(__DIR__ . '/assets');
 // Module (modules/<name>/module.php) melden ihre Erweiterungen an; ein kaputtes Modul wird übersprungen und ins Log geschrieben.
 $hooks = new Hooks();
@@ -75,7 +77,7 @@ foreach ($modules->errors() as $moduleError) {
 $pageCache = new PageCache($root . '/storage/cache/pages');
 $mailbox = new MailSettings($root . '/storage/auth/mail.json');
 
-$app = fn (): BlogController => new BlogController(
+$app = fn(): BlogController => new BlogController(
     $posts(),
     $pages(),
     $media(),
@@ -90,7 +92,7 @@ $kernel = new Kernel(
     $pageCache,
     $app,
     cacheEnabled: !$config['debug'] && ($fixedUrl !== '' || $knownUrl !== ''),
-    adminFactory: fn (): AdminController => new AdminController(new Context(
+    adminFactory: fn(): AdminController => new AdminController(new Context(
         $posts(),
         $pages(),
         new Markdown(parse_url($config['url'], PHP_URL_HOST) ?: ''),
@@ -111,9 +113,9 @@ $kernel = new Kernel(
         $config,
         $cssUrl,
         $authRequired,
-        preview: fn (string $slug): ?Response => $app()->preview($slug),
+        preview: fn(string $slug): ?Response => $app()->preview($slug),
         hooks: $hooks,
-        mail: fn (string $to, string $subject, string $text, ?array $smtp = null): ?string => Mail::send($to, $subject, $text, $config['url'], $smtp ?? $mailbox->get(), $isLocal ? $root . '/storage/mail.txt' : null),
+        mail: fn(string $to, string $subject, string $text, ?array $smtp = null): ?string => Mail::send($to, $subject, $text, $config['url'], $smtp ?? $mailbox->get(), $isLocal ? $root . '/storage/mail.txt' : null),
         update: new Update($root),
         mailbox: $mailbox,
     )),
@@ -125,7 +127,7 @@ $path = parse_url($uri, PHP_URL_PATH);
 
 if ($isAdminRequest) {
     $sessionDir = $root . '/storage/sessions'; // eigener Ordner: das gemeinsame /tmp von Shared Hosting ist kein guter Ort für Sessions
-    is_dir($sessionDir) || mkdir($sessionDir, 0700, true);
+    is_dir($sessionDir) || mkdir($sessionDir, 0o700, true);
     session_save_path($sessionDir);
     session_name('blocc2');
     session_set_cookie_params([

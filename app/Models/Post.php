@@ -1,4 +1,6 @@
-<?php declare(strict_types=1);
+<?php
+
+declare(strict_types=1);
 
 namespace Blocc\Models;
 
@@ -67,7 +69,7 @@ final readonly class Post
             category: trim((string) ($meta['category'] ?? '')),
             image: trim((string) ($meta['image'] ?? '')),
             imageAlt: trim((string) ($meta['image_alt'] ?? '')),
-            aliases: array_values(array_filter(array_map('strval', (array) ($meta['aliases'] ?? [])), fn (string $a): bool => preg_match('/^[a-z0-9-]+$/', $a) === 1)),
+            aliases: array_values(array_filter(array_map('strval', (array) ($meta['aliases'] ?? [])), fn(string $a): bool => preg_match('/^[a-z0-9-]+$/', $a) === 1)),
         );
     }
 

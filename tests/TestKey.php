@@ -1,4 +1,6 @@
-<?php declare(strict_types=1);
+<?php
+
+declare(strict_types=1);
 
 namespace Blocc\Tests;
 
@@ -19,7 +21,7 @@ final class TestKey
      */
     public static function sign(array $files): string
     {
-        $hashes = array_map(fn (string $content): string => hash('sha256', $content), $files);
+        $hashes = array_map(fn(string $content): string => hash('sha256', $content), $files);
 
         $manifest = Update::manifest($hashes);
 

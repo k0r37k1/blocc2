@@ -1,4 +1,6 @@
-<?php declare(strict_types=1);
+<?php
+
+declare(strict_types=1);
 
 namespace Blocc\Models;
 
@@ -38,7 +40,7 @@ final class Backup
         if ($empty) {
             file_put_contents($tmp, "PK\x05\x06" . str_repeat("\0", 18)); // ZipArchive schreibt ohne Einträge gar keine Datei
         }
-        chmod($tmp, 0600); // der Temp-Ordner ist auf Shared Hosting nicht immer privat
+        chmod($tmp, 0o600); // der Temp-Ordner ist auf Shared Hosting nicht immer privat
 
         return $tmp;
     }

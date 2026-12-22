@@ -1,4 +1,6 @@
-<?php declare(strict_types=1);
+<?php
+
+declare(strict_types=1);
 
 namespace Blocc\Tests;
 
@@ -12,7 +14,7 @@ final class TemplatesTest extends TestCase
     protected function setUp(): void
     {
         $this->tmp = sys_get_temp_dir() . '/blocc2-tpl-' . bin2hex(random_bytes(4));
-        mkdir($this->tmp . '/theme', 0777, true);
+        mkdir($this->tmp . '/theme', 0o777, true);
         file_put_contents($this->tmp . '/theme/t.latte', 'Hallo {$name}');
     }
 

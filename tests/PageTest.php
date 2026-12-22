@@ -1,4 +1,6 @@
-<?php declare(strict_types=1);
+<?php
+
+declare(strict_types=1);
 
 namespace Blocc\Tests;
 
@@ -48,6 +50,6 @@ final class PageTest extends TestCase
         $this->assertTrue($draft->draft);
         $this->assertTrue(Page::parse('d', $draft->toMarkdown())->draft);
         $this->assertFalse(Page::parse('x', "---\ntitle: X\n---\nText")->draft);
-        $this->assertStringNotContainsString('draft', (new Page('x', 'X', 'Text', false, false, 0))->toMarkdown());
+        $this->assertStringNotContainsString('draft', new Page('x', 'X', 'Text', false, false, 0)->toMarkdown());
     }
 }

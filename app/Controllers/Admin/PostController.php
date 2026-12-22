@@ -1,4 +1,6 @@
-<?php declare(strict_types=1);
+<?php
+
+declare(strict_types=1);
 
 namespace Blocc\Controllers\Admin;
 
@@ -17,7 +19,7 @@ final class PostController extends Controller
         $q = trim($r->query['q'] ?? '');
         $status = in_array($r->query['status'] ?? '', ['published', 'draft', 'scheduled'], true) ? $r->query['status'] : '';
         $sort = in_array($r->query['sort'] ?? '', ['date-asc', 'title'], true) ? $r->query['sort'] : 'date-desc';
-        $posts = array_values(array_filter($all, fn (Post $p) => ($q === '' || mb_stripos(implode(' ', [$p->title, $p->category, ...$p->tags]), $q) !== false)
+        $posts = array_values(array_filter($all, fn(Post $p) => ($q === '' || mb_stripos(implode(' ', [$p->title, $p->category, ...$p->tags]), $q) !== false)
             && match ($status) {
                 'published' => !$p->draft && $p->date <= $now,
                 'draft' => $p->draft,
@@ -25,16 +27,16 @@ final class PostController extends Controller
                 default => true,
             }));
         match ($sort) {
-            'date-asc' => usort($posts, fn (Post $a, Post $b) => $a->date <=> $b->date),
-            'title' => usort($posts, fn (Post $a, Post $b) => strnatcasecmp($a->title, $b->title)),
+            'date-asc' => usort($posts, fn(Post $a, Post $b) => $a->date <=> $b->date),
+            'title' => usort($posts, fn(Post $a, Post $b) => strnatcasecmp($a->title, $b->title)),
             default => null, // every() liefert schon neueste zuerst
         };
-        $tab = fn (string $s): string => '/admin' . (($query = http_build_query(array_filter(['status' => $s, 'q' => $q, 'sort' => $sort === 'date-desc' ? '' : $sort]))) === '' ? '' : '?' . $query);
+        $tab = fn(string $s): string => '/admin' . (($query = http_build_query(array_filter(['status' => $s, 'q' => $q, 'sort' => $sort === 'date-desc' ? '' : $sort]))) === '' ? '' : '?' . $query);
         $tabs = [
             '' => ['Alle', count($all), $tab('')],
-            'published' => ['Veröffentlicht', count(array_filter($all, fn (Post $p) => !$p->draft && $p->date <= $now)), $tab('published')],
-            'draft' => ['Entwürfe', count(array_filter($all, fn (Post $p) => $p->draft)), $tab('draft')],
-            'scheduled' => ['Geplant', count(array_filter($all, fn (Post $p) => !$p->draft && $p->date > $now)), $tab('scheduled')],
+            'published' => ['Veröffentlicht', count(array_filter($all, fn(Post $p) => !$p->draft && $p->date <= $now)), $tab('published')],
+            'draft' => ['Entwürfe', count(array_filter($all, fn(Post $p) => $p->draft)), $tab('draft')],
+            'scheduled' => ['Geplant', count(array_filter($all, fn(Post $p) => !$p->draft && $p->date > $now)), $tab('scheduled')],
         ];
 
         return $this->render('list', $r, ['broken' => [...$this->app->posts->errors(), ...$this->app->pages->errors()], 'tabs' => $tabs, 'posts' => $posts, 'total' => count($all), 'filter' => ['q' => $q, 'status' => $status, 'sort' => $sort], 'pageTitle' => 'Beiträge', 'now' => new \DateTimeImmutable('@' . $r->now)]);
@@ -197,7 +199,7 @@ final class PostController extends Controller
                 $tags[Slug::make($tag)] = ['slug' => Slug::make($tag), 'name' => $tags[Slug::make($tag)]['name'] ?? $tag, 'count' => ($tags[Slug::make($tag)]['count'] ?? 0) + 1];
             }
         }
-        $byName = static fn (array $a, array $b): int => strcasecmp($a['name'], $b['name']);
+        $byName = static fn(array $a, array $b): int => strcasecmp($a['name'], $b['name']);
         usort($categories, $byName);
         usort($tags, $byName);
 

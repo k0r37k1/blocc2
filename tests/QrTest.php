@@ -1,4 +1,6 @@
-<?php declare(strict_types=1);
+<?php
+
+declare(strict_types=1);
 
 namespace Blocc\Tests;
 
@@ -28,6 +30,6 @@ final class QrTest extends TestCase
             $this->assertStringStartsWith("\e[", $line);
             $this->assertStringEndsWith("\e[0m", $line);
         }
-        $this->assertCount(1, array_unique(array_map(fn (string $l) => mb_strlen((string) preg_replace('/\e\[[\d;]*m/', '', $l)), $lines)), 'alle Zeilen gleich breit');
+        $this->assertCount(1, array_unique(array_map(fn(string $l) => mb_strlen((string) preg_replace('/\e\[[\d;]*m/', '', $l)), $lines)), 'alle Zeilen gleich breit');
     }
 }

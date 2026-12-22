@@ -1,4 +1,6 @@
-<?php declare(strict_types=1);
+<?php
+
+declare(strict_types=1);
 
 namespace Blocc\Core;
 
@@ -25,7 +27,7 @@ final class Modules
                 continue;
             }
             try {
-                $register = (static fn () => require $file)();
+                $register = (static fn() => require $file)();
                 if (!is_callable($register)) {
                     throw new \UnexpectedValueException('module.php muss eine Funktion zurückgeben');
                 }

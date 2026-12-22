@@ -1,4 +1,6 @@
-<?php declare(strict_types=1);
+<?php
+
+declare(strict_types=1);
 
 namespace Blocc\Models;
 
@@ -52,7 +54,7 @@ final class Auth
      */
     public function attempt(string $name, string $password, string $code, string $ip, int $now): Login
     {
-        return $this->locked(fn (): Login => $this->login($name, $password, $code, $ip, $now));
+        return $this->locked(fn(): Login => $this->login($name, $password, $code, $ip, $now));
     }
 
     private function login(string $name, string $password, string $code, string $ip, int $now): Login
@@ -266,7 +268,7 @@ final class Auth
             'code' => $this->codeHash($code),
             'expires' => $now + self::CODE_SECONDS,
             'stamp' => $this->stamp(), // ändern sich die Zugangsdaten zwischendurch, verfällt der Code
-        ]), 0600);
+        ]), 0o600);
 
         return $code;
     }
@@ -488,6 +490,6 @@ final class Auth
     /** @param array{user: string, email: string, hash: string, totp: string, last_step: int, recovery: list<string>} $data */
     private function store(array $data): void
     {
-        AtomicFile::write($this->file, (string) json_encode($data), 0600);
+        AtomicFile::write($this->file, (string) json_encode($data), 0o600);
     }
 }

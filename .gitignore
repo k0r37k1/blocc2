@@ -13,3 +13,10 @@
 !/public/uploads/.htaccess
 .DS_Store
 ._*
+/.php-cs-fixer.cache
+/.php-cs-fixer.php
+/e2e/node_modules/
+/e2e/.site/
+/e2e/.auth/
+/e2e/test-results/
+/e2e/playwright-report/

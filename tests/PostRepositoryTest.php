@@ -1,4 +1,6 @@
-<?php declare(strict_types=1);
+<?php
+
+declare(strict_types=1);
 
 namespace Blocc\Tests;
 
@@ -41,7 +43,7 @@ final class PostRepositoryTest extends TestCase
         $this->write('neu', "title: Neu\ndate: 2026-12-01");
         $this->write('mitte', "title: Mitte\ndate: 2026-06-01");
 
-        $this->assertSame(['neu', 'mitte', 'alt'], array_map(fn ($p) => $p->slug, $this->repo()->all()));
+        $this->assertSame(['neu', 'mitte', 'alt'], array_map(fn($p) => $p->slug, $this->repo()->all()));
     }
 
     public function testHidesDraftsAndFuturePosts(): void
@@ -52,7 +54,7 @@ final class PostRepositoryTest extends TestCase
 
         $repo = $this->repo();
 
-        $this->assertSame(['ok'], array_map(fn ($p) => $p->slug, $repo->all()));
+        $this->assertSame(['ok'], array_map(fn($p) => $p->slug, $repo->all()));
         $this->assertNull($repo->find('entwurf'));
         $this->assertNull($repo->find('zukunft'));
     }
@@ -76,14 +78,14 @@ final class PostRepositoryTest extends TestCase
         $this->write('a', "title: A\ndate: 2026-01-01\ntags: [php]");
         $this->write('b', "title: B\ndate: 2026-01-02\ntags: [js]");
 
-        $this->assertSame(['a'], array_map(fn ($p) => $p->slug, $this->repo()->byTag('php')));
+        $this->assertSame(['a'], array_map(fn($p) => $p->slug, $this->repo()->byTag('php')));
     }
 
     public function testByTagMatchesBySlugSoUmlautTagsAreReachable(): void
     {
         $this->write('a', "title: A\ndate: 2026-01-01\ntags: ['Über PHP']");
 
-        $this->assertSame(['a'], array_map(fn ($p) => $p->slug, $this->repo()->byTag('ueber-php')));
+        $this->assertSame(['a'], array_map(fn($p) => $p->slug, $this->repo()->byTag('ueber-php')));
     }
 
     public function testBrokenPostIsSkippedAndReported(): void
@@ -93,7 +95,7 @@ final class PostRepositoryTest extends TestCase
 
         $repo = $this->repo();
 
-        $this->assertSame(['gut'], array_map(fn ($p) => $p->slug, $repo->all()));
+        $this->assertSame(['gut'], array_map(fn($p) => $p->slug, $repo->all()));
         $this->assertCount(1, $repo->errors());
         $this->assertStringContainsString('kaputt', $repo->errors()[0]);
     }
@@ -178,7 +180,7 @@ final class PostRepositoryTest extends TestCase
         $this->write('b', "title: B\ndate: 2026-01-02\ncategory: Reisen");
         $this->write('c', "title: C\ndate: 2026-01-03\ncategory: Küche & Garten\ndraft: true");
 
-        $this->assertSame(['a'], array_map(fn ($p) => $p->slug, $this->repo()->byCategory('kueche-garten')));
+        $this->assertSame(['a'], array_map(fn($p) => $p->slug, $this->repo()->byCategory('kueche-garten')));
         $this->assertSame([], $this->repo()->byCategory('gibt-es-nicht'));
     }
 
@@ -190,7 +192,7 @@ final class PostRepositoryTest extends TestCase
         $this->write('b', "title: B\ndate: 2026-01-04", 'Ein Text über rhabarber im Beet');
         $this->write('n', "title: N\ndate: 2026-01-05", 'Nichts dazu');
 
-        $this->assertEqualsCanonicalizing(['t', 's', 'g', 'b'], array_map(fn ($p) => $p->slug, $this->repo()->search('Rhabarber')));
+        $this->assertEqualsCanonicalizing(['t', 's', 'g', 'b'], array_map(fn($p) => $p->slug, $this->repo()->search('Rhabarber')));
     }
 
     public function testSearchFoldsGermanUmlautsInBothDirections(): void
@@ -198,7 +200,7 @@ final class PostRepositoryTest extends TestCase
         $this->write('u', "title: Über den Müller\ndate: 2026-01-01");
         $this->write('e', "title: Ueberblick\ndate: 2026-01-02", 'Straße am Fluss');
 
-        $find = fn (string $q): array => array_map(fn ($p) => $p->slug, $this->repo()->search($q));
+        $find = fn(string $q): array => array_map(fn($p) => $p->slug, $this->repo()->search($q));
         $this->assertEqualsCanonicalizing(['u', 'e'], $find('über'));
         $this->assertEqualsCanonicalizing(['u', 'e'], $find('ueber'));
         $this->assertSame(['u'], $find('mueller'));
@@ -211,7 +213,7 @@ final class PostRepositoryTest extends TestCase
         $this->write('b', "title: Blog\ndate: 2026-01-02");
         $this->write('o', "title: ob oder wie\ndate: 2026-01-03");
 
-        $find = fn (string $q): array => array_map(fn ($p) => $p->slug, $this->repo()->search($q));
+        $find = fn(string $q): array => array_map(fn($p) => $p->slug, $this->repo()->search($q));
         $this->assertSame(['d'], $find('dattenbank'), 'zusätzlicher Buchstabe');
         $this->assertSame(['d'], $find('datnbank'), 'fehlender Buchstabe');
         $this->assertSame(['b'], $find('blgo'), 'vertauschte Nachbarn');
@@ -225,7 +227,7 @@ final class PostRepositoryTest extends TestCase
         $this->write('b', "title: Apfel Saft\ndate: 2026-01-02");
         $this->write('d', "title: Apfel Kuchen Entwurf\ndate: 2026-01-03\ndraft: true");
 
-        $this->assertSame(['a'], array_map(fn ($p) => $p->slug, $this->repo()->search('apfel  kuchen')));
+        $this->assertSame(['a'], array_map(fn($p) => $p->slug, $this->repo()->search('apfel  kuchen')));
         $this->assertSame([], $this->repo()->search('   '));
     }
 
@@ -240,7 +242,7 @@ final class PostRepositoryTest extends TestCase
         $this->write('entwurf', "title: Entwurf\ndate: 2026-01-06\ncategory: Reisen\ntags: [a, b]\ndraft: true");
         $repo = $this->repo();
 
-        $slugs = array_map(fn ($p) => $p->slug, $repo->related($repo->find('self') ?? throw new \LogicException(), 5));
+        $slugs = array_map(fn($p) => $p->slug, $repo->related($repo->find('self') ?? throw new \LogicException(), 5));
 
         $this->assertSame(['beides', 'tag2', 'tag1'], $slugs);
         $this->assertCount(1, $repo->related($repo->find('self'), 1));

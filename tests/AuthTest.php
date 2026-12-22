@@ -1,4 +1,6 @@
-<?php declare(strict_types=1);
+<?php
+
+declare(strict_types=1);
 
 namespace Blocc\Tests;
 
@@ -284,7 +286,7 @@ final class AuthTest extends TestCase
     public function testLoginNeedsTheRightUserNameOrEmailBesidesThePassword(): void
     {
         $this->auth()->setup(self::USER, self::MAIL, self::PASSWORD);
-        $login = fn (string $name): Login => $this->auth()->attempt($name, self::PASSWORD, '', '1.1.1.1', self::NOW);
+        $login = fn(string $name): Login => $this->auth()->attempt($name, self::PASSWORD, '', '1.1.1.1', self::NOW);
 
         $this->assertSame(Login::Ok, $login('alex'));
         $this->assertSame(Login::Ok, $login(' ALEX@example.org '), 'Groß-/Kleinschreibung und Leerzeichen egal');

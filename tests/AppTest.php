@@ -1,4 +1,6 @@
-<?php declare(strict_types=1);
+<?php
+
+declare(strict_types=1);
 
 namespace Blocc\Tests;
 
@@ -18,7 +20,7 @@ final class AppTest extends TestCase
     protected function setUp(): void
     {
         $this->tmp = sys_get_temp_dir() . '/blocc2-app-' . bin2hex(random_bytes(4));
-        mkdir($this->tmp . '/posts', 0777, true);
+        mkdir($this->tmp . '/posts', 0o777, true);
     }
 
     protected function tearDown(): void
@@ -439,7 +441,7 @@ final class AppTest extends TestCase
 
     private function page(string $slug, string $front, string $body = 'Inhalt'): void
     {
-        @mkdir("$this->tmp/static/$slug", 0777, true);
+        @mkdir("$this->tmp/static/$slug", 0o777, true);
         file_put_contents("$this->tmp/static/$slug/page.md", "---\n$front\n---\n$body");
     }
 
@@ -535,7 +537,7 @@ final class AppTest extends TestCase
         $file = $this->tmp . '/cover.png';
         imagepng($img, $file);
 
-        return (new Media($this->tmp . '/uploads'))->store($file, 'cover.png');
+        return new Media($this->tmp . '/uploads')->store($file, 'cover.png');
     }
 
     public function testPostShowsItsCoverImageWithSizesAndAlt(): void
@@ -625,9 +627,9 @@ final class AppTest extends TestCase
     {
         $this->post('p', "title: P\ndate: 2026-12-01", 'Text');
         $hooks = new \Blocc\Core\Hooks();
-        $hooks->on('head', fn (string $html) => $html . '<meta name="x-modul" content="ja">');
-        $hooks->on('footer', fn (string $html) => $html . '<p id="modul-fuss">Fuß</p>');
-        $hooks->on('post_html', fn (string $html, string $slug) => $html . "<aside id=\"modul-post\">$slug</aside>");
+        $hooks->on('head', fn(string $html) => $html . '<meta name="x-modul" content="ja">');
+        $hooks->on('footer', fn(string $html) => $html . '<p id="modul-fuss">Fuß</p>');
+        $hooks->on('post_html', fn(string $html, string $slug) => $html . "<aside id=\"modul-post\">$slug</aside>");
         $app = $this->app(hooks: $hooks);
 
         $home = $app->handle('GET', '/')->body;
@@ -898,7 +900,7 @@ final class AppTest extends TestCase
         $current = function (string $path): array {
             preg_match_all('#<a[^>]*aria-current="page"[^>]*>(.*?)</a>#s', $this->app()->handle('GET', $path)->body, $m);
 
-            return array_map(fn (string $html) => trim(strip_tags($html)), $m[1]);
+            return array_map(fn(string $html) => trim(strip_tags($html)), $m[1]);
         };
 
         $this->assertSame(['Start'], $current('/'));
@@ -974,10 +976,10 @@ final class AppTest extends TestCase
     {
         $this->post('hallo', "title: Hallo\ndate: 2026-01-01");
         $hooks = new \Blocc\Core\Hooks();
-        $hooks->route('/llms.txt', fn () => new \Blocc\Core\Response(200, 'für Maschinen', ['Content-Type' => 'text/plain; charset=utf-8']));
-        $hooks->route('/newsletter', fn () => new \Blocc\Core\Response(200, 'Anmeldung'));
-        $hooks->route('/feed', fn () => new \Blocc\Core\Response(200, 'gekapert'));
-        $hooks->route('/hallo', fn () => new \Blocc\Core\Response(200, 'gekapert'));
+        $hooks->route('/llms.txt', fn() => new \Blocc\Core\Response(200, 'für Maschinen', ['Content-Type' => 'text/plain; charset=utf-8']));
+        $hooks->route('/newsletter', fn() => new \Blocc\Core\Response(200, 'Anmeldung'));
+        $hooks->route('/feed', fn() => new \Blocc\Core\Response(200, 'gekapert'));
+        $hooks->route('/hallo', fn() => new \Blocc\Core\Response(200, 'gekapert'));
         $app = $this->app(hooks: $hooks);
 
         $this->assertSame('für Maschinen', $app->handle('GET', '/llms.txt')->body);
@@ -991,8 +993,8 @@ final class AppTest extends TestCase
     {
         $this->post('hallo', "title: Hallo\ndate: 2026-01-01");
         $hooks = new \Blocc\Core\Hooks();
-        $hooks->on('post_after', fn (string $html, string $slug): string => $html . "<p>Danach $slug</p>");
-        $hooks->on('sidebar', fn (string $html): string => $html . '<section>Eigener Block</section>');
+        $hooks->on('post_after', fn(string $html, string $slug): string => $html . "<p>Danach $slug</p>");
+        $hooks->on('sidebar', fn(string $html): string => $html . '<section>Eigener Block</section>');
         $app = $this->app(hooks: $hooks);
 
         $post = $app->handle('GET', '/blog/hallo')->body;

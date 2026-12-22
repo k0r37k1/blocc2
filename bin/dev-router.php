@@ -1,4 +1,6 @@
-<?php declare(strict_types=1);
+<?php
+
+declare(strict_types=1);
 
 // Router-Skript für `php -S` (nur Entwicklung): vorhandene Dateien in public/ direkt ausliefern, sonst index.php.
 $path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);

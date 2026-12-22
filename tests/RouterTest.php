@@ -1,4 +1,6 @@
-<?php declare(strict_types=1);
+<?php
+
+declare(strict_types=1);
 
 namespace Blocc\Tests;
 
@@ -29,7 +31,7 @@ final class RouterTest extends TestCase
     #[DataProvider('hits')]
     public function testMatches(string $path, string $name, array $params): void
     {
-        $route = (new Router())->match($path);
+        $route = new Router()->match($path);
 
         $this->assertNotNull($route, $path);
         $this->assertSame($name, $route->name);
@@ -50,12 +52,12 @@ final class RouterTest extends TestCase
     #[DataProvider('misses')]
     public function testMisses(string $path): void
     {
-        $this->assertNull((new Router())->match($path), $path);
+        $this->assertNull(new Router()->match($path), $path);
     }
 
     public function testFixedRoutesWinOverLegacyShortUrl(): void
     {
-        $this->assertSame('archive', (new Router())->match('/archiv')?->name);
-        $this->assertSame('feed', (new Router())->match('/feed')?->name);
+        $this->assertSame('archive', new Router()->match('/archiv')?->name);
+        $this->assertSame('feed', new Router()->match('/feed')?->name);
     }
 }

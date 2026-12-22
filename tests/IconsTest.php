@@ -1,4 +1,6 @@
-<?php declare(strict_types=1);
+<?php
+
+declare(strict_types=1);
 
 namespace Blocc\Tests;
 
@@ -12,7 +14,7 @@ final class IconsTest extends TestCase
     protected function setUp(): void
     {
         $this->tmp = sys_get_temp_dir() . '/blocc-icons-' . bin2hex(random_bytes(4));
-        mkdir($this->tmp . '/t', 0777, true);
+        mkdir($this->tmp . '/t', 0o777, true);
     }
 
     protected function tearDown(): void

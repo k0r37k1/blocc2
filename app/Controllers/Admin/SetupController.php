@@ -1,4 +1,6 @@
-<?php declare(strict_types=1);
+<?php
+
+declare(strict_types=1);
 
 namespace Blocc\Controllers\Admin;
 
@@ -102,7 +104,7 @@ final class SetupController extends Controller
         }
         try {
             $result = $this->app->backup->restore($file['tmp_name']);
-        } catch (\InvalidArgumentException | \RuntimeException $e) {
+        } catch (\InvalidArgumentException|\RuntimeException $e) {
             return $this->setupPage($r, ['backup' => $e->getMessage()], 422);
         }
         $this->invalidateCache();
@@ -122,7 +124,7 @@ final class SetupController extends Controller
         }
         try {
             $development ? $this->app->update->check($file['tmp_name']) : $this->app->update->apply($file['tmp_name']);
-        } catch (\InvalidArgumentException | \RuntimeException $e) {
+        } catch (\InvalidArgumentException|\RuntimeException $e) {
             return $this->setupPage($r, ['update' => $e->getMessage()], 422);
         }
 

@@ -1,4 +1,6 @@
-<?php declare(strict_types=1);
+<?php
+
+declare(strict_types=1);
 
 namespace Blocc\Tests;
 
@@ -52,7 +54,7 @@ final class AtomicFileTest extends TestCase
 
     public function testPrivateModeForSecrets(): void
     {
-        AtomicFile::write($this->dir . '/secret.json', '{}', 0600);
+        AtomicFile::write($this->dir . '/secret.json', '{}', 0o600);
 
         $this->assertSame('0600', substr(sprintf('%o', fileperms($this->dir . '/secret.json')), -4));
     }

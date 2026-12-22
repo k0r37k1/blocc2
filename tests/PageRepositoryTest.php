@@ -1,4 +1,6 @@
-<?php declare(strict_types=1);
+<?php
+
+declare(strict_types=1);
 
 namespace Blocc\Tests;
 
@@ -39,7 +41,7 @@ final class PageRepositoryTest extends TestCase
         $repo->save(new Page('c', 'Anna', 'x', false, false, 1));
         $repo->save(new Page('a', 'Zuerst', 'x', false, false, 0));
 
-        $this->assertSame(['a', 'c', 'b'], array_map(fn (Page $p) => $p->slug, $repo->all()));
+        $this->assertSame(['a', 'c', 'b'], array_map(fn(Page $p) => $p->slug, $repo->all()));
         $this->assertSame('Beta', $repo->find('b')?->title);
         $this->assertTrue($repo->exists('b'));
         $this->assertFalse($repo->exists('nope'));
@@ -47,7 +49,7 @@ final class PageRepositoryTest extends TestCase
 
     public function testBrokenPagesAreSkippedAndReported(): void
     {
-        mkdir($this->dir . '/kaputt', 0777, true);
+        mkdir($this->dir . '/kaputt', 0o777, true);
         file_put_contents($this->dir . '/kaputt/page.md', 'kein frontmatter');
         $repo = new PageRepository($this->dir);
 
@@ -88,7 +90,7 @@ final class PageRepositoryTest extends TestCase
         $repo->save(new Page('oeffentlich', 'Offen', 'x', true, true, 0));
         $repo->save(new Page('entwurf', 'Entwurf', 'x', true, true, 0, true));
 
-        $this->assertSame(['oeffentlich'], array_map(fn (Page $p) => $p->slug, $repo->all()));
+        $this->assertSame(['oeffentlich'], array_map(fn(Page $p) => $p->slug, $repo->all()));
         $this->assertNull($repo->find('entwurf'));
         $this->assertCount(2, $repo->every());
         $this->assertSame('entwurf', $repo->get('entwurf')?->slug);

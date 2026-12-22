@@ -1,4 +1,6 @@
-<?php declare(strict_types=1);
+<?php
+
+declare(strict_types=1);
 
 namespace Blocc\Tests;
 
@@ -50,7 +52,7 @@ final class ModulesTest extends TestCase
         $this->module('_vorlage', "<?php return function (\\Blocc\\Core\\Hooks \$h): void { \$h->on('head', fn (string \$html) => 'X'); };");
         $hooks = new Hooks();
 
-        (new Modules($this->dir))->load($hooks);
+        new Modules($this->dir)->load($hooks);
 
         $this->assertSame('', $hooks->apply('head', ''));
     }

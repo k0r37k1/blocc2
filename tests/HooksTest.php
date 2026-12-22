@@ -1,4 +1,6 @@
-<?php declare(strict_types=1);
+<?php
+
+declare(strict_types=1);
 
 namespace Blocc\Tests;
 
@@ -11,15 +13,15 @@ final class HooksTest extends TestCase
 {
     public function testWithoutHandlersTheValueIsReturnedUnchanged(): void
     {
-        $this->assertSame('x', (new Hooks())->apply('head', 'x'));
+        $this->assertSame('x', new Hooks()->apply('head', 'x'));
     }
 
     public function testHandlersRunInRegistrationOrderAndPassTheValueOn(): void
     {
         $hooks = new Hooks();
-        $hooks->on('footer', fn (string $html) => $html . 'A');
-        $hooks->on('footer', fn (string $html) => $html . 'B');
-        $hooks->on('head', fn (string $html) => 'nie');
+        $hooks->on('footer', fn(string $html) => $html . 'A');
+        $hooks->on('footer', fn(string $html) => $html . 'B');
+        $hooks->on('head', fn(string $html) => 'nie');
 
         $this->assertSame('xAB', $hooks->apply('footer', 'x'));
     }
@@ -27,7 +29,7 @@ final class HooksTest extends TestCase
     public function testHandlersReceiveTheContext(): void
     {
         $hooks = new Hooks();
-        $hooks->on('post_html', fn (string $html, string $slug) => "$html-$slug");
+        $hooks->on('post_html', fn(string $html, string $slug) => "$html-$slug");
 
         $this->assertSame('h-a', $hooks->apply('post_html', 'h', 'a'));
     }
@@ -35,17 +37,19 @@ final class HooksTest extends TestCase
     public function testUnknownEventsAreRejectedSoTyposDoNotFailSilently(): void
     {
         $this->expectException(\InvalidArgumentException::class);
-        (new Hooks())->on('kopf', fn (string $h) => $h);
+        new Hooks()->on('kopf', fn(string $h) => $h);
     }
 
     public function testFailingOrWrongTypedHandlersAreSkippedAndReportedWhileOthersStillRun(): void
     {
         $reports = [];
-        $hooks = new Hooks(function (string $message) use (&$reports): void { $reports[] = $message; });
-        $hooks->on('head', fn (string $h) => $h . 'A');
-        $hooks->on('head', fn (string $h) => throw new \RuntimeException('kaputt'));
-        $hooks->on('head', fn (string $h) => 42);
-        $hooks->on('head', fn (string $h) => $h . 'B');
+        $hooks = new Hooks(function (string $message) use (&$reports): void {
+            $reports[] = $message;
+        });
+        $hooks->on('head', fn(string $h) => $h . 'A');
+        $hooks->on('head', fn(string $h) => throw new \RuntimeException('kaputt'));
+        $hooks->on('head', fn(string $h) => 42);
+        $hooks->on('head', fn(string $h) => $h . 'B');
 
         $this->assertSame('AB', $hooks->apply('head', ''));
         $this->assertCount(2, $reports);
@@ -56,7 +60,7 @@ final class HooksTest extends TestCase
     public function testRoutesAreServedExactlyAndOnlyFromThePathsTheyWereRegisteredFor(): void
     {
         $hooks = new Hooks();
-        $hooks->route('/llms.txt', fn (): Response => new Response(200, 'hallo', ['Content-Type' => 'text/plain']));
+        $hooks->route('/llms.txt', fn(): Response => new Response(200, 'hallo', ['Content-Type' => 'text/plain']));
 
         $this->assertSame('hallo', $hooks->respond('/llms.txt')?->body);
         $this->assertNull($hooks->respond('/llms.txt/'));
@@ -67,7 +71,7 @@ final class HooksTest extends TestCase
     {
         foreach (['/admin', '/admin/x', 'ohne-slash', '/mit leer', '/a//b', ''] as $path) {
             try {
-                (new Hooks())->route($path, fn (): Response => new Response(200, ''));
+                new Hooks()->route($path, fn(): Response => new Response(200, ''));
                 $this->fail("$path hätte abgelehnt werden müssen");
             } catch (\InvalidArgumentException) {
                 $this->addToAssertionCount(1);
@@ -78,9 +82,11 @@ final class HooksTest extends TestCase
     public function testAFailingRouteIsReportedAndLooksLikeNoRoute(): void
     {
         $log = [];
-        $hooks = new Hooks(function (string $m) use (&$log): void { $log[] = $m; });
-        $hooks->route('/kaputt', fn () => throw new \RuntimeException('boom'));
-        $hooks->route('/falsch', fn () => 'kein Response');
+        $hooks = new Hooks(function (string $m) use (&$log): void {
+            $log[] = $m;
+        });
+        $hooks->route('/kaputt', fn() => throw new \RuntimeException('boom'));
+        $hooks->route('/falsch', fn() => 'kein Response');
 
         $this->assertNull($hooks->respond('/kaputt'));
         $this->assertNull($hooks->respond('/falsch'));
@@ -92,10 +98,16 @@ final class HooksTest extends TestCase
     {
         $log = [];
         $seen = [];
-        $hooks = new Hooks(function (string $m) use (&$log): void { $log[] = $m; });
-        $hooks->on('post_saved', function (Post $p) use (&$seen): void { $seen[] = 'a:' . $p->slug; });
-        $hooks->on('post_saved', fn (Post $p) => throw new \RuntimeException('kaputt'));
-        $hooks->on('post_saved', function (Post $p) use (&$seen): void { $seen[] = 'c:' . $p->slug; });
+        $hooks = new Hooks(function (string $m) use (&$log): void {
+            $log[] = $m;
+        });
+        $hooks->on('post_saved', function (Post $p) use (&$seen): void {
+            $seen[] = 'a:' . $p->slug;
+        });
+        $hooks->on('post_saved', fn(Post $p) => throw new \RuntimeException('kaputt'));
+        $hooks->on('post_saved', function (Post $p) use (&$seen): void {
+            $seen[] = 'c:' . $p->slug;
+        });
 
         $hooks->emit('post_saved', new Post('x', 'X', new \DateTimeImmutable('2026-01-01'), null, [], '', false, ''));
 
@@ -107,7 +119,7 @@ final class HooksTest extends TestCase
     {
         $hooks = new Hooks();
         foreach (['post_after', 'sidebar', 'post_saved', 'post_deleted'] as $name) {
-            $hooks->on($name, fn () => '');
+            $hooks->on($name, fn() => '');
         }
         $this->addToAssertionCount(1);
     }

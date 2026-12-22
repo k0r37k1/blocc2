@@ -1,4 +1,6 @@
-<?php declare(strict_types=1);
+<?php
+
+declare(strict_types=1);
 
 namespace Blocc\Controllers;
 
@@ -97,7 +99,7 @@ final class BlogController
 
         return $this->render('home', $path, [
             'posts' => array_slice($this->posts->all(), ($page - 1) * $perPage, $perPage),
-            'pager' => $this->pager($page, $this->pageCount(), fn (int $n): string => $n === 1 ? '/' : "/seite/$n"),
+            'pager' => $this->pager($page, $this->pageCount(), fn(int $n): string => $n === 1 ? '/' : "/seite/$n"),
             'pageTitle' => $page > 1 ? "Seite $page" : null,
             'description' => $this->site['tagline'],
         ]);
@@ -143,7 +145,7 @@ final class BlogController
             'after' => $this->hooks->apply('post_after', '', $slug),
             'cover' => $cover,
             'ogImage' => $cover === null ? null : $this->site['url'] . $cover['src'],
-            'outline' => $this->site['toc_min'] > 0 && count(array_filter($outline, fn (array $h) => $h['level'] === 2)) >= $this->site['toc_min'] ? $outline : [],
+            'outline' => $this->site['toc_min'] > 0 && count(array_filter($outline, fn(array $h) => $h['level'] === 2)) >= $this->site['toc_min'] ? $outline : [],
             'neighbours' => $preview ? ['older' => null, 'newer' => null] : $this->posts->neighbours($post),
             'related' => $this->site['related_count'] > 0 ? $this->posts->related($post, $this->site['related_count']) : [],
             'pageTitle' => $post->title,
@@ -212,7 +214,7 @@ final class BlogController
         if ($page > $pages) {
             return $this->notFound();
         }
-        $url = fn (int $n): string => $n === 1 ? $base : "$base/seite/$n";
+        $url = fn(int $n): string => $n === 1 ? $base : "$base/seite/$n";
 
         return $this->render($template, $url($page), $params + [
             'posts' => array_slice($posts, ($page - 1) * $perPage, $perPage),
@@ -238,7 +240,7 @@ final class BlogController
         $found = $this->posts->search($q);
         $perPage = $this->site['per_page'];
         $pages = max(1, (int) ceil(count($found) / $perPage));
-        $url = fn (int $n): string => '/suche?' . http_build_query($n === 1 ? ['q' => $q] : ['q' => $q, 'seite' => $n]);
+        $url = fn(int $n): string => '/suche?' . http_build_query($n === 1 ? ['q' => $q] : ['q' => $q, 'seite' => $n]);
 
         return $this->render('search', null, [
             'q' => $q,
@@ -298,8 +300,8 @@ final class BlogController
             'logo' => $this->media->info($this->site['logo']),
             'logoDark' => $this->media->info($this->site['logo_dark']),
             'sidebar' => $this->sidebar(),
-            'navPages' => array_values(array_filter($this->pages->all(), fn (Page $p) => $p->nav)),
-            'footerPages' => array_values(array_filter($this->pages->all(), fn (Page $p) => $p->footer)),
+            'navPages' => array_values(array_filter($this->pages->all(), fn(Page $p) => $p->nav)),
+            'footerPages' => array_values(array_filter($this->pages->all(), fn(Page $p) => $p->footer)),
             'pageTitle' => null,
             'q' => '',
             'ogImage' => null,
@@ -352,8 +354,8 @@ final class BlogController
                 $tags[$slug] = ['name' => $tags[$slug]['name'] ?? $name, 'slug' => $slug, 'count' => ($tags[$slug]['count'] ?? 0) + 1];
             }
         }
-        usort($tags, fn (array $a, array $b) => strcasecmp($a['name'], $b['name']));
-        usort($categories, fn (array $a, array $b) => strcasecmp($a['name'], $b['name']));
+        usort($tags, fn(array $a, array $b) => strcasecmp($a['name'], $b['name']));
+        usort($categories, fn(array $a, array $b) => strcasecmp($a['name'], $b['name']));
 
         return ['recent' => array_slice($posts, 0, 5), 'categories' => $categories, 'tags' => $tags, 'years' => $years, 'avatar' => $this->media->info($this->site['avatar'])];
     }

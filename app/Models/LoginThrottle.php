@@ -1,4 +1,6 @@
-<?php declare(strict_types=1);
+<?php
+
+declare(strict_types=1);
 
 namespace Blocc\Models;
 
@@ -27,7 +29,7 @@ final class LoginThrottle
     {
         $times = $this->read()[$this->id($key)] ?? [];
 
-        return count(array_filter($times, fn (int $t) => $t > $now - $this->windowSeconds)) >= $this->maxAttempts;
+        return count(array_filter($times, fn(int $t) => $t > $now - $this->windowSeconds)) >= $this->maxAttempts;
     }
 
     public function recordFailure(string $key, int $now): void
@@ -66,7 +68,7 @@ final class LoginThrottle
     private function update(int $now, \Closure $change): void
     {
         $dir = dirname($this->file);
-        if (!is_dir($dir) && !mkdir($dir, 0700, true) && !is_dir($dir)) {
+        if (!is_dir($dir) && !mkdir($dir, 0o700, true) && !is_dir($dir)) {
             throw new \RuntimeException("Verzeichnis nicht anlegbar: $dir");
         }
         $fp = fopen($this->file, 'c+') ?: throw new \RuntimeException('Sperrdatei nicht öffnbar');
@@ -76,14 +78,14 @@ final class LoginThrottle
             $data = is_string($raw) && ($decoded = json_decode($raw, true)) && is_array($decoded) ? $decoded : [];
             $data = $change($data);
             $data = array_filter(array_map(
-                fn (array $times) => array_values(array_filter($times, fn (int $t) => $t > $now - $this->windowSeconds)),
+                fn(array $times) => array_values(array_filter($times, fn(int $t) => $t > $now - $this->windowSeconds)),
                 $data,
             ));
             ftruncate($fp, 0);
             rewind($fp);
             fwrite($fp, (string) json_encode($data));
             fflush($fp);
-            chmod($this->file, 0600);
+            chmod($this->file, 0o600);
         } finally {
             flock($fp, LOCK_UN);
             fclose($fp);

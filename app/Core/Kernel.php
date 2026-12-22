@@ -1,4 +1,6 @@
-<?php declare(strict_types=1);
+<?php
+
+declare(strict_types=1);
 
 namespace Blocc\Core;
 
@@ -38,7 +40,7 @@ final class Kernel
 
     public function handle(string $method, string $uri, ?string $ifNoneMatch = null): Response
     {
-        return $this->guarded(fn () => $this->respond($method, $uri, $ifNoneMatch));
+        return $this->guarded(fn() => $this->respond($method, $uri, $ifNoneMatch));
     }
 
     /** Admin-Anfragen: nie gecacht, gleiche Header und gleiche 500-Behandlung wie die Leseseite. */
@@ -52,7 +54,7 @@ final class Kernel
         $csp = str_replace("default-src 'self';", "default-src 'self'; style-src 'self' 'nonce-$nonce';", self::SECURITY['Content-Security-Policy']);
 
         return $this->guarded(
-            fn () => $this->adminFactory === null
+            fn() => $this->adminFactory === null
                 ? new Response(404, 'Nicht gefunden', ['Content-Type' => 'text/plain; charset=utf-8', 'Cache-Control' => 'no-store'])
                 : ($this->adminFactory)()->handle($request, $nonce),
             ['Cache-Control' => 'no-store'],

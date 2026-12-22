@@ -1,4 +1,6 @@
-<?php declare(strict_types=1);
+<?php
+
+declare(strict_types=1);
 
 namespace Blocc\Models;
 
@@ -48,7 +50,7 @@ final class Update
     {
         ksort($hashes, SORT_STRING);
 
-        return implode('', array_map(fn (string $name, string $hash) => "$hash  $name\n", array_keys($hashes), $hashes));
+        return implode('', array_map(fn(string $name, string $hash) => "$hash  $name\n", array_keys($hashes), $hashes));
     }
 
     /** @return list<string> Ordner, in die PHP nicht schreiben darf, obwohl Blog und Update es brauchen; „.“ ist der Hauptordner */
@@ -56,7 +58,7 @@ final class Update
     {
         $needed = ['.', ...self::FOLDERS, 'config', 'content', 'public', 'public/assets', 'public/uploads', 'storage', 'themes'];
 
-        return array_values(array_filter($needed, fn (string $path) => file_exists("$this->root/$path") && !is_writable("$this->root/$path")));
+        return array_values(array_filter($needed, fn(string $path) => file_exists("$this->root/$path") && !is_writable("$this->root/$path")));
     }
 
     /** Prüft das Paket, ohne etwas zu ändern. @return string Version des Pakets */
@@ -90,7 +92,7 @@ final class Update
         if ($locked !== []) {
             throw new \InvalidArgumentException('PHP darf in diese Ordner nicht schreiben: ' . implode(', ', $locked) . '. Ändere die Rechte beim Webhoster oder kopiere das Update per FTP (siehe LIESMICH.txt).');
         }
-        is_dir($this->root . '/storage') || mkdir($this->root . '/storage', 0755);
+        is_dir($this->root . '/storage') || mkdir($this->root . '/storage', 0o755);
         $lock = fopen($this->root . '/storage/update.lock', 'c');
         if ($lock === false || !flock($lock, LOCK_EX | LOCK_NB)) {
             throw new \InvalidArgumentException('Es läuft gerade schon ein Update. Bitte kurz warten.');
@@ -114,7 +116,7 @@ final class Update
         } finally {
             $zip->close();
         }
-        $this->swap([...self::FOLDERS, ...array_values(array_filter($names, fn (string $n) => preg_match(self::FILES, $n) === 1))], $work);
+        $this->swap([...self::FOLDERS, ...array_values(array_filter($names, fn(string $n) => preg_match(self::FILES, $n) === 1))], $work);
         Folder::remove("$work/new");
         Folder::remove($this->root . '/storage/cache'); // übersetzte Templates und Seiten des alten Stands
         if (function_exists('opcache_reset')) {
@@ -127,7 +129,7 @@ final class Update
     /** @param array<string, string> $kept Dateien, die das Paket nicht mitbringt, weil sie sich nicht geändert haben */
     private function assertInstalled(array $kept): void
     {
-        $wrong = array_keys(array_filter($kept, fn (string $hash, string $name) => @hash_file('sha256', "$this->root/$name") !== $hash, ARRAY_FILTER_USE_BOTH));
+        $wrong = array_keys(array_filter($kept, fn(string $hash, string $name) => @hash_file('sha256', "$this->root/$name") !== $hash, ARRAY_FILTER_USE_BOTH));
         if ($wrong !== []) {
             $more = count($wrong) > 3 ? ' und ' . (count($wrong) - 3) . ' weitere' : '';
             throw new \InvalidArgumentException('Das Update passt nicht zu deinem Stand (Version ' . $this->version() . '). Es wurde nichts eingespielt. Abweichend: ' . implode(', ', array_slice($wrong, 0, 3)) . "$more. Entweder fehlt eine Version dazwischen, dann spiele die Updates der Reihe nach ein. Oder Dateien wurden von Hand geändert, dann hole sie aus blocc2_full.zip deiner Version zurück.");
@@ -159,7 +161,7 @@ final class Update
         $target = $this->verify($zip, $names);
         $missing = array_diff(self::REQUIRED, array_keys($target));
         foreach (self::FOLDERS as $folder) {
-            if (array_filter(array_keys($target), fn (string $n) => str_starts_with($n, "$folder/")) === []) {
+            if (array_filter(array_keys($target), fn(string $n) => str_starts_with($n, "$folder/")) === []) {
                 $missing[] = $folder;
             }
         }
@@ -219,7 +221,7 @@ final class Update
             return false;
         }
 
-        return preg_match(self::FILES, $name) === 1 || array_any(self::FOLDERS, fn (string $folder) => str_starts_with($name, "$folder/"));
+        return preg_match(self::FILES, $name) === 1 || array_any(self::FOLDERS, fn(string $folder) => str_starts_with($name, "$folder/"));
     }
 
     /** @param list<string> $paths */
@@ -248,7 +250,7 @@ final class Update
         if ($from === null) {
             return;
         }
-        is_dir(dirname($to)) || @mkdir(dirname($to), 0755, true);
+        is_dir(dirname($to)) || @mkdir(dirname($to), 0o755, true);
         if (!@rename($from, $to)) {
             throw new \RuntimeException(basename($to) . ' lässt sich nicht ersetzen (Schreibrechte?).');
         }
