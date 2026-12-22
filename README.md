@@ -6,6 +6,11 @@ Ein schlankes Blog ohne Datenbank. Beiträge sind einfache Markdown-Dateien, ges
 
 Blocc 2 ist für alle gedacht, die ein eigenes Blog zu beliebigen Themen führen wollen, ohne ein großes CMS zu pflegen.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/screenshots/blog-dunkel.webp">
+  <img src=".github/screenshots/blog.webp" alt="Startseite eines Beispielblogs mit Titelbild, Kategorien und Tags">
+</picture>
+
 ## Das kann es
 
 - **Schreiben:** Markdown-Editor mit Vorschau, Entwürfe, geplante Beiträge, Titelbilder, Kategorien und Tags
@@ -16,6 +21,25 @@ Blocc 2 ist für alle gedacht, die ein eigenes Blog zu beliebigen Themen führen
 - **Erweitern:** [Module](#module) als einfache Ordner, Kommentare mit Moderation sind dabei
 
 Newsletter und ein Plugin-System gibt es bewusst nicht.
+
+## Screenshots
+
+| Beitrag | Kommentare |
+|---|---|
+| ![Beitrag mit Titelbild und Inhaltsverzeichnis](.github/screenshots/beitrag.webp) | ![Kommentare mit Antwort des Autors und Formular](.github/screenshots/kommentare.webp) |
+
+| Dashboard | Dashboard im Dark Mode |
+|---|---|
+| ![Liste der Beiträge mit Status](.github/screenshots/dashboard.webp) | ![Liste der Beiträge im Dark Mode](.github/screenshots/dashboard-dunkel.webp) |
+
+| Editor | Moderation |
+|---|---|
+| ![Markdown-Editor mit Details zum Beitrag](.github/screenshots/editor.webp) | ![Kommentare freigeben oder löschen](.github/screenshots/moderation.webp) |
+
+<p>
+  <img src=".github/screenshots/handy-blog.webp" width="260" alt="Startseite auf dem Handy">
+  <img src=".github/screenshots/handy-beitrag.webp" width="260" alt="Beitrag auf dem Handy">
+</p>
 
 ## Voraussetzungen
 
