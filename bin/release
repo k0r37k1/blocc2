@@ -5,7 +5,6 @@ cd "$(dirname "$0")/.."
 root=$PWD
 bin/build
 bin/check
-npm test --prefix e2e -- --reporter=dot
 # Bekannte Sicherheitslücken in Paketen (braucht Internet)
 php -d error_reporting=0 composer.phar audit --locked
 npm audit --prefix editor --package-lock-only
@@ -35,20 +34,19 @@ version=$(php -r 'echo json_decode(file_get_contents("version.json"))->version;'
 versions=release/versions
 mkdir -p "$versions"
 if [ -f "$versions/$version.txt" ] && ! cmp -s <(tail -n +2 "$versions/$version.txt") <(tail -n +2 "$full/signature.txt"); then
-	echo "Achtung: Version $version gab es schon mit anderem Inhalt. Schon verteilt? Dann version.json hochzählen und neu bauen."
+	echo "Abgebrochen: Version $version gibt es schon mit anderem Inhalt. Bitte version.json hochzählen und das Changelog ergänzen."
+	exit 1
 fi
-cp "$full/signature.txt" "$versions/$version.txt"
 # Update = Unterschied zur Version davor. Deren Dateiliste liegt in release/versions und muss aufgehoben werden.
 previous=$(php -r '$v = array_filter(array_map(fn ($f) => basename($f, ".txt"), glob("$argv[1]/*.txt")), fn ($v) => version_compare($v, $argv[2], "<")); usort($v, "version_compare"); echo end($v) ?: "";' "$versions" "$version")
-rm -f dist/blocc2_full.zip dist/blocc2_update.zip
 if [ -n "$previous" ]; then
-	bin/pack-update "$full" "$versions/$previous.txt" dist/blocc2_update.zip
-	php -r 'require $argv[1] . "/vendor/autoload.php"; echo "Update $argv[2] -> ", (new Blocc\Models\Update($argv[1]))->check($argv[1] . "/dist/blocc2_update.zip"), ", Signatur ok\n";' "$root" "$previous"
-	unzip -Z1 dist/blocc2_update.zip
+	bin/pack-update "$full" "$versions/$previous.txt" "$tmp/blocc2_update.zip"
+	php -r 'require $argv[1] . "/vendor/autoload.php"; echo "Update $argv[2] -> ", (new Blocc\Models\Update($argv[1]))->check($argv[3]), ", Signatur ok\n";' "$root" "$previous" "$tmp/blocc2_update.zip"
+	unzip -Z1 "$tmp/blocc2_update.zip"
 else
 	echo "Version $version ist die erste: kein Update-Paket nötig."
 fi
-rm "$full/signature.txt"
+mv "$full/signature.txt" "$tmp/signature.txt"
 
 # Nur im vollen Paket: Serverdateien, Composer (zu groß fürs Update), Willkommensbeitrag, Modul-Vorlage.
 cp .htaccess composer.phar "$full/"
@@ -57,5 +55,14 @@ cp public/uploads/.htaccess "$full/public/uploads/"
 cp release/storage.htaccess "$full/storage/.htaccess"
 cp -R release/content/posts "$full/content/"
 cp -R modules/README.md modules/_beispiel "$full/modules/"
-(cd "$tmp" && zip -9qrX "$root/dist/blocc2_full.zip" blocc2)
+# Sicherheitsnetz: Was hier nicht aufgeführt ist, gehört nicht ins Paket und stoppt den Bau.
+extra=$(cd "$full" && find . -type f | grep -viE '^\./((app|themes|vendor|modules)/.+\.(php|latte)|vendor/.+/(LICEN[CS]E|COPYING|NOTICE)[^/]*|vendor/phiki/phiki/resources/.+\.json|vendor/composer/installed\.json|modules/README\.md|public/(index\.php|favicon\.svg|\.htaccess|\.user\.ini|uploads/\.htaccess|assets/[a-z]+\.(js|css|svg))|config/(site\.php|local\.php\.example)|content/posts/willkommen/post\.md|storage/\.htaccess|\.htaccess|composer\.(json|lock|phar)|version\.json|LICENSE|LICENSE-THIRD-PARTY\.txt|LIESMICH\.txt)$' || true)
+[ -z "$extra" ] || { echo "Gehört nicht ins Paket:"; echo "$extra"; exit 1; }
+# Browser-Tests gegen genau diese Dateien, nicht gegen den Projektordner
+PAKET=$full npm test --prefix e2e -- --reporter=dot
+(cd "$tmp" && zip -9qrX blocc2_full.zip blocc2)
+# Erst jetzt ersetzen: Ein abgebrochener Bau lässt die letzten Pakete stehen.
+rm -f dist/blocc2_full.zip dist/blocc2_update.zip
+mv "$tmp"/blocc2_*.zip dist/
+cp "$tmp/signature.txt" "$versions/$version.txt" # erst jetzt gilt die Version als gebaut
 ls -lh dist | awk 'NR>1 {print $9 ": " $5}'

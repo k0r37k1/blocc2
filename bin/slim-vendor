@@ -22,6 +22,13 @@ foreach (glob("$phiki/themes/*.json") ?: [] as $file) {
 foreach (glob("$vendor/phpmailer/phpmailer/language/*.php") ?: [] as $file) {
     str_ends_with($file, '-de.php') || unlink($file);
 }
-foreach (glob("$vendor/*/*/{*.md,package*.json,phpunit.xml,phpstan.neon,testbench.yaml}", GLOB_BRACE) ?: [] as $file) {
-    stripos(basename($file), 'license') === 0 || unlink($file);
+// Nur was zur Laufzeit gelesen wird, bleibt: PHP, Sprachdateien von Phiki, Composers Paketliste, Lizenzen. Neuer Beifang der Pakete fällt so von selbst weg.
+$files = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($vendor, FilesystemIterator::SKIP_DOTS), RecursiveIteratorIterator::CHILD_FIRST);
+foreach ($files as $file) {
+    $path = substr($file->getPathname(), strlen($vendor) + 1);
+    if ($file->isDir() && !$file->isLink()) {
+        @rmdir($file->getPathname()); // klappt nur bei leeren Ordnern
+    } elseif (preg_match('#^(?!bin/)(.+\.php|phiki/phiki/resources/.+\.json|composer/installed\.json|(.+/)?(LICEN[CS]E|COPYING|NOTICE)[^/]*)\z#i', $path) !== 1) {
+        unlink($file->getPathname());
+    }
 }

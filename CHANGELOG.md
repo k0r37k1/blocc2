@@ -2,10 +2,17 @@
 
 Alle wichtigen Änderungen an Blocc 2. Aufbau nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen nach [Semantic Versioning](https://semver.org/lang/de/).
 
-## [Unveröffentlicht]
+## [1.0.1] – 2026-12-22
+
+### Sicherheit
+- `league/commonmark` 2.11.1: Ein präparierter Markdown-Text kann nicht mehr den Speicher füllen (GHSA-3jp3-hwvj-8g9p)
 
 ### Behoben
 - Kästchen in Aufgabenlisten haben jetzt einen Namen, Screenreader lesen „Erledigt“ oder „Offen“ vor
+
+### Geändert
+- Das Paket enthält nur noch Dateien, die das Blog braucht: 27 Entwicklerdateien fremder Pakete sind weg
+- Code einheitlich nach PER-CS formatiert
 
 ## [1.0.0] – 2026-12-22
 

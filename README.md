@@ -120,7 +120,7 @@ content/          Beiträge, Seiten, Einstellungen
 public/           Webverzeichnis
 ```
 
-Für eine neue Version das [Changelog](CHANGELOG.md) ergänzen, `version.json` hochzählen und `bin/release` starten. Zum Unterschreiben braucht es den geheimen Schlüssel in `~/.config/blocc2/signing.key`. Er gehört nie ins Projekt. Der Ordner `release/versions` muss aufgehoben werden, daraus entsteht das nächste Update.
+Jede Änderung am Blog bekommt eine neue Version: das [Changelog](CHANGELOG.md) ergänzen, `version.json` hochzählen und `bin/release` starten. Ohne neue Nummer bricht der Bau ab. Zum Unterschreiben braucht es den geheimen Schlüssel in `~/.config/blocc2/signing.key`. Er gehört nie ins Projekt. Der Ordner `release/versions` muss aufgehoben werden, daraus entsteht das nächste Update.
 
 ## Lizenz
 
