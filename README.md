@@ -102,6 +102,7 @@ bin/serve
 | `bin/build` | CSS bauen |
 | `bin/check` | Tests, PHPStan und Template-Prüfung |
 | `bin/clear-cache` | Cache leeren |
+| `lefthook install` | Prüfungen vor jedem Commit und Push einschalten ([Lefthook](https://github.com/evilmartians/lefthook) nötig) |
 | `bin/release` | Pakete in `dist/` bauen |
 
 Der Code folgt Model-View-Controller:

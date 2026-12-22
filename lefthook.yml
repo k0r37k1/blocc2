@@ -1,0 +1,23 @@
+# Prüfungen vor Commit und Push. Einmal pro Klon einschalten: lefthook install
+pre-commit:
+  parallel: true
+  jobs:
+    - name: PHP-Syntax
+      glob: "*.php"
+      run: php -l {staged_files}
+    - name: PHPStan
+      glob: "*.php"
+      run: vendor/bin/phpstan analyse --no-progress --memory-limit=512M
+    - name: Templates
+      glob: "*.latte"
+      run: vendor/bin/latte-lint themes && vendor/bin/latte-lint app/Views/admin
+
+pre-push:
+  parallel: true
+  jobs:
+    - name: Tests
+      run: vendor/bin/phpunit --no-progress
+    - name: PHPStan
+      run: vendor/bin/phpstan analyse --no-progress --memory-limit=512M
+    - name: Templates
+      run: vendor/bin/latte-lint themes && vendor/bin/latte-lint app/Views/admin
