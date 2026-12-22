@@ -22,9 +22,20 @@ final class Templates
         $latte->setAutoRefresh($autoRefresh);
         $latte->setLoader(new FileLoader($themeDir));
         $latte->addFunction('icon', self::icon(...));
+        $latte->addFunction('asset', self::asset(...));
         $latte->addFunction('networks', static fn(): array => Settings::NETWORKS);
 
         return $latte;
+    }
+
+    /** Adresse mit Inhalts-Hash: Browser dürfen die Datei lange behalten und holen sie nach einem Update trotzdem sofort neu. */
+    public static function asset(string $url): string
+    {
+        static $hashes = [];
+        $file = dirname(__DIR__, 2) . "/public$url";
+        $hashes[$url] ??= is_file($file) ? substr((string) md5_file($file), 0, 8) : '';
+
+        return $hashes[$url] === '' ? $url : "$url?v=$hashes[$url]";
     }
 
     /** Icon aus dem Sprite /assets/icons.svg; rein dekorativ, der Text daneben benennt die Aktion. */
@@ -34,6 +45,6 @@ final class Templates
             throw new \InvalidArgumentException("Ungültiger Icon-Name: $name");
         }
 
-        return new Html('<svg class="icon ' . htmlspecialchars($class, ENT_QUOTES) . '" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#' . $name . '"></use></svg>');
+        return new Html('<svg class="icon ' . htmlspecialchars($class, ENT_QUOTES) . '" aria-hidden="true" focusable="false"><use href="' . self::asset('/assets/icons.svg') . '#' . $name . '"></use></svg>');
     }
 }

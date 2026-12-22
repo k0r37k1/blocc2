@@ -4,8 +4,8 @@
 <div class="mx-auto max-w-2xl">
 <h1 class="page-title">Zwei-Faktor-Authentifizierung</h1>
 <p class="page-lead">Zusätzlich zum Passwort fragt die Anmeldung einen Code ab, den eine App auf deinem Handy alle 30 Sekunden neu erzeugt. Ein gestohlenes Passwort allein reicht dann nicht.</p>
-{if $saved}<div role="status" x-data="flash" x-show="visible" x-transition.opacity.duration.200ms class="notice notice-ok mt-4">{icon('circle-check', 'mt-0.5 size-5')}<div class="flex-1">Die Zwei-Faktor-Authentifizierung ist {$enabled ? 'eingeschaltet' : 'ausgeschaltet'}.</div><button type="button" @click="hide" class="notice-close">{icon('x', 'size-4')}<span class="sr-only">Hinweis schließen</span></button></div>{/if}
-{foreach $errors as $error}<p role="alert" class="notice notice-error mt-4">{icon('triangle-alert', 'mt-0.5 size-5')}<span>{$error}</span></p>{/foreach}
+{if $saved}{include saved text: 'Die Zwei-Faktor-Authentifizierung ist ' . ($enabled ? 'eingeschaltet' : 'ausgeschaltet') . '.'}{/if}
+{if $errors !== []}{include errors $errors}{/if}
 {if $codes}
 <section class="panel mt-6" aria-labelledby="codes-title">
 	<h2 id="codes-title" class="section-title">Eingeschaltet. Jetzt Recovery-Codes sichern</h2>
@@ -19,8 +19,9 @@
 {elseif $enabled === null}
 <p class="notice notice-error mt-6">{icon('triangle-alert', 'mt-0.5 size-5')}<span>Lege zuerst <a href="/admin/start" class="link">deinen eigenen Login</a> fest, danach kannst du hier umschalten.</span></p>
 {else}
-<form method="post" action="/admin/totp" class="panel mt-6 space-y-6">
+<form method="post" action="/admin/totp" x-data="dirty" n:attr="data-unsaved: $errors !== [] ? '1' : null">
 	<input type="hidden" name="csrf" value="{$csrf}">
+	<div class="panel mt-6 space-y-6">
 	{if $enabled}
 	<div>
 		<h2 class="section-title">Ausschalten</h2>
@@ -40,20 +41,10 @@
 		</ol>
 	</div>
 	{/if}
-	<div>
-		<label for="password" class="label">Passwort</label>
-		<input type="password" id="password" name="password" autocomplete="current-password" required class="field">
+	{include passwordField id: 'password', label: 'Passwort', autocomplete: 'current-password'}
+	{if $enabled}{include secondFactor}{else}{include field id: 'code', label: 'Code aus der App', attrs: ['inputmode' => 'numeric', 'autocomplete' => 'one-time-code', 'required' => true], class: 'max-w-48 tabular-nums tracking-widest'}{/if}
 	</div>
-	{if $enabled}
-	{include secondFactor}
-	<button type="submit" class="btn btn-danger">Zwei-Faktor-Authentifizierung ausschalten</button>
-	{else}
-	<div>
-		<label for="code" class="label">Code aus der App</label>
-		<input type="text" id="code" name="code" inputmode="numeric" autocomplete="one-time-code" required class="field max-w-48 tabular-nums tracking-widest">
-	</div>
-	<button type="submit" class="btn btn-primary">{icon('key-round', 'size-4')}Zwei-Faktor-Authentifizierung einschalten</button>
-	{/if}
+	{if $enabled}{include actions cancel: '/admin/setup', label: 'Ausschalten', icon: 'key-round', class: 'btn-danger'}{else}{include actions cancel: '/admin/setup', label: 'Einschalten', icon: 'key-round'}{/if}
 </form>
 {/if}
 </div>

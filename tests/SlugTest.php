@@ -37,4 +37,12 @@ final class SlugTest extends TestCase
         $this->assertSame($slug, Slug::make('日本語'));
         $this->assertNotSame($slug, Slug::make('中文'));
     }
+
+    public function testValidAcceptsOnlyWhatMayBecomeAFolderName(): void
+    {
+        $this->assertTrue(Slug::valid('ein-beitrag-2'));
+        foreach (['', '../x', 'Ä', 'a b', "a\n", 'A'] as $bad) {
+            $this->assertFalse(Slug::valid($bad), json_encode($bad) ?: '');
+        }
+    }
 }

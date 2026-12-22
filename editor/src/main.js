@@ -191,10 +191,10 @@ function shell(view, textarea, media) {
 		try {
 			const body = new URLSearchParams({ csrf: textarea.form.elements.csrf.value, body: view.state.doc.toString() });
 			const response = await fetch(textarea.dataset.preview, { method: 'POST', body, credentials: 'same-origin' });
-			if (!response.ok) throw new Error(String(response.status));
+			if (!response.ok || response.redirected) throw new Error(String(response.status));
 			panel.innerHTML = await response.text();
 		} catch {
-			panel.textContent = 'Die Vorschau konnte nicht geladen werden. Der Text ist unverändert.';
+			panel.textContent = 'Die Vorschau konnte nicht geladen werden. Vielleicht ist die Sitzung abgelaufen. Der Text ist unverändert.';
 		}
 	};
 	write.addEventListener('click', () => show(false));
@@ -204,15 +204,28 @@ function shell(view, textarea, media) {
 	return box;
 }
 
-// Entwurf im Browser: Text wird (verzögert) in localStorage gesichert und nach einem Absturz oder versehentlichem Schließen angeboten.
-// Gespeichert wird nichts auf dem Server; beim Absenden fällt die Kopie weg.
+// Entwurf im Browser: Der Text liegt (verzögert) auch in localStorage und wird nach einem Absturz, versehentlichem Schließen
+// oder einer abgelaufenen Sitzung angeboten. Weg darf die Kopie erst, wenn der Server denselben Text gespeichert hat.
+const DRAFT = 'blocc2:entwurf:';
+const PENDING = 'blocc2:abgeschickt'; // welche Kopie zuletzt abgeschickt wurde; ein neuer Beitrag hat danach eine andere Adresse
+
 function keepLocalDraft(view, textarea) {
-	const key = `blocc2:entwurf:${location.pathname}`;
-	const read = () => { try { return JSON.parse(localStorage.getItem(key) || 'null'); } catch { return null; } };
-	const write = (value) => { try { value === null ? localStorage.removeItem(key) : localStorage.setItem(key, JSON.stringify(value)); } catch { /* Speicher voll oder gesperrt: dann eben ohne */ } };
+	const key = DRAFT + textarea.dataset.draft;
+	const read = (from = key) => { try { return JSON.parse(localStorage.getItem(from) || 'null'); } catch { return null; } };
+	const write = (value, to = key) => { try { value === null ? localStorage.removeItem(to) : localStorage.setItem(to, JSON.stringify(value)); } catch { /* Speicher voll oder gesperrt: dann eben ohne */ } };
+	const keep = () => write({ body: view.state.doc.toString(), time: Date.now() });
+
+	try {
+		const pending = sessionStorage.getItem(PENDING);
+		const arrived = new URLSearchParams(location.search).get('saved') === '1';
+		if (pending && arrived && read(pending)?.body.trim() === view.state.doc.toString().trim()) {
+			write(null, pending);
+			sessionStorage.removeItem(PENDING);
+		}
+	} catch { /* ohne Speicher gibt es auch keine Kopie */ }
 
 	const saved = read();
-	if (saved && typeof saved.body === 'string' && saved.body !== textarea.value) {
+	if (typeof saved?.body === 'string' && saved.body !== view.state.doc.toString()) {
 		const note = document.createElement('div');
 		note.setAttribute('role', 'status');
 		note.className = 'notice notice-ok mb-3 flex-wrap';
@@ -239,9 +252,13 @@ function keepLocalDraft(view, textarea) {
 	let timer;
 	textarea.addEventListener('input', () => {
 		clearTimeout(timer);
-		timer = setTimeout(() => write({ body: view.state.doc.toString(), time: Date.now() }), 600);
+		timer = setTimeout(keep, 600);
 	});
-	textarea.form?.addEventListener('submit', () => { clearTimeout(timer); write(null); });
+	textarea.form?.addEventListener('submit', () => {
+		clearTimeout(timer);
+		keep();
+		try { sessionStorage.setItem(PENDING, key); } catch { /* siehe oben */ }
+	});
 }
 
 function enhance(textarea) {

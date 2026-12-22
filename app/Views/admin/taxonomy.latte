@@ -1,16 +1,13 @@
 {layout 'layout.latte'}
+{import '_components.latte'}
 {block content}
 <div class="mx-auto max-w-2xl">
 <h1 class="page-title">Kategorien und Tags</h1>
 <p class="page-lead">Änderungen gelten für alle Beiträge.</p>
-{if $saved}
-<div role="status" x-data="flash" x-show="visible" x-transition.opacity.duration.200ms class="notice notice-ok mt-6">{icon('circle-check', 'mt-0.5 size-5')}<div class="flex-1">Gespeichert.</div><button type="button" @click="hide" class="notice-close">{icon('x', 'size-4')}<span class="sr-only">Hinweis schließen</span></button></div>
-{/if}
-{if $errors !== []}
-<div role="alert" class="notice notice-error mt-6">{icon('triangle-alert', 'mt-0.5 size-5')}<div class="min-w-0 flex-1"><ul class="list-disc space-y-1 pl-5">{foreach $errors as $error}<li>{$error}</li>{/foreach}</ul></div></div>
-{/if}
+{if $saved}{include saved}{/if}
+{if $errors !== []}{include errors $errors}{/if}
 {foreach ['category' => ['Kategorien', $categories, 'kategorie'], 'tag' => ['Tags', $tags, 'tag']] as $kind => [$heading, $items, $path]}
-<section class="panel-sm mt-6" aria-labelledby="tax-{$kind}">
+<section class="panel mt-6" aria-labelledby="tax-{$kind}">
 	<h2 id="tax-{$kind}" class="section-title">{$heading}</h2>
 	{if $items === []}
 	<p class="hint mt-2">Noch keine. Sie entstehen, wenn du sie in einem Beitrag eintippst.</p>
@@ -19,7 +16,7 @@
 		{foreach $items as $i => $item}
 		<li class="py-2" x-data="rename" @keydown.escape="back">
 			<div x-show="viewing" class="flex items-center gap-x-3">
-				<span class="flex min-w-0 flex-1 items-center"><span class="min-w-0 truncate font-medium">{$item['name']}</span></span>
+				<span class="min-w-0 flex-1 truncate font-medium">{$item['name']}</span>
 				<span class="shrink-0 text-sm text-zinc-700 dark:text-night-200">{$item['count']} {$item['count'] === 1 ? 'Beitrag' : 'Beiträge'}</span>
 				<span class="actions shrink-0">
 					<a href="/{$path}/{$item['slug']}" class="icon-link" title="Ansehen">{icon('external-link', 'size-4')}<span class="sr-only">Ansehen</span></a>

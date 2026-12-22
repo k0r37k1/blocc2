@@ -11,8 +11,6 @@ use Blocc\Core\Slug;
 /** Liest und schreibt content/posts/<slug>/post.md. Kaputte Beiträge werden übersprungen und in errors() gemeldet. */
 final class PostRepository
 {
-    private const SLUG = '/^[a-z0-9-]+$/';
-
     /** @var list<Post>|null alle gültigen Beiträge, auch Entwürfe und geplante, neueste zuerst */
     private ?array $every = null;
     /** @var list<string> */
@@ -143,12 +141,12 @@ final class PostRepository
 
     public function exists(string $slug): bool
     {
-        return preg_match(self::SLUG, $slug) === 1 && is_file("$this->dir/$slug/post.md");
+        return Slug::valid($slug) && is_file("$this->dir/$slug/post.md");
     }
 
     public function save(Post $post): void
     {
-        if (preg_match(self::SLUG, $post->slug) !== 1) {
+        if (!Slug::valid($post->slug)) {
             throw new \InvalidArgumentException('Slug muss aus [a-z0-9-] bestehen');
         }
         AtomicFile::write("$this->dir/$post->slug/post.md", $post->toMarkdown());
@@ -274,6 +272,32 @@ final class PostRepository
         return array_map(fn(array $s) => $s[1], array_slice($scored, 0, $limit));
     }
 
+    /**
+     * Kategorien und Tags mit Anzahl, nach Name sortiert. „Küche“ und „kueche“ sind dasselbe; angezeigt wird die Schreibweise im ersten Beitrag.
+     *
+     * @param list<Post> $posts
+     * @return array{categories: list<array{name: string, slug: string, count: int}>, tags: list<array{name: string, slug: string, count: int}>}
+     */
+    public static function terms(array $posts): array
+    {
+        $count = static function (array $names): array {
+            $terms = [];
+            foreach ($names as $name) {
+                $slug = Slug::make($name);
+                $terms[$slug] ??= ['name' => $name, 'slug' => $slug, 'count' => 0];
+                $terms[$slug]['count']++;
+            }
+            usort($terms, fn(array $a, array $b): int => strnatcasecmp($a['name'], $b['name']));
+
+            return $terms;
+        };
+
+        return [
+            'categories' => $count(array_filter(array_column($posts, 'category'), fn(string $name): bool => $name !== '')),
+            'tags' => $count(array_merge(...array_column($posts, 'tags'))),
+        ];
+    }
+
     /** @return list<string> */
     public function errors(): array
     {
@@ -289,7 +313,7 @@ final class PostRepository
         foreach (glob($this->dir . '/*/post.md') ?: [] as $file) {
             $slug = basename(dirname($file));
             try {
-                if (preg_match(self::SLUG, $slug) !== 1) {
+                if (!Slug::valid($slug)) {
                     throw new \InvalidArgumentException("$slug: Ordnername muss [a-z0-9-] sein");
                 }
                 $posts[] = Post::parse($slug, (string) file_get_contents($file));

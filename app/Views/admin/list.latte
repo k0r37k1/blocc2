@@ -1,19 +1,15 @@
 {layout 'layout.latte'}
+{import '_components.latte'}
 {block content}
 <div class="page-head">
 	<h1 class="page-title">Beiträge</h1>
 	<a href="/admin/new" class="btn btn-primary">{icon('plus', 'size-4')}Neuer Beitrag</a>
 </div>
-{if $broken !== []}
-<div role="alert" class="notice notice-error mt-6">
-	{icon('triangle-alert', 'mt-0.5 size-5')}
-	<div class="min-w-0 flex-1">
-	<p class="font-semibold">Diese Dateien lassen sich nicht lesen und werden übersprungen:</p>
-	<ul class="mt-2 list-disc space-y-1 pl-5">{foreach $broken as $line}<li>{$line}</li>{/foreach}</ul>
-	</div>
-</div>
-{/if}
-{if $total > 0}
+{if $deleted}{include saved text: 'Beitrag gelöscht.'}{/if}
+{if $broken !== []}{include errors $broken, lead: 'Diese Dateien lassen sich nicht lesen und werden übersprungen:'}{/if}
+{if $total === 0}
+<p class="empty mt-6">{icon('file-text', 'size-6')}<span>Noch keine Beiträge.</span></p>
+{else}
 <nav class="tabs mt-6" aria-label="Status">
 	{foreach $tabs as $key => [$label, $count, $href]}<a href="{$href}" n:attr="aria-current: $filter['status'] === (string) $key ? 'true'" class="tab">{$label}<span>{$count}</span></a>{/foreach}
 </nav>
@@ -27,33 +23,35 @@
 	</select>
 	<button type="submit" class="btn btn-secondary">Anwenden</button>
 </form>
-{/if}
-{if $total === 0}
-<p class="mt-6 panel p-6">Noch keine Beiträge.</p>
-{elseif $posts === []}
-<p class="mt-6 panel p-6">Keine Beiträge gefunden. <a href="/admin" class="link-text">Filter zurücksetzen</a></p>
+{if $posts === []}
+<p class="empty mt-6">{icon('search', 'size-6')}<span>Keine Beiträge gefunden. <a href="/admin" class="link-text">Filter zurücksetzen</a></span></p>
 {else}
 <div class="relative overflow-x-auto mt-6 panel-flush">
-	<table class="w-full text-left text-sm">
-		<thead class="border-b border-zinc-300 text-zinc-600 dark:border-night-700 dark:text-night-400">
-			<tr><th scope="col" class="px-4 py-3 font-semibold">Titel</th><th scope="col" class="hidden px-4 py-3 font-semibold md:table-cell">Kategorie</th><th scope="col" class="hidden px-4 py-3 font-semibold sm:table-cell">Datum</th><th scope="col" class="px-4 py-3 font-semibold">Status</th><th scope="col" class="px-4 py-3 font-semibold"><span class="sr-only">Aktionen</span></th></tr>
+	<table class="data-table">
+		<thead>
+			<tr><th scope="col">Titel</th><th scope="col" class="hidden md:table-cell">Kategorie</th><th scope="col" class="hidden sm:table-cell">Datum</th><th scope="col">Status</th><th scope="col"><span class="sr-only">Aktionen</span></th></tr>
 		</thead>
-		<tbody class="divide-y divide-zinc-200 dark:divide-night-800">
+		<tbody>
 			{foreach $posts as $post}
-			<tr class="hover:bg-zinc-50 dark:hover:bg-night-800/60">
-				<td class="px-4 py-3"><a href="/admin/edit/{$post->slug}" class="row-title">{$post->title}</a></td>
-				<td class="hidden px-4 py-3 text-zinc-600 md:table-cell dark:text-night-200">{$post->category}</td>
-				<td class="hidden px-4 py-3 whitespace-nowrap text-zinc-600 tabular-nums sm:table-cell dark:text-night-200"><time datetime="{$post->date|date:'Y-m-d'}">{$post->date|date:'d.m.Y H:i'}</time></td>
-				<td class="px-4 py-3">
-					{if $post->draft}<span class="badge badge-draft">{icon('file-pen', 'size-3.5')}Entwurf</span>
-					{elseif $post->date > $now}<span class="badge badge-plan">{icon('clock', 'size-3.5')}Geplant</span>
-					{else}<span class="text-zinc-600 dark:text-night-200">Veröffentlicht</span>{/if}
+			{var $status = $post->status($now)}
+			<tr>
+				<td><a href="/admin/edit/{$post->slug}" class="row-title">{$post->title}</a></td>
+				<td class="hidden md:table-cell">{$post->category}</td>
+				<td class="hidden whitespace-nowrap tabular-nums sm:table-cell"><time datetime="{$post->date|date:'Y-m-d'}">{$post->date|date:'d.m.Y H:i'}</time></td>
+				<td>{include status $status}</td>
+				<td>
+					<div class="actions flex-nowrap">
+						{if $status === 'published'}<a href="/blog/{$post->slug}" class="icon-link" title="Ansehen">{icon('eye', 'size-4')}<span class="sr-only">Ansehen</span></a>
+						{else}<a href="/admin/vorschau/{$post->slug}" class="icon-link" title="Vorschau">{icon('eye', 'size-4')}<span class="sr-only">Vorschau</span></a>{/if}
+						<form method="post" action="/admin/duplicate/{$post->slug}" class="contents"><input type="hidden" name="csrf" value="{$csrf}"><button type="submit" class="icon-link" title="Duplizieren">{icon('copy', 'size-4')}<span class="sr-only">Duplizieren</span></button></form>
+						<a href="/admin/delete/{$post->slug}" class="icon-link icon-link-danger" title="Löschen">{icon('trash-2', 'size-4')}<span class="sr-only">Löschen</span></a>
+					</div>
 				</td>
-				<td class="px-4 py-3 text-right whitespace-nowrap"><div class="actions flex-nowrap">{if !$post->draft && $post->date <= $now}<a href="/blog/{$post->slug}" class="icon-link" title="Ansehen">{icon('eye', 'size-4')}<span class="sr-only">Ansehen</span></a>{else}<a href="/admin/vorschau/{$post->slug}" class="icon-link" title="Vorschau">{icon('eye', 'size-4')}<span class="sr-only">Vorschau</span></a>{/if}<form method="post" action="/admin/duplicate/{$post->slug}" class="contents"><input type="hidden" name="csrf" value="{$csrf}"><button type="submit" class="icon-link" title="Duplizieren">{icon('copy', 'size-4')}<span class="sr-only">Duplizieren</span></button></form><a href="/admin/delete/{$post->slug}" class="icon-link icon-link-danger" title="Löschen">{icon('trash-2', 'size-4')}<span class="sr-only">Löschen</span></a></div></td>
 			</tr>
 			{/foreach}
 		</tbody>
 	</table>
 </div>
+{/if}
 {/if}
 {/block}

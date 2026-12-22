@@ -23,19 +23,50 @@
 	</div>
 {/define}
 
-{* Passwortfeld mit Anzeigen-Knopf. $model ist der Name im umgebenden x-data (x-model). Ohne Skript bleibt es ein gewöhnliches Passwortfeld. *}
-{define passwordField $id, $label, $model, $autocomplete, $attrs = []}
-	{var $all = $attrs + ['autocomplete' => $autocomplete, 'x-model' => $model]}
+{* Auswahl; $options ist Wert => Text. *}
+{define select $id, $label, $options, $value, $hint = null, $error = null}
+	{var $described = trim(($hint ? $id . '-hint ' : '') . ($error ? $id . '-error' : ''))}
+	<div>
+		<label for="{$id}" class="label">{$label}</label>
+		<select id="{$id}" name="{$id}" n:attr="aria-describedby: $described !== '' ? $described : null, aria-invalid: $error ? 'true' : null" class="field">
+			{foreach $options as $key => $text}<option value="{$key}" n:attr="selected: (string) $key === (string) $value">{$text}</option>{/foreach}
+		</select>
+		{if $hint}<p id="{$id}-hint" class="hint">{$hint}</p>{/if}
+		{if $error}<p id="{$id}-error" class="error">{$error}</p>{/if}
+	</div>
+{/define}
+
+{* Passwortfeld mit Anzeigen-Knopf. $model: Name im umgebenden x-data (x-model), nur beim Prüfen während der Eingabe nötig. Ohne Skript bleibt es ein gewöhnliches Passwortfeld. *}
+{define passwordField $id, $label, $autocomplete, $model = null, $hint = null, $error = null, $attrs = []}
+	{var $described = trim(($hint ? $id . '-hint ' : '') . ($error ? $id . '-error' : ''))}
+	{var $all = $attrs + ['autocomplete' => $autocomplete, 'required' => true, 'x-model' => $model, 'aria-describedby' => $described !== '' ? $described : null, 'aria-invalid' => $error ? 'true' : null]}
 	<div>
 		<label for="{$id}" class="label">{$label}</label>
 		<div x-data="reveal" class="relative mt-1">
-			<input type="password" :type="type" id="{$id}" name="{$id}" required n:attr="$all" class="field mt-0 pr-12">
-			<button type="button" @click="toggle" :aria-pressed="shown" class="absolute inset-y-0 right-0 inline-flex w-11 items-center justify-center rounded-r-lg text-zinc-600 hover:text-zinc-900 dark:text-night-200 dark:hover:text-night-100">
+			<input type="password" :type="type" id="{$id}" name="{$id}" n:attr="$all" class="field mt-0 pr-12">
+			<button type="button" @click="toggle" :aria-pressed="shown" class="js-only absolute inset-y-0 right-0 w-11 items-center justify-center rounded-r-lg text-zinc-600 hover:text-zinc-900 dark:text-night-200 dark:hover:text-night-100">
 				<span x-show="!shown">{icon('eye')}</span><span x-show="shown" x-cloak>{icon('eye-off')}</span>
 				<span class="sr-only" x-text="label">Passwort anzeigen</span>
 			</button>
 		</div>
+		{if $hint}<p id="{$id}-hint" class="hint">{$hint}</p>{/if}
+		{if $error}<p id="{$id}-error" class="error">{$error}</p>{/if}
 	</div>
+{/define}
+
+{* Benutzername und E-Mail des Logins. *}
+{define loginFields $user, $email}
+	{include field id: 'user', label: 'Benutzername', value: $user, hint: '3 bis 40 Zeichen, zum Beispiel alex.', attrs: ['required' => true, 'autocomplete' => 'username', 'autocapitalize' => 'none', 'spellcheck' => 'false', 'minlength' => 3, 'maxlength' => 40]}
+	{include field id: 'email', label: 'E-Mail', type: 'email', value: $email, hint: 'Für den Login und die Codes zum Bestätigen. Erscheint nirgends im Blog.', attrs: ['required' => true, 'autocomplete' => 'email']}
+{/define}
+
+{define newPassword}
+	{include passwordField id: 'new', label: 'Neues Passwort', autocomplete: 'new-password', hint: 'Mindestens 12 Zeichen.', attrs: ['minlength' => 12]}
+	{include passwordField id: 'confirm', label: 'Neues Passwort wiederholen', autocomplete: 'new-password'}
+{/define}
+
+{define mailCode}
+	{include field id: 'code', label: 'Code aus der Mail', attrs: ['required' => true, 'autocomplete' => 'one-time-code', 'autocapitalize' => 'characters', 'spellcheck' => 'false', 'maxlength' => 20, 'placeholder' => 'ABCD-EFGH-IJKL'], class: 'max-w-64'}
 {/define}
 
 {* Zweiter Faktor: Code aus der App, ersatzweise einer der gespeicherten Codes. *}
@@ -56,11 +87,46 @@
 	</div>
 {/define}
 
-{* Leiste am Ende eines Formulars: Hinweis auf ungespeicherte Änderungen (braucht x-data="dirty" am Formular), Abbrechen, Speichern. *}
-{define actions $cancel, $icon = 'save'}
+{* Titel und Text eines Beitrags oder einer Seite. $draft: Name, unter dem der Browser den ungespeicherten Text aufhebt. *}
+{define writing $title, $body, $draft, $media}
+	<div class="min-w-0 space-y-6">
+		{include field id: 'title', label: 'Titel', value: $title, attrs: ['required' => true], class: 'px-4 py-3 font-serif text-2xl font-bold'}
+		{include area id: 'body', label: 'Text (Markdown)', value: $body, attrs: ['data-editor' => 'markdown', 'data-preview' => '/admin/preview', 'data-media' => $media, 'data-draft' => $draft, 'rows' => 24, 'spellcheck' => 'true'], class: 'min-h-[26rem] resize-y font-mono text-sm leading-relaxed'}
+	</div>
+{/define}
+
+{* Veröffentlicht, Entwurf oder Geplant; nur was nicht öffentlich ist, bekommt eine Farbe. *}
+{define status $status}
+	{if $status === 'draft'}<span class="badge badge-draft">{icon('file-pen', 'size-3.5')}Entwurf</span>
+	{elseif $status === 'scheduled'}<span class="badge badge-plan">{icon('clock', 'size-3.5')}Geplant</span>
+	{else}Veröffentlicht{/if}
+{/define}
+
+{* Bestätigung nach einer Aktion, wegklickbar. *}
+{define saved $text = 'Gespeichert.', $href = null, $link = null}
+	<div role="status" x-data="flash" x-show="visible" x-transition.opacity.duration.200ms class="notice notice-ok mt-6">
+		{icon('circle-check', 'mt-0.5 size-5')}
+		<div class="min-w-0 flex-1">{$text}{if $href} <a href="{$href}" class="font-semibold underline underline-offset-2">{$link}</a>{/if}</div>
+		<button type="button" @click="hide" class="notice-close js-only">{icon('x', 'size-4')}<span class="sr-only">Hinweis schließen</span></button>
+	</div>
+{/define}
+
+{* Fehlerliste. Steht als Schlüssel die id eines Felds, führt der Eintrag dorthin. *}
+{define errors $errors, $lead = null}
+	<div role="alert" class="notice notice-error mt-6">
+		{icon('triangle-alert', 'mt-0.5 size-5')}
+		<div class="min-w-0 flex-1">
+			{if $lead}<p class="mb-1 font-semibold">{$lead}</p>{/if}
+			<ul class="space-y-1">{foreach $errors as $field => $message}<li>{if is_string($field)}<a href="#{$field}" class="underline underline-offset-2">{$message}</a>{else}{$message}{/if}</li>{/foreach}</ul>
+		</div>
+	</div>
+{/define}
+
+{* Leiste am Ende jedes Formulars: Hinweis auf ungespeicherte Änderungen (braucht x-data="dirty" am Formular), Abbrechen, Absenden. *}
+{define actions $cancel, $label = 'Speichern', $icon = 'save', $class = 'btn-primary', $attrs = []}
 	<div class="action-bar">
-		<p x-show="changed" x-cloak aria-live="polite" class="mr-auto flex items-center gap-2 text-sm text-zinc-700 dark:text-night-200">{icon('pencil', 'size-4')}Ungespeicherte Änderungen</p>
+		<p x-show="changed" x-cloak aria-live="polite" class="js-only mr-auto items-center gap-2 text-sm text-zinc-700 dark:text-night-200">{icon('pencil', 'size-4')}<span class="max-sm:sr-only">Ungespeicherte Änderungen</span></p>
 		<a href="{$cancel}" class="link">Abbrechen</a>
-		<button type="submit" class="btn btn-primary">{icon($icon, 'size-4')}Speichern</button>
+		<button type="submit" n:attr="$attrs" class="btn {$class}">{icon($icon, 'size-4')}{$label}</button>
 	</div>
 {/define}

@@ -14,13 +14,7 @@ final class MediaController extends Controller
     /** @param list<string> $errors */
     public function mediaPage(Request $r, array $errors = [], int $status = 200): Response
     {
-        $items = [];
-        foreach ($this->app->media->all() as $item) {
-            $info = $this->app->media->info($item['name']);
-            $info !== null && $items[] = ['name' => $item['name'], 'src' => $info['src'], 'width' => $info['width'], 'height' => $info['height']];
-        }
-
-        return $this->render('media', $r, ['items' => $items, 'errors' => $errors, 'pageTitle' => 'Medien'], $status);
+        return $this->render('media', $r, ['items' => $this->app->media->gallery(), 'errors' => $errors, 'pageTitle' => 'Medien'], $status);
     }
 
     public function uploadMedia(Request $r): Response
@@ -35,7 +29,7 @@ final class MediaController extends Controller
             return $this->mediaPage($r, [$e->getMessage()], 422);
         }
 
-        return $this->redirect('/admin/media');
+        return $this->redirect('/admin/media?saved=1');
     }
 
     public function deleteImage(Request $r, string $name): Response
@@ -44,18 +38,15 @@ final class MediaController extends Controller
             return $this->message(404, 'Nicht gefunden', $r);
         }
         $users = $this->imageUsers($name);
-        if ($r->method !== 'POST') {
-            return $this->confirmDelete($r, 'Bild', $name, "/admin/media/delete/$name", '/admin/media', $users);
-        }
-        if ($users !== []) {
-            return $this->confirmDelete($r, 'Bild', $name, "/admin/media/delete/$name", '/admin/media', $users, 422);
+        if ($r->method !== 'POST' || $users !== []) {
+            return $this->confirmDelete($r, 'Bild', $name, "/admin/media/delete/$name", '/admin/media', $users, $r->method === 'POST' ? 422 : 200);
         }
         $this->app->media->delete($name);
 
-        return $this->redirect('/admin/media');
+        return $this->redirect('/admin/media?deleted=1');
     }
 
-    /** @return list<string> Beiträge und Seiten, die das Bild als Titelbild oder im Text verwenden (auch Entwürfe) */
+    /** @return list<string> Beiträge und Seiten, die das Bild als Beitragsbild oder im Text verwenden (auch Entwürfe) */
     private function imageUsers(string $name): array
     {
         $users = [];

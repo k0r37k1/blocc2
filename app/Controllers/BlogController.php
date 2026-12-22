@@ -24,9 +24,7 @@ use Latte\Engine;
  */
 final class BlogController
 {
-    private const HTML = 'text/html; charset=utf-8';
-
-    /** @param array{title: string, tagline: string, url: string, lang: string, per_page: int, theme: string, accent: string, accent_dark: string, footer_text: string, contact_email: string, author: string, avatar: string, logo: string, logo_dark: string, toc_min: int, related_count: int, reading_time: bool, sidebar: string, reading_width: int, font_size: int, body_font: string, show_search: bool, assets?: array{url: string, file: string}} $site */
+    /** @param array{title: string, tagline: string, url: string, lang: string, per_page: int, theme: string, accent: string, accent_dark: string, footer_text: string, contact_email: string, author: string, avatar: string, logo: string, logo_dark: string, toc_min: int, related_count: int, reading_time: bool, sidebar: string, reading_width: int, font_size: int, body_font: string, show_search: bool} $site */
     public function __construct(
         private readonly PostRepository $posts,
         private readonly PageRepository $pages,
@@ -132,10 +130,10 @@ final class BlogController
     private function renderPost(Post $post, bool $preview): Response
     {
         $slug = $post->slug;
-
         $html = $this->hooks->apply('post_html', $this->markdown->render($post->body), $slug);
         $outline = $this->markdown->outline($html);
         $cover = $post->image === '' ? null : $this->media->info($post->image);
+        $description = $post->excerpt() ?: $this->site['tagline'];
 
         return $this->render('post', $preview ? null : "/blog/$slug", [
             'preview' => $preview,
@@ -149,9 +147,9 @@ final class BlogController
             'neighbours' => $preview ? ['older' => null, 'newer' => null] : $this->posts->neighbours($post),
             'related' => $this->site['related_count'] > 0 ? $this->posts->related($post, $this->site['related_count']) : [],
             'pageTitle' => $post->title,
-            'description' => $post->excerpt() !== '' ? $post->excerpt() : $this->site['tagline'],
+            'description' => $description,
             'ogType' => 'article',
-            'jsonLd' => $preview ? null : $this->structuredData($post, $cover, $post->excerpt() !== '' ? $post->excerpt() : $this->site['tagline']),
+            'jsonLd' => $preview ? null : $this->structuredData($post, $cover, $description),
         ]);
     }
 
@@ -296,7 +294,6 @@ final class BlogController
         $params += [
             'site' => $this->site,
             'canonical' => $canonicalPath === null ? null : $this->site['url'] . $canonicalPath,
-            'cssUrl' => $this->cssUrl(),
             'logo' => $this->media->info($this->site['logo']),
             'logoDark' => $this->media->info($this->site['logo_dark']),
             'sidebar' => $this->sidebar(),
@@ -317,7 +314,7 @@ final class BlogController
             'preview' => false,
         ];
 
-        return new Response($status, $this->latte->renderToString("$template.latte", $params), ['Content-Type' => self::HTML]);
+        return new Response($status, $this->latte->renderToString("$template.latte", $params), ['Content-Type' => Response::HTML]);
     }
 
     /**
@@ -339,38 +336,17 @@ final class BlogController
     private function sidebar(): array
     {
         $posts = $this->posts->all();
-        $tags = [];
-        $categories = [];
         $years = [];
         foreach ($posts as $post) {
-            if ($post->category !== '') {
-                $slug = Slug::make($post->category);
-                $categories[$slug] = ['name' => $categories[$slug]['name'] ?? $post->category, 'slug' => $slug, 'count' => ($categories[$slug]['count'] ?? 0) + 1];
-            }
             $year = (int) $post->date->format('Y');
             $years[$year] = ($years[$year] ?? 0) + 1;
-            foreach ($post->tags as $name) {
-                $slug = Slug::make($name);
-                $tags[$slug] = ['name' => $tags[$slug]['name'] ?? $name, 'slug' => $slug, 'count' => ($tags[$slug]['count'] ?? 0) + 1];
-            }
         }
-        usort($tags, fn(array $a, array $b) => strcasecmp($a['name'], $b['name']));
-        usort($categories, fn(array $a, array $b) => strcasecmp($a['name'], $b['name']));
 
-        return ['recent' => array_slice($posts, 0, 5), 'categories' => $categories, 'tags' => $tags, 'years' => $years, 'avatar' => $this->media->info($this->site['avatar'])];
+        return ['recent' => array_slice($posts, 0, 5), ...PostRepository::terms($posts), 'years' => $years, 'avatar' => $this->media->info($this->site['avatar'])];
     }
 
     private function pageCount(): int
     {
         return max(1, (int) ceil(count($this->posts->all()) / $this->site['per_page']));
-    }
-
-    /** Stylesheet-URL mit Inhalts-Hash zum Cache-Busting (nur wenn die gebaute Datei existiert). */
-    private function cssUrl(): string
-    {
-        $assets = $this->site['assets'] ?? ['url' => '/assets/classic.css', 'file' => ''];
-        $md5 = is_file($assets['file']) ? md5_file($assets['file']) : false;
-
-        return $assets['url'] . ($md5 !== false ? '?v=' . substr($md5, 0, 8) : '');
     }
 }

@@ -4,8 +4,7 @@ declare(strict_types=1);
 
 namespace Blocc\Models;
 
-use Symfony\Component\Yaml\Exception\ParseException;
-use Symfony\Component\Yaml\Yaml;
+use Blocc\Core\Slug;
 
 /** Ein Beitrag: YAML-Frontmatter + Markdown-Body (Format wie Grav, Kirby, Hugo, Jekyll). */
 final readonly class Post
@@ -31,6 +30,16 @@ final readonly class Post
         public array $aliases = [],
     ) {}
 
+    /** @return 'draft'|'scheduled'|'published' */
+    public function status(\DateTimeImmutable $now): string
+    {
+        return match (true) {
+            $this->draft => 'draft',
+            $this->date > $now => 'scheduled',
+            default => 'published',
+        };
+    }
+
     /** Kopie mit geänderten Feldern, benannt wie im Konstruktor: $post->with(category: 'Neu'). */
     public function with(mixed ...$changes): self
     {
@@ -39,41 +48,25 @@ final readonly class Post
 
     public static function parse(string $slug, string $raw): self
     {
-        if (!preg_match('/\A---\R(.*?)\R---\R?(.*)\z/s', $raw, $m)) {
-            throw new \InvalidArgumentException("$slug: Frontmatter fehlt");
-        }
-
-        try {
-            $meta = Yaml::parse($m[1], Yaml::PARSE_DATETIME);
-        } catch (ParseException $e) {
-            throw new \InvalidArgumentException("$slug: Frontmatter ungültig: {$e->getMessage()}", previous: $e);
-        }
-        if (!is_array($meta)) {
-            throw new \InvalidArgumentException("$slug: Frontmatter ungültig");
-        }
-
-        $title = $meta['title'] ?? null;
-        if (!is_string($title) || trim($title) === '') {
-            throw new \InvalidArgumentException("$slug: title fehlt");
-        }
+        [$meta, $title, $body] = Frontmatter::parse($slug, $raw);
 
         return new self(
             slug: $slug,
-            title: trim($title),
+            title: $title,
             date: self::date($slug, $meta['date'] ?? null),
             updated: isset($meta['updated']) ? self::date($slug, $meta['updated']) : null,
             tags: array_values(array_map('strval', (array) ($meta['tags'] ?? []))),
             summary: trim((string) ($meta['summary'] ?? '')),
             draft: (bool) ($meta['draft'] ?? false),
-            body: ltrim($m[2], "\r\n"),
+            body: $body,
             category: trim((string) ($meta['category'] ?? '')),
             image: trim((string) ($meta['image'] ?? '')),
             imageAlt: trim((string) ($meta['image_alt'] ?? '')),
-            aliases: array_values(array_filter(array_map('strval', (array) ($meta['aliases'] ?? [])), fn(string $a): bool => preg_match('/^[a-z0-9-]+$/', $a) === 1)),
+            aliases: array_values(array_filter(array_map('strval', (array) ($meta['aliases'] ?? [])), Slug::valid(...))),
         );
     }
 
-    /** Umkehrung von parse(): Frontmatter (nur gesetzte Felder) + Body, immer mit LF-Zeilenenden. */
+    /** Umkehrung von parse(): Frontmatter (nur gesetzte Felder) + Text. */
     public function toMarkdown(): string
     {
         $meta = ['title' => $this->title, 'date' => self::format($this->date)];
@@ -100,7 +93,7 @@ final readonly class Post
             $meta['draft'] = true;
         }
 
-        return "---\n" . Yaml::dump($meta, 1, 2) . "---\n" . preg_replace('/\r\n?/', "\n", $this->body);
+        return Frontmatter::dump($meta, $this->body);
     }
 
     /** Kurzfassung für Karten und Meta-Beschreibung: die eigene, sonst der Textanfang ohne Markdown, an einer Wortgrenze gekürzt. */

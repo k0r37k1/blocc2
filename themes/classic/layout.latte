@@ -18,10 +18,10 @@
 	{if $canonical}<link rel="canonical" href="{$canonical}">{/if}
 	<link rel="alternate" type="application/atom+xml" title="{$site['title']}" href="/feed">
 	<link rel="icon" href="/favicon.svg" type="image/svg+xml">
-	<script src="/assets/theme.js"></script>
-	<script src="/assets/ui.js" defer></script>
-	<script src="/assets/alpine.js" defer></script>
-	<link rel="stylesheet" href="{$cssUrl}">
+	<script src="{asset('/assets/theme.js')}"></script>
+	<script src="{asset('/assets/ui.js')}" defer></script>
+	<script src="{asset('/assets/alpine.js')}" defer></script>
+	<link rel="stylesheet" href="{asset('/assets/classic.css')}">
 	{if $custom['css']}<link rel="stylesheet" href="{$custom['css']}">{/if}
 	{if $custom['js']}<script src="{$custom['js']}" defer></script>{/if}
 	{if $jsonLd}<script type="application/ld+json">{$jsonLd|noescape}</script>{/if}
@@ -91,7 +91,7 @@
 	</div>
 	<div class="float">
 		<a href="#top" x-data="totop" :class="state" title="Nach oben" class="to-top">{icon('arrow-up')}<span class="sr-only">Nach oben</span></a>
-		<a href="/admin" rel="nofollow" data-dashboard hidden class="float-link">{icon('layout-dashboard', 'size-4')}Dashboard</a>
+		<a href="/admin" rel="nofollow" data-dashboard hidden class="float-link">{icon('settings', 'size-4')}Dashboard</a>
 	</div>
 </body>
 </html>

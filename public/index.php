@@ -58,8 +58,6 @@ ini_set('display_errors', '0');
 ini_set('log_errors', '1');
 error_reporting($config['debug'] ? E_ALL : E_ALL & ~E_DEPRECATED);
 
-$config['assets'] = ['url' => '/assets/classic.css', 'file' => __DIR__ . '/assets/classic.css'];
-$cssUrl = $config['assets']['url'] . (is_file($config['assets']['file']) ? '?v=' . substr((string) md5_file($config['assets']['file']), 0, 8) : '');
 // Zugang abschalten (config/local.php: 'admin_auth' => false) geht nur für localhost; sonst bleibt die Anmeldung Pflicht.
 $isLocal = in_array(parse_url($config['url'], PHP_URL_HOST), ['localhost', '127.0.0.1'], true);
 $authRequired = ($config['admin_auth'] ?? true) !== false || !$isLocal || $fixedUrl === ''; // nur mit fester Adresse: der Host-Kopf ist fälschbar
@@ -111,7 +109,6 @@ $kernel = new Kernel(
         $settings,
         Templates::engine($root . '/app/Views/admin', $root . '/storage/cache/admin-latte', autoRefresh: $config['debug']),
         $config,
-        $cssUrl,
         $authRequired,
         preview: fn(string $slug): ?Response => $app()->preview($slug),
         hooks: $hooks,

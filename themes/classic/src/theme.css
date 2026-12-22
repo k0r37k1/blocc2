@@ -53,18 +53,14 @@
 html {
 	accent-color: var(--color-accent);
 	/* Farben des Markdown-Editors im Admin (editor/src/main.js liest sie). */
-	--editor-bg: var(--color-white);
 	--editor-fg: var(--color-zinc-900);
-	--editor-border: var(--color-zinc-500);
 	--editor-muted: var(--color-zinc-600);
 	--editor-heading: var(--color-zinc-950);
 	--editor-code: var(--color-zinc-700);
 	--editor-link: var(--color-accent);
 	--editor-selection: color-mix(in srgb, var(--color-accent) 25%, transparent);
 	@variant dark {
-		--editor-bg: var(--color-night-900);
 		--editor-fg: var(--color-night-100);
-		--editor-border: var(--color-night-400);
 		--editor-muted: var(--color-night-400);
 		--editor-heading: var(--color-night-100);
 		--editor-code: var(--color-night-200);
@@ -139,7 +135,8 @@ html[data-font=sans] .entry { font-family: var(--font-sans); }
 	 * Admin-Bausteine: je Elementart genau eine Definition. Templates schreiben nur den Namen, nie wieder Farben und Abstände.
 	 * Radien: Felder und Knöpfe 8 px, Flächen 12 px. Höhe: Knöpfe und Felder mindestens 44 px.
 	 */
-	.page-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; }
+	/* Der Rand gleicht den 44 px hohen Knopf aus: Die Überschrift sitzt überall auf derselben Höhe. */
+	.page-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; margin-block: -0.375rem; }
 	.page-title { @apply text-2xl font-bold text-balance; }
 	.page-lead { @apply mt-2 max-w-prose text-pretty text-sm text-zinc-600 dark:text-night-400; }
 	.section-title { @apply text-lg font-bold; }
@@ -163,6 +160,14 @@ html[data-font=sans] .entry { font-family: var(--font-sans); }
 	.icon-link { @apply inline-flex size-9 items-center justify-center rounded-lg text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 dark:text-night-400 dark:hover:bg-night-700 dark:hover:text-night-100; }
 	.icon-link-danger { @apply hover:text-red-800 dark:hover:text-red-300; }
 	@media (pointer: coarse) { .icon-link { @apply size-11; } }
+	.data-table { @apply w-full text-left text-sm; }
+	.data-table thead { @apply border-b border-zinc-300 text-zinc-600 dark:border-night-700 dark:text-night-400; }
+	.data-table th { @apply px-2 py-3 font-semibold sm:px-4; }
+	.data-table td { @apply px-2 py-3 text-zinc-600 sm:px-4 dark:text-night-200; }
+	.data-table :is(th, td):first-child { @apply pl-4; }
+	.data-table tbody { @apply divide-y divide-zinc-200 dark:divide-night-700; }
+	.data-table tbody tr { @apply hover:bg-zinc-50 dark:hover:bg-night-700/40; }
+	.data-table .row-title { @apply text-zinc-900 dark:text-night-100; }
 	.row-title { @apply inline-flex min-h-9 items-center font-semibold hover:text-accent; }
 	/* Filter über einer Liste: gleiche Sprache wie das Hauptmenü im Blog, Strich für den aktiven Eintrag. */
 	.tabs { @apply flex flex-wrap gap-x-6 border-b border-zinc-300 dark:border-night-700; }
@@ -192,7 +197,7 @@ html[data-font=sans] .entry { font-family: var(--font-sans); }
 	.empty { @apply flex items-center gap-3 rounded-xl border border-dashed border-zinc-400 bg-white p-6 dark:border-night-400 dark:bg-night-800; }
 	.file { @apply mt-1 block w-full min-w-0 text-[0.8125rem] file:mr-2 file:cursor-pointer file:rounded-lg file:border-0 file:bg-zinc-200 file:px-3 file:py-2.5 file:font-semibold hover:file:bg-zinc-300 dark:file:bg-night-700 dark:file:text-night-100 dark:hover:file:bg-night-400/30; }
 	.notice-close { @apply -m-1.5 inline-flex size-9 items-center justify-center rounded-lg hover:bg-black/5 dark:hover:bg-white/10; }
-	.action-bar { @apply sticky bottom-0 z-10 mt-8 flex items-center justify-end gap-4 border-t border-zinc-300 bg-paper py-4 dark:border-night-700 dark:bg-night-800; }
+	.action-bar { @apply sticky bottom-0 z-10 mt-6 flex items-center justify-end gap-4 border-t border-zinc-300 bg-paper py-4 dark:border-night-700 dark:bg-night-800; }
 	.icon { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 	/* Hauptmenü: ein Strich für Hover und aktive Seite. Er wächst von links herein und zieht nach rechts ab; als border bleibt er auch bei erzwungenen Farben sichtbar. */
 	.nav-link { @apply block rounded px-1 py-2 font-semibold; }
@@ -268,15 +273,20 @@ html[data-font=sans] .entry { font-family: var(--font-sans); }
 	.float { @apply pointer-events-none fixed right-4 bottom-4 z-10 flex flex-col items-end gap-2 sm:right-6 sm:bottom-6; }
 	.float > * { pointer-events: auto; }
 	/* Wechsel zwischen Blog und Dashboard; im Blog zeigt ui.js ihn nur, wenn man im Admin angemeldet war. */
-	.float-link { @apply inline-flex min-h-11 items-center gap-2 rounded-lg border border-zinc-300 bg-paper px-3.5 text-sm font-medium text-zinc-700 hover:text-accent dark:border-night-700 dark:bg-night-900 dark:text-night-200 dark:hover:text-accent; }
+	.float-link, .to-top { @apply inline-flex min-h-11 items-center justify-center rounded-full bg-zinc-900 text-white shadow-lg dark:bg-night-100 dark:text-night-900; }
+	.float-link { @apply gap-1.5 px-4 text-sm font-medium underline-offset-4 hover:underline; }
 	.float-link[hidden] { display: none; }
-	.to-top { @apply invisible inline-flex size-11 items-center justify-center rounded-lg border border-zinc-300 bg-paper text-zinc-600 opacity-0 hover:text-accent dark:border-night-700 dark:bg-night-900 dark:text-night-200; transition: color 150ms ease, opacity 200ms ease, visibility 200ms; }
+	.to-top { @apply invisible w-11 opacity-0 hover:bg-zinc-700 dark:hover:bg-night-200; transition: background-color 150ms ease, opacity 200ms ease, visibility 200ms; }
 	body:has(.action-bar) .float { bottom: 6.5rem; } /* über der Speichern-Leiste */
-	/* Endet die Seite mit der Speichern-Leiste, sitzt sie immer ganz unten: sonst läge der schwebende Knopf bei hohen Fenstern auf „Speichern“. */
-	main:has(> form > .action-bar:last-child) { display: flex; flex-direction: column; min-height: 100vh; padding-bottom: 0; }
-	main > form:has(> .action-bar:last-child) { display: flex; flex: 1; flex-direction: column; }
-	main > form > .action-bar:last-child { margin-top: auto; }
-	main > form > :has(+ .action-bar:last-child) { margin-bottom: 2rem; }
+	/* Unten bleibt Platz, damit der schwebende Knopf am Seitenende nichts verdeckt. */
+	.admin-main { @apply mx-auto w-full max-w-5xl px-4 pt-6 pb-24 focus:outline-none sm:px-6 sm:pt-8 lg:px-8 lg:pt-10; }
+	/* Die Speichern-Leiste sitzt auf jeder Seite am unteren Rand, auch wenn das Formular kürzer ist als das Fenster. */
+	.admin-main:has(.action-bar) { min-height: 100vh; padding-bottom: 0; }
+	@media (width < 64rem) { .admin-main:has(.action-bar) { min-height: calc(100vh - 4.6rem); } } /* darüber steht der Header */
+	.admin-main:has(.action-bar), .admin-main :has(.action-bar) { display: flex; flex-direction: column; }
+	.admin-main :has(.action-bar) { width: 100%; flex: 1 0 auto; }
+	.admin-main .action-bar { margin-top: auto; }
+	.admin-main :has(+ .action-bar) { margin-bottom: 1.5rem; }
 	.to-top.on { visibility: visible; opacity: 1; }
 	@media print { .float { display: none; } }
 	/* Pfeile rücken in ihre Richtung, sobald der Link darum herum berührt wird. */

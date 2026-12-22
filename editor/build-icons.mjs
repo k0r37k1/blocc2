@@ -5,7 +5,7 @@ const NAMES = [
 	'archive', 'arrow-left', 'arrow-right', 'check', 'circle-alert', 'circle-check', 'clock', 'code-xml', 'copy',
 	'download', 'external-link', 'eye', 'globe', 'eye-off', 'file-pen', 'file-text', 'files', 'folder', 'hash', 'image', 'key-round', 'link',
 	'list', 'log-out', 'menu', 'monitor', 'moon', 'pencil', 'plus', 'save', 'search', 'settings', 'sun', 'tag', 'trash-2',
-	'triangle-alert', 'upload', 'user', 'wrench', 'x', 'layout-dashboard', 'panel-left', 'panel-right', 'arrow-up',
+	'triangle-alert', 'upload', 'user', 'wrench', 'x', 'panel-left', 'panel-right', 'arrow-up',
 ];
 
 const inner = (name) => readFileSync(`node_modules/lucide-static/icons/${name}.svg`, 'utf8')

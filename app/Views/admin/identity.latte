@@ -4,24 +4,15 @@
 <div class="mx-auto max-w-2xl">
 <h1 class="page-title">Benutzername und E-Mail</h1>
 <p class="page-lead">Beim Login gibst du eins von beiden ein, dazu dein Passwort. Eine Änderung bestätigst du mit einem Code, der an die bisherige E-Mail geht.</p>
-{if $saved}<div role="status" x-data="flash" x-show="visible" x-transition.opacity.duration.200ms class="notice notice-ok mt-4">{icon('circle-check', 'mt-0.5 size-5')}<div class="flex-1">Gespeichert.</div><button type="button" @click="hide" class="notice-close">{icon('x', 'size-4')}<span class="sr-only">Hinweis schließen</span></button></div>{/if}
-{if $errors !== []}
-<div role="alert" class="notice notice-error mt-4">
-	{icon('triangle-alert', 'mt-0.5 size-5')}
-	<div class="min-w-0 flex-1">
-	<ul class="list-disc space-y-1 pl-5">{foreach $errors as $error}<li>{$error}</li>{/foreach}</ul>
-	</div>
-</div>
-{/if}
-<form method="post" action="/admin/identity" x-data="dirty" @input="mark" @change="mark" @submit="send" class="panel mt-6 space-y-6">
+{if $saved}{include saved}{/if}
+{if $errors !== []}{include errors $errors}{/if}
+<form method="post" action="/admin/identity" x-data="dirty" n:attr="data-unsaved: $errors !== [] ? '1' : null">
 	<input type="hidden" name="csrf" value="{$csrf}">
-	{include field id: 'user', label: 'Benutzername', value: $v['user'], hint: '3 bis 40 Zeichen, zum Beispiel alex.', attrs: ['required' => true, 'autocomplete' => 'username', 'autocapitalize' => 'none', 'spellcheck' => 'false', 'minlength' => 3, 'maxlength' => 40]}
-	{include field id: 'email', label: 'E-Mail', type: 'email', value: $v['email'], hint: 'Für den Login und die Codes zum Bestätigen. Erscheint nirgends im Blog.', attrs: ['required' => true, 'autocomplete' => 'email']}
-	<div>
-		<label for="password" class="label">Aktuelles Passwort</label>
-		<input type="password" id="password" name="password" autocomplete="current-password" required class="field">
+	<div class="panel mt-6 space-y-6">
+		{include loginFields $v['user'], $v['email']}
+		{include passwordField id: 'password', label: 'Aktuelles Passwort', autocomplete: 'current-password'}
 	</div>
-	<button type="submit" class="btn btn-primary">{icon('save', 'size-4')}Speichern</button>
+	{include actions cancel: '/admin/setup'}
 </form>
 </div>
 {/block}

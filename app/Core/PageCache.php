@@ -23,18 +23,11 @@ final class PageCache
         AtomicFile::write($this->file($urlPath), $html);
     }
 
-    /**
-     * Zeitpunkt, ab dem der Cache verworfen wird, weil dann ein geplanter Beitrag erscheint. null = keine Marke.
-     */
+    /** Zeitpunkt, ab dem der Cache verworfen wird, weil dann ein geplanter Beitrag erscheint; spätestens zum Jahreswechsel (Jahr im Footer). */
     public function expireAt(?int $timestamp): void
     {
-        $file = $this->dir . '/expires.txt';
-        if ($timestamp === null) {
-            is_file($file) && unlink($file);
-
-            return;
-        }
-        AtomicFile::write($file, (string) $timestamp);
+        $newYear = (int) mktime(0, 0, 0, 1, 1, (int) date('Y', $this->now()) + 1);
+        AtomicFile::write($this->dir . '/expires.txt', (string) min($timestamp ?? $newYear, $newYear));
     }
 
     public function clear(): void
@@ -48,10 +41,15 @@ final class PageCache
     {
         $file = $this->dir . '/expires.txt';
         $at = is_file($file) ? (int) file_get_contents($file) : null;
-        if ($at !== null && ($this->clock ? ($this->clock)() : time()) >= $at) {
+        if ($at !== null && $this->now() >= $at) {
             $this->clear();
             @unlink($file);
         }
+    }
+
+    private function now(): int
+    {
+        return $this->clock === null ? time() : ($this->clock)();
     }
 
     private function file(string $urlPath): string

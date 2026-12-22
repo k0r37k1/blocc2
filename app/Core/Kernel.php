@@ -13,7 +13,6 @@ use Blocc\Controllers\BlogController;
  */
 final class Kernel
 {
-    private const HTML = 'text/html; charset=utf-8';
     /** Cache speichert nur den Body, der Typ folgt aus dem Pfad. */
     private const TYPES = [
         '/feed' => 'application/atom+xml; charset=utf-8',
@@ -96,13 +95,13 @@ final class Kernel
         $cacheable = $this->cacheEnabled && $readOnly && $path !== '/suche';
         $cached = $cacheable ? $this->cache->read($path) : null;
         if ($cached !== null) {
-            $response = new Response(200, $cached, ['Content-Type' => self::TYPES[$path] ?? self::HTML]);
+            $response = new Response(200, $cached, ['Content-Type' => self::TYPES[$path] ?? Response::HTML]);
         } else {
             // HEAD läuft als GET, damit der ETag zum echten Body passt; der Body wird unten entfernt.
             $app = ($this->appFactory)();
             $response = $app->handle($readOnly ? 'GET' : $method, $path, $query);
             // Der Cache kennt nur den Body: Antworten mit eigenen Headern (Adressen von Modulen) bleiben draußen.
-            if ($cacheable && $response->status === 200 && $response->headers === ['Content-Type' => self::TYPES[$path] ?? self::HTML]) {
+            if ($cacheable && $response->status === 200 && $response->headers === ['Content-Type' => self::TYPES[$path] ?? Response::HTML]) {
                 $this->cache->write($path, $response->body);
                 $this->cache->expireAt($app->nextScheduled()?->getTimestamp());
             }

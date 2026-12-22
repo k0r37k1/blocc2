@@ -6,6 +6,8 @@ namespace Blocc\Core;
 
 final readonly class Response
 {
+    public const HTML = 'text/html; charset=utf-8';
+
     /**
      * @param array<string, string> $headers
      * @param string|null $file temporäre Datei statt body (große Downloads); wird beim Ausliefern gelöscht

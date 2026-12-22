@@ -8,6 +8,7 @@ use Blocc\Core\Request;
 use Blocc\Core\Response;
 use Blocc\Core\Slug;
 use Blocc\Models\Post;
+use Blocc\Models\PostRepository;
 
 /** Beiträge: Liste, Editor, Vorschau, Kategorien und Tags. */
 final class PostController extends Controller
@@ -19,27 +20,29 @@ final class PostController extends Controller
         $q = trim($r->query['q'] ?? '');
         $status = in_array($r->query['status'] ?? '', ['published', 'draft', 'scheduled'], true) ? $r->query['status'] : '';
         $sort = in_array($r->query['sort'] ?? '', ['date-asc', 'title'], true) ? $r->query['sort'] : 'date-desc';
-        $posts = array_values(array_filter($all, fn(Post $p) => ($q === '' || mb_stripos(implode(' ', [$p->title, $p->category, ...$p->tags]), $q) !== false)
-            && match ($status) {
-                'published' => !$p->draft && $p->date <= $now,
-                'draft' => $p->draft,
-                'scheduled' => !$p->draft && $p->date > $now,
-                default => true,
-            }));
+        $posts = array_values(array_filter($all, fn(Post $p): bool => ($q === '' || mb_stripos(implode(' ', [$p->title, $p->category, ...$p->tags]), $q) !== false)
+            && ($status === '' || $p->status($now) === $status)));
         match ($sort) {
             'date-asc' => usort($posts, fn(Post $a, Post $b) => $a->date <=> $b->date),
             'title' => usort($posts, fn(Post $a, Post $b) => strnatcasecmp($a->title, $b->title)),
             default => null, // every() liefert schon neueste zuerst
         };
-        $tab = fn(string $s): string => '/admin' . (($query = http_build_query(array_filter(['status' => $s, 'q' => $q, 'sort' => $sort === 'date-desc' ? '' : $sort]))) === '' ? '' : '?' . $query);
-        $tabs = [
-            '' => ['Alle', count($all), $tab('')],
-            'published' => ['Veröffentlicht', count(array_filter($all, fn(Post $p) => !$p->draft && $p->date <= $now)), $tab('published')],
-            'draft' => ['Entwürfe', count(array_filter($all, fn(Post $p) => $p->draft)), $tab('draft')],
-            'scheduled' => ['Geplant', count(array_filter($all, fn(Post $p) => !$p->draft && $p->date > $now)), $tab('scheduled')],
-        ];
+        $counts = array_count_values(array_map(fn(Post $p): string => $p->status($now), $all));
+        $tabs = [];
+        foreach (['' => 'Alle', 'published' => 'Veröffentlicht', 'draft' => 'Entwürfe', 'scheduled' => 'Geplant'] as $key => $label) {
+            $query = http_build_query(array_filter(['status' => $key, 'q' => $q, 'sort' => $sort === 'date-desc' ? '' : $sort]));
+            $tabs[$key] = [$label, $key === '' ? count($all) : $counts[$key] ?? 0, '/admin' . ($query === '' ? '' : "?$query")];
+        }
 
-        return $this->render('list', $r, ['broken' => [...$this->app->posts->errors(), ...$this->app->pages->errors()], 'tabs' => $tabs, 'posts' => $posts, 'total' => count($all), 'filter' => ['q' => $q, 'status' => $status, 'sort' => $sort], 'pageTitle' => 'Beiträge', 'now' => new \DateTimeImmutable('@' . $r->now)]);
+        return $this->render('list', $r, [
+            'broken' => [...$this->app->posts->errors(), ...$this->app->pages->errors()],
+            'tabs' => $tabs,
+            'posts' => $posts,
+            'total' => count($all),
+            'filter' => ['q' => $q, 'status' => $status, 'sort' => $sort],
+            'now' => $now,
+            'pageTitle' => 'Beiträge',
+        ]);
     }
 
     public function create(Request $r): Response
@@ -60,10 +63,14 @@ final class PostController extends Controller
             'slug' => $post->slug,
             'title' => $post->title,
             'date' => $post->date->format('Y-m-d\TH:i'),
-            'category' => $post->category, 'image' => $post->image, 'image_alt' => $post->imageAlt, 'tags' => implode(', ', $post->tags),
+            'category' => $post->category,
+            'image' => $post->image,
+            'image_alt' => $post->imageAlt,
+            'tags' => implode(', ', $post->tags),
             'summary' => $post->summary,
             'body' => $post->body,
             'draft' => $post->draft,
+            'public' => $post->status(new \DateTimeImmutable('@' . $r->now)) === 'published',
         ]);
     }
 
@@ -73,7 +80,16 @@ final class PostController extends Controller
      */
     private function form(Request $r, array $values, array $errors = [], int $status = 200): Response
     {
-        return $this->render('form', $r, ['v' => $values, 'errors' => $errors, 'categories' => $this->categories(), 'tagNames' => $this->tagNames(), 'mediaNames' => array_column($this->app->media->all(), 'name'), 'pageTitle' => $values['edit'] ? 'Beitrag bearbeiten' : 'Neuer Beitrag'], $status);
+        $terms = PostRepository::terms($this->app->posts->every());
+
+        return $this->render('form', $r, [
+            'v' => $values,
+            'errors' => $errors,
+            'categories' => array_column($terms['categories'], 'name'),
+            'tagNames' => array_column($terms['tags'], 'name'),
+            'mediaNames' => array_column($this->app->media->all(), 'name'),
+            'pageTitle' => $values['edit'] ? 'Beitrag bearbeiten' : 'Neuer Beitrag',
+        ], $status);
     }
 
     public function save(Request $r): Response
@@ -98,7 +114,7 @@ final class PostController extends Controller
         if ($date === null) {
             $errors[] = 'Datum ungültig.';
         }
-        if (preg_match('/^[a-z0-9-]+$/', $slug) !== 1) {
+        if (!Slug::valid($slug)) {
             $errors[] = 'URL-Slug ungültig – erlaubt sind nur a–z, 0–9 und Bindestrich.';
         } elseif ((!$edit || $slug !== $original) && ($this->app->posts->exists($slug) || $this->app->pages->exists($slug) || !in_array($this->app->posts->findByAlias($slug)?->slug, [null, $original], true))) {
             $errors[] = 'Dieser URL-Slug ist schon vergeben.';
@@ -178,36 +194,21 @@ final class PostController extends Controller
         $this->app->hooks->emit('post_deleted', $slug);
         $this->invalidateCache();
 
-        return $this->redirect('/admin');
+        return $this->redirect('/admin?deleted=1');
     }
 
     /** Vorschau für den Editor: derselbe Markdown-Weg wie auf der öffentlichen Seite, nur das Fragment. */
     public function preview(Request $r): Response
     {
-
-        return new Response(200, $this->app->markdown->render($r->post['body'] ?? ''), ['Content-Type' => self::HTML]);
+        return new Response(200, $this->app->markdown->render($r->post['body'] ?? ''), ['Content-Type' => Response::HTML]);
     }
 
     /** @param list<string> $errors */
     public function taxonomyPage(Request $r, array $errors = [], int $status = 200): Response
     {
-        $categories = [];
-        $tags = [];
-        foreach ($this->app->posts->every() as $post) {
-            $post->category === '' || $categories[Slug::make($post->category)] = ['slug' => Slug::make($post->category), 'name' => $categories[Slug::make($post->category)]['name'] ?? $post->category, 'count' => ($categories[Slug::make($post->category)]['count'] ?? 0) + 1];
-            foreach ($post->tags as $tag) {
-                $tags[Slug::make($tag)] = ['slug' => Slug::make($tag), 'name' => $tags[Slug::make($tag)]['name'] ?? $tag, 'count' => ($tags[Slug::make($tag)]['count'] ?? 0) + 1];
-            }
-        }
-        $byName = static fn(array $a, array $b): int => strcasecmp($a['name'], $b['name']);
-        usort($categories, $byName);
-        usort($tags, $byName);
-
         return $this->render('taxonomy', $r, [
-            'categories' => $categories,
-            'tags' => $tags,
+            ...PostRepository::terms($this->app->posts->every()),
             'errors' => $errors,
-            'saved' => $errors === [] && ($r->query['saved'] ?? '') === '1',
             'pageTitle' => 'Kategorien und Tags',
         ], $status);
     }
@@ -227,34 +228,6 @@ final class PostController extends Controller
         $this->invalidateCache();
 
         return $this->redirect('/admin/taxonomy?saved=1');
-    }
-
-    /** @return list<string> bereits vergebene Tags (Vorschläge im Formular) */
-    private function tagNames(): array
-    {
-        $names = [];
-        foreach ($this->app->posts->every() as $post) {
-            foreach ($post->tags as $tag) {
-                $names[Slug::make($tag)] ??= $tag;
-            }
-        }
-        sort($names, SORT_NATURAL | SORT_FLAG_CASE);
-
-        return $names;
-    }
-
-    /** @return list<string> bereits vergebene Kategorien (Vorschläge im Formular) */
-    private function categories(): array
-    {
-        $names = [];
-        foreach ($this->app->posts->every() as $post) {
-            if ($post->category !== '') {
-                $names[Slug::make($post->category)] ??= $post->category;
-            }
-        }
-        sort($names, SORT_NATURAL | SORT_FLAG_CASE);
-
-        return $names;
     }
 
     private function parseDate(string $value): ?\DateTimeImmutable

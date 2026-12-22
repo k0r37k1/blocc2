@@ -2,6 +2,24 @@
 
 Alle wichtigen Änderungen an Blocc 2. Aufbau nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen nach [Semantic Versioning](https://semver.org/lang/de/).
 
+## [1.0.2] – 2026-12-22
+
+### Behoben
+- Läuft die Sitzung beim Schreiben ab, geht kein Text mehr verloren: Er bleibt im Browser liegen, bis der Server ihn wirklich gespeichert hat, und der Login sagt, dass nichts gespeichert wurde
+- Die Vorschau im Editor zeigt nach abgelaufener Sitzung eine Meldung statt der Login-Seite
+- Geplante Beiträge und Seiten im Entwurf verlinken nicht mehr auf eine Seite, die es noch nicht gibt
+- Das Jahr im Footer stimmt auch direkt nach dem Jahreswechsel
+- Nach einem Update laden Browser sofort die neuen Skripte und Icons
+- Das Feld „URL-Slug“ prüft die Eingabe wieder schon im Browser
+- Der schwebende Blog-Knopf verdeckt am Seitenende nichts mehr
+
+### Geändert
+- Dashboard einheitlich: gleiche Abstände, gleiche Überschriftenhöhe, Speichern-Leiste mit „Abbrechen“ in jedem Formular, Status und „Ansehen“ auch bei Seiten, Passwörter überall einblendbar
+- Hinweis nach dem Hochladen und Löschen
+- Schwebende Knöpfe „Dashboard“, „Blog“ und „Nach oben“ als dunkle, runde Pille mit Schatten, im Dark Mode hell
+- Beim Profil-Link zu X steht neben dem Icon jetzt „Twitter“ statt noch einmal „X“
+- Medien und Editor laden bei vielen Bildern deutlich schneller
+
 ## [1.0.1] – 2026-12-22
 
 ### Sicherheit

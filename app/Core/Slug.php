@@ -16,10 +16,15 @@ final class Slug
         'ù' => 'u', 'ú' => 'u', 'û' => 'u', 'ý' => 'y', 'ÿ' => 'y',
     ];
 
+    /** Darf das eine Adresse und damit ein Ordnername sein? */
+    public static function valid(string $slug): bool
+    {
+        return preg_match('/^[a-z0-9-]+\z/', $slug) === 1;
+    }
+
     public static function make(string $text): string
     {
         $text = strtr(mb_strtolower($text), self::MAP);
-
         $slug = trim((string) preg_replace('/[^a-z0-9]+/', '-', $text), '-');
 
         // Schrift ohne lateinische Buchstaben (z. B. Japanisch) ergäbe nichts: dann ein stabiler Kurzname aus dem Text.

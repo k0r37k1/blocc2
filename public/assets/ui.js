@@ -183,18 +183,22 @@ document.addEventListener('alpine:init', function () {
 			sending: false,
 			init: function () {
 				var self = this;
+				var form = this.$el;
+				var mark = function () { self.changed = true; };
+				this.changed = form.hasAttribute('data-unsaved'); // abgelehnte Eingabe: steht im Formular, ist aber nicht gespeichert
+				form.addEventListener('input', mark);
+				form.addEventListener('change', mark);
+				form.addEventListener('submit', function () { self.sending = true; });
 				window.addEventListener('beforeunload', function (event) {
 					if (self.changed && !self.sending) { event.preventDefault(); }
 				});
-			},
-			mark: function () { this.changed = true; },
-			send: function () { this.sending = true; }
+			}
 		};
 	});
 
-	document.documentElement.classList.add('js');
-
 	// Kopieren-Knopf an jedem Codeblock im Beitrag (ohne Skript bleibt der Block, wie er ist).
+	var icon = document.querySelector('svg.icon use'); // die Adresse samt ?v= steht nur im HTML
+	var sprite = icon ? icon.getAttribute('href').split('#')[0] : '/assets/icons.svg';
 	document.querySelectorAll('.entry pre').forEach(function (pre) {
 		var wrap = document.createElement('div');
 		wrap.className = 'code-wrap';
@@ -203,7 +207,7 @@ document.addEventListener('alpine:init', function () {
 		var button = document.createElement('button');
 		button.type = 'button';
 		button.className = 'code-copy';
-		button.innerHTML = '<svg class="icon size-4" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#copy"></use></svg><span class="sr-only">Code kopieren</span>';
+		button.innerHTML = '<svg class="icon size-4" aria-hidden="true" focusable="false"><use href="' + sprite + '#copy"></use></svg><span class="sr-only">Code kopieren</span>';
 		var status = document.createElement('span');
 		status.className = 'sr-only';
 		status.setAttribute('role', 'status');

@@ -35,7 +35,6 @@ final readonly class Context
         public Settings $settings,
         public Engine $latte,
         public array $site,
-        public string $cssUrl,
         public bool $authRequired = true,
         /** @var (\Closure(string): ?Response)|null */
         public ?\Closure $preview = null,

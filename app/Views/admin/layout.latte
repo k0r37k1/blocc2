@@ -5,13 +5,13 @@
 	<meta name="viewport" content="width=device-width, initial-scale=1">
 	<meta name="color-scheme" content="light dark">
 	<meta name="robots" content="noindex, nofollow">
-	<title>{$pageTitle} – Admin – {$site['title']}</title>
+	<title>{$pageTitle} – Dashboard – {$site['title']}</title>
 	<link rel="icon" href="/favicon.svg" type="image/svg+xml">
 	{if $nonce}<meta name="csp-nonce" content="{$nonce}">{/if}
-	<script src="/assets/theme.js"></script>
-	<script src="/assets/ui.js" defer></script>
-	<script src="/assets/alpine.js" defer></script>
-	<link rel="stylesheet" href="{$cssUrl}">
+	<script src="{asset('/assets/theme.js')}"></script>
+	<script src="{asset('/assets/ui.js')}" defer></script>
+	<script src="{asset('/assets/alpine.js')}" defer></script>
+	<link rel="stylesheet" href="{asset('/assets/classic.css')}">
 </head>
 <body class="min-h-screen bg-paper font-sans text-zinc-900 antialiased dark:bg-night-800 dark:text-night-100{if $loggedIn} admin-shell{/if}" data-admin="{$loggedIn ? 1 : 0}">
 	<a class="skip sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-10 focus:bg-white focus:px-3 focus:py-2 focus:text-zinc-900" href="#main">Zum Inhalt springen</a>
@@ -54,7 +54,7 @@
 	<header class="px-4 py-6 text-center"><p class="text-lg font-bold tracking-tight">{$site['title']} <span class="font-normal text-zinc-600 dark:text-night-400">· Dashboard</span></p></header>
 	{/if}
 	<div class="min-w-0">
-		<main id="main" tabindex="-1" class="mx-auto max-w-5xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8 lg:py-10 focus:outline-none">
+		<main id="main" tabindex="-1" class="admin-main">
 			{block content}{/block}
 		</main>
 	</div>

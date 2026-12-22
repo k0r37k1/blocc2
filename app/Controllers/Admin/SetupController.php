@@ -42,7 +42,6 @@ final class SetupController extends Controller
             'email' => $this->app->auth->identity()['email'],
             'totp' => $this->app->auth->totpEnabled(),
             'errors' => $errors,
-            'saved' => $errors === [] && ($r->query['saved'] ?? '') === '1',
             'pageTitle' => 'Mailversand',
         ], $status);
     }
@@ -76,7 +75,6 @@ final class SetupController extends Controller
 
     public function export(Request $r): Response
     {
-
         try {
             $file = $this->app->backup->create();
         } catch (\RuntimeException $e) {
@@ -114,16 +112,24 @@ final class SetupController extends Controller
 
     public function applyUpdate(Request $r): Response
     {
+        $update = $this->app->update;
+        if ($update === null) {
+            return $this->message(404, 'Nicht gefunden', $r);
+        }
+        $development = $update->isDevelopment(); // dort wird nur geprüft, nichts ersetzt
         $file = $r->files['update'] ?? null;
-        $development = $this->app->update?->isDevelopment() ?? false; // dort wird nur geprüft, nichts ersetzt
-        $error = ($development ? null : $this->app->auth->checkPassword($r->post['password'] ?? '', $r->ip, $r->now))
-            ?? ($file === null || $this->app->update === null ? 'Bitte die Datei blocc2_update.zip auswählen (höchstens ' . ini_get('upload_max_filesize') . 'B).' : null)
-            ?? ($file !== null && $file['tmp_name'] === '' ? Upload::failed() : null);
-        if ($error !== null || $file === null || $this->app->update === null) {
-            return $this->setupPage($r, ['update' => (string) $error], 422);
+        $error = $development ? null : $this->app->auth->checkPassword($r->post['password'] ?? '', $r->ip, $r->now);
+        if ($error !== null) {
+            return $this->setupPage($r, ['update' => $error], 422);
+        }
+        if ($file === null) {
+            return $this->setupPage($r, ['update' => 'Bitte die Datei blocc2_update.zip auswählen (höchstens ' . ini_get('upload_max_filesize') . 'B).'], 422);
+        }
+        if ($file['tmp_name'] === '') {
+            return $this->setupPage($r, ['update' => Upload::failed()], 422);
         }
         try {
-            $development ? $this->app->update->check($file['tmp_name']) : $this->app->update->apply($file['tmp_name']);
+            $development ? $update->check($file['tmp_name']) : $update->apply($file['tmp_name']);
         } catch (\InvalidArgumentException|\RuntimeException $e) {
             return $this->setupPage($r, ['update' => $e->getMessage()], 422);
         }

@@ -121,7 +121,27 @@ final class Media
     /** @return array{src: string, srcset: string, width: int, height: int}|null */
     public function info(string $name): ?array
     {
-        $widths = $this->widths($name);
+        return $this->describe($name, $this->widths($name));
+    }
+
+    /** @return list<array{name: string, src: string, srcset: string, width: int, height: int}> alle Bilder samt info(), neueste zuerst; liest den Ordner nur einmal */
+    public function gallery(): array
+    {
+        $images = [];
+        foreach ($this->all() as ['name' => $name, 'widths' => $widths]) {
+            $info = $this->describe($name, $widths);
+            $info !== null && $images[] = ['name' => $name] + $info;
+        }
+
+        return $images;
+    }
+
+    /**
+     * @param list<int> $widths aufsteigend
+     * @return array{src: string, srcset: string, width: int, height: int}|null
+     */
+    private function describe(string $name, array $widths): ?array
+    {
         if ($widths === []) {
             return null;
         }
@@ -143,7 +163,7 @@ final class Media
     /** @return list<int> */
     private function widths(string $name): array
     {
-        if (preg_match('/^[a-z0-9-]+$/', $name) !== 1) {
+        if (!Slug::valid($name)) {
             return [];
         }
         $widths = [];

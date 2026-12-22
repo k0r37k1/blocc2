@@ -1,27 +1,21 @@
 {layout 'layout.latte'}
+{import '_components.latte'}
 {block content}
 <div class="mx-auto max-w-2xl">
 <h1 class="page-title">{$kind} löschen?</h1>
-<div class="panel mt-6">
-	<p><strong>{$title}</strong></p>
-	{if $blockers !== []}
-	<div role="alert" class="notice notice-error mt-4">
-		{icon('triangle-alert', 'mt-0.5 size-5')}
-		<div class="min-w-0 flex-1">
-		<p class="font-semibold">Dieses Bild wird noch verwendet und lässt sich nicht löschen:</p>
-		<ul class="mt-2 list-disc space-y-1 pl-5">{foreach $blockers as $user}<li>{$user}</li>{/foreach}</ul>
-		<p class="mt-2">Entferne es dort zuerst, dann kannst du es löschen.</p>
-		</div>
-	</div>
-	<p class="mt-5"><a href="{$back}" class="link link-accent">Zurück</a></p>
-	{else}
+{if $blockers !== []}
+{include errors $blockers, lead: 'Dieses Bild wird noch verwendet und lässt sich nicht löschen. Entferne es zuerst hier:'}
+<p class="mt-6"><a href="{$back}" class="link link-accent">Zurück</a></p>
+{else}
+<form method="post" action="{$action}" class="panel mt-6">
+	<input type="hidden" name="csrf" value="{$csrf}">
+	<p class="font-semibold break-words">{$title}</p>
 	<p class="mt-2">Wird endgültig gelöscht. Das lässt sich nicht rückgängig machen. Ein Backup kannst du vorher unter <a href="/admin/setup" class="link-text">Setup</a> herunterladen.</p>
-	<form method="post" action="{$action}" class="mt-5 flex flex-wrap items-center gap-5">
-		<input type="hidden" name="csrf" value="{$csrf}">
-		<button type="submit" class="btn btn-danger">{icon('trash-2', 'size-4')}Endgültig löschen</button>
+	<div class="mt-6 flex flex-wrap items-center justify-end gap-4">
 		<a href="{$back}" class="link">Abbrechen</a>
-	</form>
-	{/if}
-</div>
+		<button type="submit" class="btn btn-danger">{icon('trash-2', 'size-4')}Endgültig löschen</button>
+	</div>
+</form>
+{/if}
 </div>
 {/block}

@@ -4,28 +4,12 @@
 <div class="mx-auto max-w-2xl">
 <h1 class="page-title">Setup</h1>
 <p class="page-lead">Die Technik hinter dem Blog: Login, Mailversand, Backup und Update.</p>
-{if $checked}
-<div role="status" x-data="flash" x-show="visible" x-transition.opacity.duration.200ms class="notice notice-ok mt-4">{icon('circle-check', 'mt-0.5 size-5')}<div class="flex-1">Das Paket ist in Ordnung: echt und unverändert. Hier wurde nichts ersetzt.</div><button type="button" @click="hide" class="notice-close">{icon('x', 'size-4')}<span class="sr-only">Hinweis schließen</span></button></div>
-{/if}
-{if $updated}
-<div role="status" x-data="flash" x-show="visible" x-transition.opacity.duration.200ms class="notice notice-ok mt-4">{icon('circle-check', 'mt-0.5 size-5')}<div class="flex-1">Update eingespielt: Blocc 2 läuft jetzt in Version {$version}.</div><button type="button" @click="hide" class="notice-close">{icon('x', 'size-4')}<span class="sr-only">Hinweis schließen</span></button></div>
-{/if}
-{if $restored !== null}
-<div role="status" x-data="flash" x-show="visible" x-transition.opacity.duration.200ms class="notice notice-ok mt-4">{icon('circle-check', 'mt-0.5 size-5')}<div class="flex-1">Backup wiederhergestellt: {$restored} {$restored === 1 ? 'Datei' : 'Dateien'}.</div><button type="button" @click="hide" class="notice-close">{icon('x', 'size-4')}<span class="sr-only">Hinweis schließen</span></button></div>
-{/if}
-{if $errors !== []}
-<div role="alert" class="notice notice-error mt-4">
-	{icon('triangle-alert', 'mt-0.5 size-5')}
-	<div class="min-w-0 flex-1">
-	<p class="font-semibold">Das hat nicht geklappt:</p>
-	<ul class="mt-1 list-disc space-y-1 pl-5">
-		{foreach $errors as $field => $message}<li><a href="#{$field}" class="underline underline-offset-2">{$message}</a></li>{/foreach}
-	</ul>
-	</div>
-</div>
-{/if}
+{if $checked}{include saved text: 'Das Paket ist in Ordnung: echt und unverändert. Hier wurde nichts ersetzt.'}{/if}
+{if $updated}{include saved text: "Update eingespielt: Blocc 2 läuft jetzt in Version $version."}{/if}
+{if $restored !== null}{include saved text: "Backup wiederhergestellt: $restored " . ($restored === 1 ? 'Datei' : 'Dateien') . '.'}{/if}
+{if $errors !== []}{include errors $errors, lead: 'Das hat nicht geklappt:'}{/if}
 {if $unwritable !== []}
-<div class="notice notice-error mt-4">
+<div class="notice notice-error mt-6">
 	{icon('triangle-alert', 'mt-0.5 size-5')}
 	<div class="min-w-0 flex-1">
 	<p class="font-semibold">Schreibrechte fehlen</p>
@@ -33,26 +17,26 @@
 	</div>
 </div>
 {/if}
-<section class="panel mt-8">
+<section class="panel mt-6">
 	<h2 class="section-title">Login und Sicherheit</h2>
 	<p class="mt-1 text-sm">{if $totp === null}Es gilt noch der Login der Auslieferung (admin / password).{elseif $totp}Login mit Benutzername oder E-Mail, Passwort und Code aus der Authenticator-App.{else}Login mit Benutzername oder E-Mail und Passwort. Mit der Zwei-Faktor-Authentifizierung reicht ein gestohlenes Passwort allein nicht aus.{/if}</p>
 	<p class="mt-3 flex flex-wrap gap-x-5 text-sm">{if $totp === null}<a href="/admin/start" class="link link-accent">Eigenen Login festlegen</a>{else}<a href="/admin/identity" class="link link-accent">Benutzername und E-Mail ändern</a><a href="/admin/password" class="link link-accent">Passwort ändern</a><a href="/admin/totp" class="link link-accent">Zwei-Faktor-Authentifizierung {$totp ? 'ausschalten' : 'einrichten'}</a>{/if}</p>
 </section>
 
-<section class="panel mt-8">
+<section class="panel mt-6">
 	<h2 class="section-title">Mailversand</h2>
 	<p class="mt-1 text-sm">{if $mailHost}Mails gehen über dein Postfach bei {$mailHost}.{else}Mails verschickt dein Webhoster. Über ein eigenes Postfach kommen sie zuverlässiger an.{/if}</p>
 	<p class="mt-3 text-sm"><a href="/admin/mail" class="link link-accent">Mailversand {$mailHost ? 'ändern' : 'einrichten'}</a></p>
 </section>
 
-<section class="panel mt-8" aria-labelledby="backup-title">
+<section class="panel mt-6" aria-labelledby="backup-title">
 	<h2 id="backup-title" class="section-title">Backup</h2>
-	<p class="mt-1 text-sm text-zinc-600 dark:text-night-400">Lädt alle Beiträge, Seiten, Einstellungen und Bilder als ZIP herunter. Mit dieser Datei lässt sich das Blog auf einem anderen Server wieder aufbauen.</p>
+	<p class="mt-1 text-sm">Lädt alle Beiträge, Seiten, Einstellungen und Bilder als ZIP herunter. Mit dieser Datei lässt sich das Blog auf einem anderen Server wieder aufbauen.</p>
 	<form method="post" action="/admin/export" class="mt-4">
 		<input type="hidden" name="csrf" value="{$csrf}">
 		<button type="submit" class="btn btn-primary">{icon('download', 'size-4')}ZIP herunterladen</button>
 	</form>
-	<form method="post" action="/admin/restore" enctype="multipart/form-data" class="mt-6 space-y-4 border-t border-zinc-200 pt-6 dark:border-night-700">
+	<form method="post" action="/admin/restore" enctype="multipart/form-data" class="mt-6 space-y-6 border-t border-zinc-200 pt-6 dark:border-night-700">
 		<input type="hidden" name="csrf" value="{$csrf}">
 		<div>
 			<label for="backup" class="label">Backup wiederherstellen</label>
@@ -64,10 +48,10 @@
 	</form>
 </section>
 
-<section class="panel mt-8" aria-labelledby="update-title">
+<section class="panel mt-6" aria-labelledby="update-title">
 	<h2 id="update-title" class="section-title">Update</h2>
-	<p class="mt-1 text-sm text-zinc-600 dark:text-night-400">Installiert ist Blocc 2, Version {$version}. Beiträge, Seiten, Bilder, Einstellungen, Custom Code und Login bleiben beim Update erhalten.</p>
-	<form method="post" action="/admin/update" enctype="multipart/form-data" class="mt-4 space-y-4">
+	<p class="mt-1 text-sm">Installiert ist Blocc 2, Version {$version}. Beiträge, Seiten, Bilder, Einstellungen, Custom Code und Login bleiben beim Update erhalten.</p>
+	<form method="post" action="/admin/update" enctype="multipart/form-data" class="mt-4 space-y-6">
 		<input type="hidden" name="csrf" value="{$csrf}">
 		<div>
 			<label for="update" class="label">Update-Datei</label>
@@ -75,10 +59,7 @@
 			<p id="update-hint" class="hint">blocc2_update.zip, höchstens {ini_get('upload_max_filesize')}B. {if $development}Das ist der Entwicklungsordner: Das Paket wird hier geprüft, aber nicht eingespielt, sonst wäre der neuere Quellcode weg.{else}Eingespielt wird nur ein echtes, unverändertes Paket. Lade vorher ein Backup herunter.{/if}</p>
 		</div>
 		{if !$development}
-		<div>
-			<label for="update-password" class="label">Aktuelles Passwort</label>
-			<input type="password" id="update-password" name="password" autocomplete="current-password" required class="field">
-		</div>
+		{include passwordField id: 'password', label: 'Aktuelles Passwort', autocomplete: 'current-password'}
 		{/if}
 		<button type="submit" class="btn btn-secondary">{icon('upload', 'size-4')}{$development ? 'Update prüfen' : 'Update einspielen'}</button>
 	</form>

@@ -113,4 +113,18 @@ final class PageCacheTest extends TestCase
 
         $this->assertSame('x', $cache->read('/a'));
     }
+
+    public function testTheCacheNeverOutlivesTheYearInTheFooter(): void
+    {
+        $now = (int) strtotime('2026-12-31 23:59:00');
+        $cache = new PageCache($this->dir, function () use (&$now): int {
+            return $now;
+        });
+        $cache->write('/', 'x');
+        $cache->expireAt(null);
+        $this->assertSame('x', $cache->read('/'));
+
+        $now = (int) strtotime('2027-01-01 00:00:00');
+        $this->assertNull($cache->read('/'));
+    }
 }

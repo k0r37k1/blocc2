@@ -51,7 +51,7 @@ final class AdminTest extends TestCase
         mkdir($this->tmp . '/posts', 0o777, true);
         $this->posts = new PostRepository($this->tmp . '/posts', new \DateTimeImmutable('@' . self::NOW));
         $this->pages = new PageRepository($this->tmp . '/static');
-        $this->cache = new PageCache($this->tmp . '/pages');
+        $this->cache = new PageCache($this->tmp . '/pages', fn(): int => self::NOW);
         $this->auth()->setup('alex', 'alex@example.org', self::PASSWORD);
         $this->secret = Totp::generateSecret();
         $this->auth()->enableTotp(self::PASSWORD, $this->secret, Totp::code($this->secret, self::NOW - 300), '1.1.1.1', self::NOW - 300);
@@ -91,7 +91,6 @@ final class AdminTest extends TestCase
             new Settings($this->tmp . '/settings.json', ['title' => 'Kopfsalat', 'tagline' => 'x', 'per_page' => 10]),
             Templates::engine(__DIR__ . '/../app/Views/admin', $this->tmp . '/latte', autoRefresh: true),
             ['title' => 'Kopfsalat', 'tagline' => 'x', 'url' => 'https://example.org', 'lang' => 'de', 'per_page' => 10],
-            '/assets/classic.css',
             $authRequired,
             $preview,
             $hooks ?? new Hooks(),
@@ -378,7 +377,7 @@ final class AdminTest extends TestCase
         $session = new Session();
         $res = $this->admin()->handle($this->req('POST', '/admin/save', $this->form($session), $session));
 
-        $this->assertSame('/admin/login', $res->headers['Location']);
+        $this->assertSame('/admin/login?expired=1', $res->headers['Location']);
         $this->assertSame([], $this->posts->every());
     }
 
@@ -462,7 +461,7 @@ final class AdminTest extends TestCase
     public function testSettingsNeedLogin(): void
     {
         $this->assertSame('/admin/login', $this->admin()->handle($this->req('GET', '/admin/settings'))->headers['Location']);
-        $this->assertSame('/admin/login', $this->admin()->handle($this->req('POST', '/admin/settings'))->headers['Location']);
+        $this->assertSame('/admin/login?expired=1', $this->admin()->handle($this->req('POST', '/admin/settings'))->headers['Location']);
     }
 
     public function testSettingsFormShowsTheCurrentValues(): void
@@ -668,7 +667,7 @@ final class AdminTest extends TestCase
         $res = $this->admin()->handle($this->req('POST', '/admin/media/upload', ['csrf' => $this->csrf($session)], $session, files: ['file' => $this->upload()]));
 
         $this->assertSame(302, $res->status);
-        $this->assertSame('/admin/media', $res->headers['Location']);
+        $this->assertSame('/admin/media?saved=1', $res->headers['Location']);
         $all = new Media($this->tmp . '/uploads')->all();
         $this->assertCount(1, $all);
 
@@ -924,7 +923,7 @@ final class AdminTest extends TestCase
         $res = $this->admin()->handle($this->req('POST', '/admin/delete/weg', ['csrf' => $this->csrf($session)], $session));
 
         $this->assertSame(302, $res->status);
-        $this->assertSame('/admin', $res->headers['Location']);
+        $this->assertSame('/admin?deleted=1', $res->headers['Location']);
         $this->assertNull(new PostRepository($this->tmp . '/posts')->get('weg'));
         $this->assertNotNull(new PostRepository($this->tmp . '/posts')->get('bleibt'));
         $this->assertNull($this->cache->read('/x'));
@@ -955,7 +954,7 @@ final class AdminTest extends TestCase
         $this->assertSame(403, $this->admin()->handle($this->req('POST', '/admin/pages/delete/impressum', ['csrf' => 'x'], $session))->status);
         $res = $this->admin()->handle($this->req('POST', '/admin/pages/delete/impressum', ['csrf' => $this->csrf($session)], $session));
 
-        $this->assertSame('/admin/pages', $res->headers['Location']);
+        $this->assertSame('/admin/pages?deleted=1', $res->headers['Location']);
         $this->assertFalse($this->pages->exists('impressum'));
         $this->assertSame(404, $this->admin()->handle($this->req('GET', '/admin/pages/delete/impressum', session: $session))->status);
     }
@@ -972,7 +971,7 @@ final class AdminTest extends TestCase
 
         $res = $this->admin()->handle($this->req('POST', "/admin/media/delete/$name", ['csrf' => $this->csrf($session)], $session));
 
-        $this->assertSame('/admin/media', $res->headers['Location']);
+        $this->assertSame('/admin/media?deleted=1', $res->headers['Location']);
         $this->assertFalse($media->exists($name));
     }
 
@@ -1614,7 +1613,7 @@ final class AdminTest extends TestCase
     public function testTheTotpPageNeedsALogin(): void
     {
         $this->assertSame('/admin/login', $this->admin()->handle($this->req('GET', '/admin/totp'))->headers['Location'] ?? '');
-        $this->assertSame('/admin/login', $this->admin()->handle($this->req('POST', '/admin/totp', ['password' => self::PASSWORD]))->headers['Location'] ?? '');
+        $this->assertSame('/admin/login?expired=1', $this->admin()->handle($this->req('POST', '/admin/totp', ['password' => self::PASSWORD]))->headers['Location'] ?? '');
         $this->assertTrue($this->auth()->totpEnabled());
     }
 
@@ -2015,7 +2014,7 @@ final class AdminTest extends TestCase
         $session = $this->loggedIn();
         $page = $this->admin()->handle($this->req('GET', '/admin/setup', session: $session))->body;
         $this->assertStringContainsString('name="update"', $page);
-        $this->assertStringNotContainsString('id="update-password"', $page);
+        $this->assertStringNotContainsString('type="password"', $page);
 
         $zip = new \ZipArchive();
         $zip->open($this->tmp . '/up.zip', \ZipArchive::CREATE);
@@ -2104,6 +2103,62 @@ final class AdminTest extends TestCase
         $res = $this->admin()->handle($this->req($method, $path, ['csrf' => $this->csrf($session)], $session));
 
         $open = in_array($path, ['/admin/login', '/admin/forgot', '/admin/reset'], true);
-        $this->assertSame(!$open, ($res->headers['Location'] ?? '') === '/admin/login');
+        $this->assertSame(!$open, str_starts_with($res->headers['Location'] ?? '', '/admin/login'));
+    }
+
+    public function testAnExpiredSessionSaysThatNothingWasSaved(): void
+    {
+        $res = $this->admin()->handle($this->req('POST', '/admin/save', ['title' => 'x']));
+        $this->assertSame('/admin/login?expired=1', $res->headers['Location']);
+        $this->assertStringContainsString('nichts gespeichert', $this->admin()->handle($this->req('GET', '/admin/login', query: ['expired' => '1']))->body);
+
+        $this->assertSame('/admin/login', $this->admin()->handle($this->req('POST', '/admin/logout'))->headers['Location'], 'Abmelden braucht keinen Hinweis');
+    }
+
+    public function testLoggedInVisitorsSkipTheLoginForm(): void
+    {
+        $this->assertSame('/admin', $this->admin()->handle($this->req('GET', '/admin/login', session: $this->loggedIn()))->headers['Location'] ?? '');
+    }
+
+    public function testOnlyPublicPostsAndPagesLinkToTheirPublicAddress(): void
+    {
+        $this->blogPost('live');
+        $this->posts->save($this->posts->get('live')?->with(slug: 'bald', date: new \DateTimeImmutable('@' . (self::NOW + 86400))));
+        $this->pages->save(new Page('offen', 'Offen', 'x', false, false, 0));
+        $this->pages->save(new Page('skizze', 'Skizze', 'x', false, false, 0, true));
+        $get = fn(string $path): string => $this->admin()->handle($this->req('GET', $path, session: $this->loggedIn(), query: ['saved' => '1']))->body;
+
+        $this->assertStringContainsString('href="/blog/live"', $get('/admin/edit/live'));
+        $this->assertStringNotContainsString('href="/blog/bald"', $get('/admin/edit/bald'));
+        $this->assertStringContainsString('href="/offen"', $get('/admin/pages/edit/offen'));
+        $this->assertStringNotContainsString('href="/skizze"', $get('/admin/pages/edit/skizze'));
+        $this->assertStringContainsString('href="/offen"', $get('/admin/pages'));
+        $this->assertStringNotContainsString('href="/skizze"', $get('/admin/pages'));
+    }
+
+    public function testDeletingAndUploadingAreConfirmed(): void
+    {
+        foreach (['/admin' => 'Beitrag gelöscht', '/admin/pages' => 'Seite gelöscht', '/admin/media' => 'Bild gelöscht'] as $path => $text) {
+            $this->assertStringContainsString($text, $this->admin()->handle($this->req('GET', $path, session: $this->loggedIn(), query: ['deleted' => '1']))->body);
+        }
+        $this->assertStringContainsString('Bild hochgeladen', $this->admin()->handle($this->req('GET', '/admin/media', session: $this->loggedIn(), query: ['saved' => '1']))->body);
+    }
+
+    public function testEveryPasswordFieldCanBeRevealed(): void
+    {
+        foreach (['/admin/password' => 3, '/admin/identity' => 1, '/admin/totp' => 1, '/admin/mail' => 2, '/admin/setup' => 1] as $path => $count) {
+            $body = $this->admin()->handle($this->req('GET', $path, session: $this->loggedIn()))->body;
+            $this->assertSame($count, substr_count($body, 'type="password"'), $path);
+            $this->assertSame($count, substr_count($body, 'x-data="reveal"'), $path);
+        }
+    }
+
+    public function testRejectedFormsCountAsUnsaved(): void
+    {
+        $session = $this->loggedIn();
+        $body = $this->admin()->handle($this->req('POST', '/admin/save', ['csrf' => $this->csrf($session), 'title' => ''], $session))->body;
+
+        $this->assertStringContainsString('data-unsaved', $body);
+        $this->assertStringNotContainsString('data-unsaved', $this->admin()->handle($this->req('GET', '/admin/new', session: $session))->body);
     }
 }

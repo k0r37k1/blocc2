@@ -19,7 +19,7 @@ final class AccountController extends Controller
 
     public function loginForm(Request $r, int $status = 200, string $error = ''): Response
     {
-        return $this->render('login', $r, ['error' => $error, 'needsCode' => $this->app->auth->totpEnabled() === true, 'reset' => ($r->query['reset'] ?? '') === '1', 'pageTitle' => 'Login'], $status);
+        return $this->render('login', $r, ['error' => $error, 'needsCode' => $this->app->auth->totpEnabled() === true, 'reset' => ($r->query['reset'] ?? '') === '1', 'expired' => $status === 200 && ($r->query['expired'] ?? '') === '1', 'pageTitle' => 'Login'], $status);
     }
 
     public function login(Request $r): Response
@@ -114,7 +114,7 @@ final class AccountController extends Controller
     /** @param list<string> $errors */
     public function passwordPage(Request $r, array $errors = [], int $status = 200): Response
     {
-        return $this->render('password', $r, ['email' => $this->app->auth->identity()['email'], 'errors' => $errors, 'saved' => $errors === [] && ($r->query['saved'] ?? '') === '1', 'pageTitle' => 'Passwort ändern'], $status);
+        return $this->render('password', $r, ['email' => $this->app->auth->identity()['email'], 'errors' => $errors, 'pageTitle' => 'Passwort ändern'], $status);
     }
 
     public function changePassword(Request $r): Response
@@ -205,7 +205,6 @@ final class AccountController extends Controller
             'uri' => $uri,
             'qr' => $uri === '' ? '' : Qr::svg($uri, 'QR-Code zum Einrichten der Authenticator-App'),
             'errors' => $errors,
-            'saved' => $errors === [] && ($r->query['saved'] ?? '') === '1',
             'pageTitle' => 'Zwei-Faktor-Authentifizierung',
         ], $status);
     }

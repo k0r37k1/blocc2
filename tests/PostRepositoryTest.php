@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Blocc\Tests;
 
+use Blocc\Models\Post;
 use Blocc\Models\PostRepository;
 use PHPUnit\Framework\TestCase;
 
@@ -327,5 +328,15 @@ final class PostRepositoryTest extends TestCase
         $this->assertSame(['Internet'], $this->repo()->get('b')?->tags, 'zusammengeführt ohne Doppelung');
         $this->assertSame(1, $this->repo()->renameTag('php', ''), 'leer entfernt das Schlagwort');
         $this->assertSame(['Internet', 'blog'], $this->repo()->get('a')?->tags);
+    }
+
+    public function testTermsCountCategoriesAndTagsBySlugAndKeepTheFirstSpelling(): void
+    {
+        $post = fn(string $slug, string $category, array $tags): Post => new Post($slug, $slug, new \DateTimeImmutable('2026-01-01'), null, $tags, '', false, '', $category);
+
+        $this->assertSame([
+            'categories' => [['name' => 'Küche', 'slug' => 'kueche', 'count' => 2]],
+            'tags' => [['name' => 'css', 'slug' => 'css', 'count' => 1], ['name' => 'PHP', 'slug' => 'php', 'count' => 2]],
+        ], PostRepository::terms([$post('a', 'Küche', ['PHP', 'css']), $post('b', 'kueche', ['php']), $post('c', '', [])]));
     }
 }

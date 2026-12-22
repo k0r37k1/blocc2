@@ -6,11 +6,11 @@ namespace Blocc\Models;
 
 use Blocc\Core\AtomicFile;
 use Blocc\Core\Folder;
+use Blocc\Core\Slug;
 
 /** Liest und schreibt content/pages/<slug>/page.md. Kaputte Seiten werden übersprungen und in errors() gemeldet. */
 final class PageRepository
 {
-    private const SLUG = '/^[a-z0-9-]+$/';
     /** Adressen, die schon Routen sind oder Ordner im Web-Root: eine Seite damit wäre nie erreichbar. */
     private const RESERVED = ['admin', 'archiv', 'feed', 'sitemap', 'suche', 'seite', 'blog', 'tag', 'kategorie', 'assets', 'uploads', 'index'];
 
@@ -62,7 +62,7 @@ final class PageRepository
 
     public function exists(string $slug): bool
     {
-        return preg_match(self::SLUG, $slug) === 1 && is_file("$this->dir/$slug/page.md");
+        return Slug::valid($slug) && is_file("$this->dir/$slug/page.md");
     }
 
     /** Löscht den Seitenordner endgültig. @return bool false, wenn es die Seite nicht gibt oder der Name ungültig ist */
@@ -84,7 +84,7 @@ final class PageRepository
 
     public function save(Page $page): void
     {
-        if (preg_match(self::SLUG, $page->slug) !== 1) {
+        if (!Slug::valid($page->slug)) {
             throw new \InvalidArgumentException('Slug muss aus [a-z0-9-] bestehen');
         }
         AtomicFile::write("$this->dir/$page->slug/page.md", $page->toMarkdown());
@@ -107,7 +107,7 @@ final class PageRepository
         foreach (glob($this->dir . '/*/page.md') ?: [] as $file) {
             $slug = basename(dirname($file));
             try {
-                if (preg_match(self::SLUG, $slug) !== 1) {
+                if (!Slug::valid($slug)) {
                     throw new \InvalidArgumentException("$slug: Ordnername muss [a-z0-9-] sein");
                 }
                 $pages[] = Page::parse($slug, (string) file_get_contents($file));

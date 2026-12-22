@@ -25,9 +25,8 @@ final class SettingsController extends Controller
 
         return $this->render('settings', $r, [
             's' => $values,
-            'logos' => array_map(fn(string $key) => $this->app->media->info($this->app->settings->all()[$key]), array_combine(array_keys(Settings::LOGOS), array_keys(Settings::LOGOS))),
+            'logos' => array_map($this->app->media->info(...), array_intersect_key($this->app->settings->all(), Settings::LOGOS)),
             'errors' => $errors,
-            'saved' => $errors === [] && ($r->query['saved'] ?? '') === '1',
             'contrastLight' => $ratio($values['accent'] ?? null, Settings::LIGHT_BACKGROUND),
             'contrastDark' => $ratio($values['accent_dark'] ?? null, Settings::DARK_BACKGROUND),
             'pageTitle' => 'Einstellungen',
@@ -86,7 +85,6 @@ final class SettingsController extends Controller
         return $this->render('profile', $r, [
             's' => $values ?? $this->app->settings->all(),
             'errors' => $errors,
-            'saved' => $errors === [] && ($r->query['saved'] ?? '') === '1',
             'avatar' => $this->app->media->info(($values ?? $this->app->settings->all())['avatar']),
             'pageTitle' => 'Profil',
         ], $status);
@@ -107,14 +105,13 @@ final class SettingsController extends Controller
 
     /**
      * @param array{css: string, js: string}|null $values
-     * @param list<string> $errors
+     * @param array<string, string> $errors
      */
     public function codePage(Request $r, ?array $values = null, array $errors = [], int $status = 200): Response
     {
         return $this->render('code', $r, [
             'v' => $values ?? ['css' => $this->app->custom->get('css'), 'js' => $this->app->custom->get('js')],
             'errors' => $errors,
-            'saved' => ($r->query['saved'] ?? '') === '1',
             'pageTitle' => 'Custom Code',
         ], $status);
     }
@@ -122,7 +119,7 @@ final class SettingsController extends Controller
     public function saveCode(Request $r): Response
     {
         $values = ['css' => $r->post['css'] ?? '', 'js' => $r->post['js'] ?? ''];
-        $errors = [...$this->app->custom->check('css', $values['css']), ...$this->app->custom->check('js', $values['js'])];
+        $errors = array_filter(['css' => implode(' ', $this->app->custom->check('css', $values['css'])), 'js' => implode(' ', $this->app->custom->check('js', $values['js']))]);
         if ($errors !== []) {
             return $this->codePage($r, $values, $errors, 422);
         }

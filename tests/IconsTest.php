@@ -28,7 +28,7 @@ final class IconsTest extends TestCase
 
         $html = Templates::engine($this->tmp . '/t', $this->tmp . '/c', autoRefresh: true)->renderToString('i.latte');
 
-        $this->assertStringContainsString('<svg class="icon size-5" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#save"></use></svg>', $html);
+        $this->assertMatchesRegularExpression('~<svg class="icon size-5" aria-hidden="true" focusable="false"><use href="/assets/icons\.svg\?v=[0-9a-f]{8}#save"></use></svg>~', $html);
         $this->assertStringContainsString('class="icon size-4 text-red-700"', $html);
         $this->assertStringContainsString('#trash-2"', $html);
     }

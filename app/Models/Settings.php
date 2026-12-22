@@ -22,7 +22,7 @@ final class Settings
         'website' => ['Website', 'globe', 'example.org'],
         'github' => ['GitHub', 'github', 'github.com/name'],
         'linkedin' => ['LinkedIn', 'linkedin', 'linkedin.com/in/name'],
-        'x' => ['X', 'twitter-x', 'x.com/name'],
+        'x' => ['Twitter', 'twitter-x', 'x.com/name'],
         'youtube' => ['YouTube', 'youtube', 'youtube.com/@name'],
         'instagram' => ['Instagram', 'instagram', 'instagram.com/name'],
         'discord' => ['Discord', 'discord', 'discord.gg/einladung'],

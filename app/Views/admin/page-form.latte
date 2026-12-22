@@ -2,54 +2,28 @@
 {import '_components.latte'}
 {block content}
 <h1 class="page-title">{$v['edit'] ? 'Seite bearbeiten' : 'Neue Seite'}</h1>
-{if $saved && $v['edit']}<div role="status" x-data="flash" x-show="visible" x-transition.opacity.duration.200ms class="notice notice-ok mt-4">{icon('circle-check', 'mt-0.5 size-5')}<div class="flex-1">Gespeichert. <a href="/{$v['slug']}" class="font-semibold underline underline-offset-2">{icon('eye', 'size-4')}Seite ansehen</a></div><button type="button" @click="hide" class="notice-close">{icon('x', 'size-4')}<span class="sr-only">Hinweis schließen</span></button></div>{/if}
-{if $errors !== []}
-<div role="alert" class="notice notice-error mt-4">
-	{icon('triangle-alert', 'mt-0.5 size-5')}
-	<div class="min-w-0 flex-1">
-	<ul class="list-disc space-y-1 pl-5">
-		{foreach $errors as $error}<li>{$error}</li>{/foreach}
-	</ul>
-	</div>
-</div>
-{/if}
-<form method="post" action="/admin/pages/save" x-data="dirty" @input="mark" @change="mark" @submit="send" class="mt-6">
+{if $saved && $v['edit']}{if $v['draft']}{include saved}{else}{include saved href: "/$v[slug]", link: 'Seite ansehen'}{/if}{/if}
+{if $errors !== []}{include errors $errors}{/if}
+<form method="post" action="/admin/pages/save" x-data="dirty" n:attr="data-unsaved: $errors !== [] ? '1' : null" class="mt-6">
 	<input type="hidden" name="csrf" value="{$csrf}">
 	{if $v['edit']}<input type="hidden" name="edit" value="1">{/if}
 	<div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_19rem]">
-		<div class="min-w-0 space-y-5">
-			<div>
-				<label for="title" class="label">Titel</label>
-				<input type="text" id="title" name="title" value="{$v['title']}" required class="field px-4 py-3 font-serif text-2xl font-bold">
-			</div>
-			<div>
-				<label for="body" class="label">Text (Markdown)</label>
-				<textarea id="body" name="body" data-editor="markdown" data-preview="/admin/preview" data-media="{$editorMedia}" rows="20" spellcheck="true" class="field min-h-[26rem] resize-y font-mono text-sm leading-relaxed">{$v['body']}</textarea>
-			</div>
-		</div>
-		<aside class="space-y-5" aria-label="Seitendetails">
-			<div class="panel-sm space-y-5">
-				<h2 class="section-title">Details</h2>
-				<div>
-					<label for="slug" class="label">URL-Slug</label>
-					<input type="text" id="slug" name="slug" value="{$v['slug']}" pattern="[a-z0-9-]*" {if $v['edit']}readonly{/if} aria-describedby="slug-hint" class="field">
-					<p id="slug-hint" class="hint">{if $v['edit']}Lässt sich nicht ändern.{else}Die Seite erscheint unter /url-slug. Leer lassen, dann wird er aus dem Titel erzeugt.{/if}</p>
-				</div>
-				<div>
-					<label for="order" class="label">Sortierung</label>
-					<input type="number" id="order" name="order" value="{$v['order']}" step="1" aria-describedby="order-hint" class="field">
-					<p id="order-hint" class="hint">Kleine Zahlen stehen zuerst.</p>
-				</div>
-				<label class="check"><input type="checkbox" name="draft" value="1" {if $v['draft'] ?? false}checked{/if}> Entwurf (nicht öffentlich)</label>
+		{include writing title: $v['title'], body: $v['body'], draft: 'seite:' . ($v['edit'] ? $v['slug'] : ''), media: $editorMedia}
+		<aside class="space-y-6" aria-label="Seitendetails">
+			<section class="panel-sm space-y-4" aria-labelledby="sec-details">
+				<h2 id="sec-details" class="section-title">Details</h2>
+				<label class="check"><input type="checkbox" name="draft" value="1" n:attr="checked: $v['draft']"> Entwurf (nicht öffentlich)</label>
+				{include field id: 'slug', label: 'URL-Slug', value: $v['slug'], hint: $v['edit'] ? 'Lässt sich nicht ändern.' : 'Die Seite erscheint unter /url-slug. Leer lassen, dann wird er aus dem Titel erzeugt.', attrs: ['pattern' => '[a-z0-9\-]*', 'readonly' => $v['edit']]}
+				{include field id: 'order', label: 'Sortierung', type: 'number', value: $v['order'], hint: 'Kleine Zahlen stehen zuerst.', attrs: ['step' => 1]}
 				<fieldset>
-					<legend class="text-sm font-semibold">Anzeigen in</legend>
-					<label class="check"><input type="checkbox" name="nav" value="1" {if $v['nav']}checked{/if}> Navigation</label>
-					<label class="check"><input type="checkbox" name="footer" value="1" {if $v['footer']}checked{/if}> Footer</label>
+					<legend class="label">Anzeigen in</legend>
+					<label class="check"><input type="checkbox" name="nav" value="1" n:attr="checked: $v['nav']"> Navigation</label>
+					<label class="check"><input type="checkbox" name="footer" value="1" n:attr="checked: $v['footer']"> Footer</label>
 				</fieldset>
-			</div>
+			</section>
 			{if $v['edit']}
 			<p class="flex flex-wrap gap-x-6">
-				<a href="/{$v['slug']}" class="link">{icon('eye', 'size-4')}Seite ansehen</a>
+				{if !$v['draft']}<a href="/{$v['slug']}" class="link">{icon('eye', 'size-4')}Seite ansehen</a>{/if}
 				<a href="/admin/pages/delete/{$v['slug']}" class="link link-danger">{icon('trash-2', 'size-4')}Löschen</a>
 			</p>
 			{/if}
@@ -58,6 +32,7 @@
 	{include actions cancel: '/admin/pages'}
 </form>
 {/block}
+
 {block scripts}
-<script src="/assets/editor.js" defer></script>
+<script src="{asset('/assets/editor.js')}" defer></script>
 {/block}

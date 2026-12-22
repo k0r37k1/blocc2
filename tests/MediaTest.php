@@ -168,4 +168,17 @@ final class MediaTest extends TestCase
             \Blocc\Core\Folder::remove($dir);
         }
     }
+
+    public function testGalleryDescribesEveryImageLikeInfo(): void
+    {
+        $media = new Media($this->dir);
+        $a = $media->store($this->png(1200, 600), 'a.png');
+        $b = $media->store($this->png(300, 200), 'b.png');
+
+        $gallery = array_column($media->gallery(), null, 'name');
+        $this->assertCount(2, $gallery);
+        foreach ([$a, $b] as $name) {
+            $this->assertSame(['name' => $name] + ($media->info($name) ?? []), $gallery[$name]);
+        }
+    }
 }

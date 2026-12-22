@@ -77,7 +77,7 @@ final class AppTest extends TestCase
     {
         $head = explode('</head>', $this->app()->handle('GET', '/')->body)[0];
 
-        $this->assertStringContainsString('<script src="/assets/theme.js"></script>', $head, 'Skript im Kopf, damit die Wahl vor dem ersten Zeichnen gilt');
+        $this->assertMatchesRegularExpression('#<script src="/assets/theme\.js\?v=[0-9a-f]{8}"></script>#', $head, 'Skript im Kopf, damit die Wahl vor dem ersten Zeichnen gilt');
     }
 
     public function testSystemThemeSetsNoAttributeOnTheHtmlElement(): void

@@ -45,7 +45,7 @@ final class PageController extends Controller
         if ($title === '') {
             $errors[] = 'Bitte einen Titel eingeben.';
         }
-        if (preg_match('/^[a-z0-9-]+$/', $slug) !== 1) {
+        if (!Slug::valid($slug)) {
             $errors[] = 'URL-Slug ungültig – erlaubt sind nur a–z, 0–9 und Bindestrich.';
         } elseif (!$edit && ($this->app->pages->exists($slug) || $this->app->posts->exists($slug))) {
             $errors[] = 'Dieser URL-Slug ist schon vergeben.';
@@ -81,7 +81,7 @@ final class PageController extends Controller
         $this->app->pages->delete($slug);
         $this->invalidateCache();
 
-        return $this->redirect('/admin/pages');
+        return $this->redirect('/admin/pages?deleted=1');
     }
 
     public function index(Request $r): Response

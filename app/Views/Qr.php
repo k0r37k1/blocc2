@@ -7,7 +7,7 @@ namespace Blocc\Views;
 use BaconQrCode\Common\ErrorCorrectionLevel;
 use BaconQrCode\Encoder\Encoder;
 
-/** QR-Code als SVG (Admin) oder Text (Terminal). Entsteht lokal: Der Inhalt ist ein Geheimnis und darf zu keinem fremden Dienst. */
+/** QR-Code als SVG. Entsteht lokal: Der Inhalt ist ein Geheimnis und darf zu keinem fremden Dienst. */
 final class Qr
 {
     private const QUIET = 4; // heller Rand in Modulen, vom Standard verlangt
@@ -27,22 +27,6 @@ final class Qr
         }
 
         return "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 $size $size\" shape-rendering=\"crispEdges\" role=\"img\" aria-label=\"" . htmlspecialchars($label, ENT_QUOTES | ENT_XML1) . "\"><path fill=\"#fff\" d=\"M0 0h{$size}v{$size}H0z\"/><path fill=\"#000\" d=\"$path\"/></svg>";
-    }
-
-    /** Zwei Module je Zeichen (halbe Blöcke), mit festen Farben statt denen des Terminals. */
-    public static function terminal(string $content): string
-    {
-        $rows = self::rows($content);
-        $out = '';
-        for ($y = 0; $y < count($rows); $y += 2) {
-            $out .= "\e[38;5;16;48;5;231m";
-            foreach (str_split($rows[$y]) as $x => $top) {
-                $out .= [' ', '▄', '▀', '█'][2 * (int) $top + (int) ($rows[$y + 1][$x] ?? '0')];
-            }
-            $out .= "\e[0m\n";
-        }
-
-        return $out;
     }
 
     /** @return list<string> je Zeile eine Folge aus 0 und 1, samt Rand */

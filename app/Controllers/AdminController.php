@@ -84,13 +84,14 @@ final class AdminController extends Controller
         if (!$this->app->authRequired) {
             // Nur für die lokale Entwicklung (index.php erlaubt das ausschließlich für localhost); CSRF bleibt aktiv.
             $r->session->data = ['admin' => true, 'since' => $r->now, 'seen' => $r->now, 'stamp' => $this->app->auth->stamp()] + $r->session->data;
-            if ($r->path === '/admin/login') {
-                return $this->redirect('/admin');
-            }
+        }
+        if ($r->path === '/admin/login' && $r->method === 'GET' && $this->active($r)) {
+            return $this->redirect('/admin');
         }
         if (!in_array($r->path, self::WITHOUT_LOGIN, true)) {
             if (!$this->active($r)) {
-                return $this->redirect('/admin/login');
+                // Wer etwas abschicken wollte, muss erfahren, dass es nicht ankam.
+                return $this->redirect($r->method === 'POST' && $r->path !== '/admin/logout' ? '/admin/login?expired=1' : '/admin/login');
             }
             // Mit dem Auslieferungs-Login geht es nur zum Festlegen des eigenen.
             if ($this->app->authRequired && $this->app->auth->isDefault() && !in_array($r->path, ['/admin/start', '/admin/logout'], true)) {

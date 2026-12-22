@@ -4,20 +4,11 @@
 <div class="mx-auto max-w-2xl">
 <h1 class="page-title">Eigenen Login festlegen</h1>
 <p class="page-lead">Das Passwort „password“ kennt jeder. Wähle jetzt deine eigenen Zugangsdaten, danach geht es los. „admin“ und „password“ gelten dann nicht mehr.</p>
-{if $errors !== []}
-<div role="alert" class="notice notice-error mt-4">
-	{icon('triangle-alert', 'mt-0.5 size-5')}
-	<div class="min-w-0 flex-1">
-	<ul class="list-disc space-y-1 pl-5">{foreach $errors as $error}<li>{$error}</li>{/foreach}</ul>
-	</div>
-</div>
-{/if}
+{if $errors !== []}{include errors $errors}{/if}
 <form method="post" action="/admin/start" class="panel mt-6 space-y-6">
 	<input type="hidden" name="csrf" value="{$csrf}">
-	{include field id: 'user', label: 'Benutzername', value: $v['user'], hint: '3 bis 40 Zeichen, zum Beispiel alex.', attrs: ['required' => true, 'autocomplete' => 'username', 'autocapitalize' => 'none', 'spellcheck' => 'false', 'minlength' => 3, 'maxlength' => 40]}
-	{include field id: 'email', label: 'E-Mail', type: 'email', value: $v['email'], hint: 'Für den Login und die Codes zum Bestätigen. Erscheint nirgends im Blog.', attrs: ['required' => true, 'autocomplete' => 'email']}
-	{include field id: 'new', label: 'Neues Passwort', type: 'password', hint: 'Mindestens 12 Zeichen.', attrs: ['required' => true, 'minlength' => 12, 'autocomplete' => 'new-password']}
-	{include field id: 'confirm', label: 'Neues Passwort wiederholen', type: 'password', attrs: ['required' => true, 'autocomplete' => 'new-password']}
+	{include loginFields $v['user'], $v['email']}
+	{include newPassword}
 	<button type="submit" class="btn btn-primary">{icon('key-round', 'size-4')}Festlegen</button>
 </form>
 </div>

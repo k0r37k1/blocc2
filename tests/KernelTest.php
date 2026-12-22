@@ -230,7 +230,6 @@ final class KernelTest extends TestCase
                 new Settings($this->tmp . '/settings.json', ['title' => 'Kopfsalat', 'tagline' => 'x', 'per_page' => 10]),
                 Templates::engine(__DIR__ . '/../app/Views/admin', $this->tmp . '/admin-latte', autoRefresh: true),
                 ['title' => 'Kopfsalat', 'tagline' => 'x', 'url' => 'https://example.org', 'lang' => 'de', 'per_page' => 10],
-                '/assets/classic.css',
             ));
         };
 

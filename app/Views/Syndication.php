@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Blocc\Views;
 
-use Blocc\Core\Slug;
 use Blocc\Models\Page;
 use Blocc\Models\Post;
+use Blocc\Models\PostRepository;
 
 /** Atom-Feed (RFC 4287) und Sitemap (sitemaps.org) als String; kein XML-Paket nötig. */
 final class Syndication
@@ -49,24 +49,19 @@ final class Syndication
      */
     public static function sitemap(array $posts, string $baseUrl, array $pages = []): string
     {
-        $tags = [];
-        $categories = [];
         $urls = [["$baseUrl/", null], ["$baseUrl/archiv", null]];
         foreach ($posts as $post) {
             $urls[] = ["$baseUrl/blog/$post->slug", ($post->updated ?? $post->date)->format('Y-m-d')];
-            $post->category !== '' && $categories[Slug::make($post->category)] = true;
-            foreach ($post->tags as $tag) {
-                $tags[Slug::make($tag)] = true;
-            }
         }
         foreach ($pages as $page) {
             $urls[] = ["$baseUrl/$page->slug", null];
         }
-        foreach (array_keys($categories) as $category) {
-            $urls[] = ["$baseUrl/kategorie/$category", null];
+        $terms = PostRepository::terms($posts);
+        foreach ($terms['categories'] as $category) {
+            $urls[] = ["$baseUrl/kategorie/{$category['slug']}", null];
         }
-        foreach (array_keys($tags) as $tag) {
-            $urls[] = ["$baseUrl/tag/$tag", null];
+        foreach ($terms['tags'] as $tag) {
+            $urls[] = ["$baseUrl/tag/{$tag['slug']}", null];
         }
 
         $xml = '<?xml version="1.0" encoding="utf-8"?>' . "\n" . '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' . "\n";
