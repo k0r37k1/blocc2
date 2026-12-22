@@ -1,0 +1,105 @@
+<?php declare(strict_types=1);
+
+namespace Blocc\Core;
+
+/**
+ * Die Erweiterungsstellen für Module: Filter, die einen Text (HTML) durchreichen. Bewusst wenige und fest benannt:
+ *  - head       HTML für den <head> (nur <meta>, <link>, <script src>; die Sicherheitsrichtlinie verbietet Inline-Skripte)
+ *  - footer     HTML am Ende der Fußzeile
+ *  - post_html  gerendertes HTML eines Beitrags; zweites Argument ist der Slug
+ *  - post_after HTML unter dem Beitrag (vor den verwandten Beiträgen); zweites Argument ist der Slug
+ *  - sidebar    HTML am Ende der Seitenleiste
+ * Dazu Ereignisse (kein Rückgabewert, jede Erweiterung bekommt sie, auch wenn eine andere scheitert):
+ *  - post_saved   ein Beitrag wurde im Admin gespeichert; Argument ist der Post (auch Entwürfe: selbst prüfen)
+ *  - post_deleted ein Beitrag ist weg (gelöscht oder umgezogen); Argument ist der Slug
+ * und eigene Adressen über route(). Module sind vertrauenswürdiger PHP-Code des Betreibers: ihr HTML wird nicht maskiert. Wirft eine Erweiterung oder liefert sie keinen Text, wird sie übersprungen und ins Log geschrieben.
+ */
+final class Hooks
+{
+    private const FILTERS = ['head', 'footer', 'post_html', 'post_after', 'sidebar'];
+    private const EVENTS = ['post_saved', 'post_deleted'];
+
+    /** @var array<string, list<callable>> */
+    private array $handlers = [];
+    /** @var array<string, callable> */
+    private array $routes = [];
+
+    /** @param \Closure(string): void|null $report nimmt Fehlermeldungen entgegen; ohne Angabe geht es ins PHP-Log */
+    public function __construct(private readonly ?\Closure $report = null) {}
+
+    public function on(string $event, callable $handler): void
+    {
+        if (!in_array($event, [...self::FILTERS, ...self::EVENTS], true)) {
+            throw new \InvalidArgumentException("Unbekannte Erweiterungsstelle \"$event\" (erlaubt: " . implode(', ', [...self::FILTERS, ...self::EVENTS]) . ')');
+        }
+        $this->handlers[$event][] = $handler;
+    }
+
+    /** Eine fehlerhafte Erweiterung wird übersprungen und gemeldet; sie darf nie die Seite für alle Besucher kaputtmachen. */
+    public function apply(string $event, string $value, mixed ...$context): string
+    {
+        foreach ($this->handlers[$event] ?? [] as $handler) {
+            try {
+                $result = $handler($value, ...$context);
+                if (!is_string($result)) {
+                    throw new \UnexpectedValueException('muss einen Text zurückgeben');
+                }
+                $value = $result;
+            } catch (\Throwable $e) {
+                $this->fail($event, $e);
+            }
+        }
+
+        return $value;
+    }
+
+    /** Meldet ein Ereignis an alle Erweiterungen; eine fehlerhafte wird gemeldet, die übrigen laufen trotzdem. */
+    public function emit(string $event, mixed ...$context): void
+    {
+        foreach ($this->handlers[$event] ?? [] as $handler) {
+            try {
+                $handler(...$context);
+            } catch (\Throwable $e) {
+                $this->fail($event, $e);
+            }
+        }
+    }
+
+    /**
+     * Eigene Adresse (z. B. /llms.txt): der Handler gibt eine Response zurück. Eingebaute Adressen, Beiträge und Seiten gehen vor;
+     * /admin bleibt dem Admin vorbehalten.
+     *
+     * @param callable(): Response $handler
+     */
+    public function route(string $path, callable $handler): void
+    {
+        if (preg_match('#^/[A-Za-z0-9._~-]+(/[A-Za-z0-9._~-]+)*$#', $path) !== 1 || $path === '/admin' || str_starts_with($path, '/admin/')) {
+            throw new \InvalidArgumentException("Ungültige Adresse für ein Modul: \"$path\"");
+        }
+        $this->routes[$path] = $handler;
+    }
+
+    public function respond(string $path): ?Response
+    {
+        if (!isset($this->routes[$path])) {
+            return null;
+        }
+        try {
+            $response = ($this->routes[$path])();
+            if (!$response instanceof Response) {
+                throw new \UnexpectedValueException('muss eine Response zurückgeben');
+            }
+
+            return $response;
+        } catch (\Throwable $e) {
+            $this->fail("route $path", $e);
+
+            return null;
+        }
+    }
+
+    private function fail(string $what, \Throwable $e): void
+    {
+        ($this->report ?? error_log(...))("Erweiterung für \"$what\": {$e->getMessage()}");
+    }
+}

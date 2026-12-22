@@ -1,0 +1,24 @@
+{layout 'layout.latte'}
+{import '_components.latte'}
+{block content}
+<div class="mx-auto max-w-2xl">
+<h1 class="page-title">Änderung bestätigen</h1>
+<p class="page-lead">Wir haben dir einen Code an {$email} geschickt. Er gilt 15 Minuten. Nichts angekommen? Schau im Spam-Ordner nach.</p>
+{if $errors !== []}
+<div role="alert" class="notice notice-error mt-4">
+	{icon('triangle-alert', 'mt-0.5 size-5')}
+	<div class="min-w-0 flex-1">
+	<ul class="list-disc space-y-1 pl-5">{foreach $errors as $error}<li>{$error}</li>{/foreach}</ul>
+	</div>
+</div>
+{/if}
+<form method="post" action="/admin/confirm" class="panel mt-6 space-y-6">
+	<input type="hidden" name="csrf" value="{$csrf}">
+	{include field id: 'code', label: 'Code aus der Mail', attrs: ['required' => true, 'autocomplete' => 'one-time-code', 'autocapitalize' => 'characters', 'spellcheck' => 'false', 'maxlength' => 20, 'placeholder' => 'ABCD-EFGH-IJKL'], class: 'max-w-64'}
+	<div class="flex items-center gap-4">
+		<button type="submit" class="btn btn-primary">{icon('circle-check', 'size-4')}Bestätigen</button>
+		<a href="/admin/setup" class="link">Abbrechen</a>
+	</div>
+</form>
+</div>
+{/block}

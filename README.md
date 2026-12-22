@@ -1,0 +1,123 @@
+# Blocc 2
+
+Ein schlankes Blog ohne Datenbank. Beiträge sind einfache Markdown-Dateien, geschrieben wird im eigenen Dashboard. Es läuft mit reinem PHP auf normalem Webspace: entpacken, hochladen, anmelden, losschreiben.
+
+Blocc 2 ist für alle gedacht, die ein eigenes Blog zu beliebigen Themen führen wollen, ohne ein großes CMS zu pflegen.
+
+## Das kann es
+
+- **Schreiben:** Markdown-Editor mit Vorschau, Entwürfe, geplante Beiträge, Titelbilder, Kategorien und Tags
+- **Lesen:** klassischer Blog-Aufbau, Light und Dark Mode, Archiv, Suche, Atom-Feed, Inhaltsverzeichnis, Code mit Farben
+- **Gestalten:** Name, Logo, Akzentfarben, Profil mit Social Links, eigenes CSS und JavaScript
+- **Absichern:** Zwei-Faktor-Authentifizierung, Änderungen am Zugang nur mit Code per Mail, Sperre nach 5 Fehlversuchen
+- **Pflegen:** Backup als ZIP, unterschriebene Updates, beides im Dashboard
+
+Kommentare, Newsletter und ein Plugin-System gibt es bewusst nicht. Kleine Erweiterungen gehen über [Module](modules/README.md).
+
+## Voraussetzungen
+
+- PHP 8.5 oder neuer mit `mbstring`, `gd`, `zip` und `sodium`
+- Apache mit `mod_rewrite`. Für andere Webserver liegt keine Konfiguration bei: Das Webverzeichnis muss auf `public/` zeigen, und unbekannte Adressen müssen an `public/index.php` gehen.
+- eine eigene Domain oder Subdomain, kein Unterordner
+- Schreibrechte für PHP in den Ordnern des Blogs (meist 755)
+
+## Einrichtung
+
+1. `blocc2_full.zip` entpacken und den **Inhalt** des Ordners `blocc2` auf den Webspace kopieren, auch die versteckte Datei `.htaccess`.
+2. Wenn möglich, das Webverzeichnis beim Hoster auf den Ordner `public` stellen. Sonst leitet die `.htaccess` dorthin weiter.
+3. `/admin` aufrufen und anmelden:
+
+   | Benutzername | Passwort |
+   |---|---|
+   | `admin` | `password` |
+
+4. Sofort den eigenen Login festlegen. Bis dahin kann sich jeder mit diesen Daten anmelden.
+5. Unter **Setup** den Mailversand einrichten, damit „Passwort vergessen?“ zuverlässig ankommt. Dort lässt sich auch die Zwei-Faktor-Authentifizierung einschalten.
+
+## Konfiguration
+
+### Im Dashboard
+
+| Bereich | Was du dort einstellst |
+|---|---|
+| **Einstellungen** | Name, Tagline, Logo, Beiträge pro Seite, Farbschema, Akzentfarben, Footer-Text, Kontakt-E-Mail |
+| **Profil** | Name, Kurztext, Bild und Social Links |
+| **Custom Code** | eigenes CSS und JavaScript |
+| **Setup** | Login und Sicherheit, Mailversand, Backup, Update |
+
+### In `config/local.php`
+
+Meist nicht nötig. Für alles andere `config/local.php.example` als `config/local.php` kopieren und nur eintragen, was abweichen soll. `config/site.php` bitte nicht ändern, sonst passt das nächste Update nicht mehr.
+
+| Schlüssel | Standard | Bedeutung |
+|---|---|---|
+| `url` | automatisch | feste Adresse, z. B. `https://example.org`, ohne `/` am Ende |
+| `lang` | `de` | Sprachangabe der Seiten für Browser und Suchmaschinen; die Texte bleiben deutsch |
+| `timezone` | `Europe/Berlin` | Zeitzone für Datum und geplante Beiträge |
+| `debug` | `false` | nur zum Entwickeln: kein Seiten-Cache |
+| `admin_auth` | `true` | nur zum Entwickeln: `false` öffnet das Dashboard ohne Anmeldung, geht nur auf `localhost` und mit fester `url` |
+
+Was im Dashboard gespeichert ist, geht diesen Werten vor.
+
+## Beiträge als Dateien
+
+Jeder Beitrag liegt unter `content/posts/<adresse>/post.md`:
+
+```markdown
+---
+title: Mein erster Beitrag
+date: 2026-12-22 09:00
+category: Alltag
+tags: [Start, Blog]
+summary: Kurzer Text für Übersicht und Suchmaschinen.
+draft: true
+---
+Hier steht der **Text**.
+```
+
+Pflicht sind nur `title` und `date`. Nach Änderungen direkt an Dateien den Ordner `storage/cache` löschen oder im Dashboard etwas speichern.
+
+## Backup und Update
+
+- **Backup:** Setup → Backup lädt Beiträge, Seiten, Bilder, Einstellungen und Custom Code als ZIP. Der Login ist nicht enthalten.
+- **Update:** Setup → Update nimmt `blocc2_update.zip`. Darin sind nur geänderte Dateien, deshalb Versionen der Reihe nach einspielen. Unechte oder unpassende Pakete werden abgelehnt.
+- **Von Hand:** Der Weg per FTP steht in [LIESMICH.txt](release/LIESMICH.txt).
+
+**Passwort weg und keine Mail?** Per FTP `storage/auth/admin.json` löschen. Dann gilt wieder `admin` / `password`, also gleich einen neuen Login festlegen.
+
+## Entwicklung
+
+Nach dem Klonen einmal:
+
+```bash
+php composer.phar install
+bin/fetch-tailwind && bin/build
+mkdir -p storage && cp -R release/content .
+bin/serve
+```
+
+| Befehl | Zweck |
+|---|---|
+| `bin/serve` | Blog auf <http://localhost:8080> starten |
+| `bin/build` | CSS bauen |
+| `bin/check` | Tests, PHPStan und Template-Prüfung |
+| `bin/clear-cache` | Cache leeren |
+| `bin/release` | Pakete in `dist/` bauen |
+
+Der Code folgt Model-View-Controller:
+
+```
+app/Models        Daten und Regeln
+app/Views         Darstellung und Dashboard-Templates
+app/Controllers   Blog und Dashboard
+app/Core          Router, Session, Cache, Mail
+themes/classic    Templates des Blogs
+content/          Beiträge, Seiten, Einstellungen
+public/           Webverzeichnis
+```
+
+Für eine neue Version das [Changelog](CHANGELOG.md) ergänzen, `version.json` hochzählen und `bin/release` starten. Zum Unterschreiben braucht es den geheimen Schlüssel in `~/.config/blocc2/signing.key`. Er gehört nie ins Projekt. Der Ordner `release/versions` muss aufgehoben werden, daraus entsteht das nächste Update.
+
+## Lizenz
+
+[MIT](LICENSE). Mitgelieferte Software Dritter: [LICENSE-THIRD-PARTY.txt](LICENSE-THIRD-PARTY.txt), die PHP-Pakete bringen ihre Lizenzen in `vendor/` mit.

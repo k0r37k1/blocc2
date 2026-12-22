@@ -1,0 +1,40 @@
+{layout 'layout.latte'}
+{block content}
+<h1 class="page-title">Medien</h1>
+{if $errors !== []}
+<div role="alert" class="notice notice-error mt-4">
+	{icon('triangle-alert', 'mt-0.5 size-5')}
+	<div class="min-w-0 flex-1">
+	<ul class="list-disc space-y-1 pl-5">
+		{foreach $errors as $error}<li>{$error}</li>{/foreach}
+	</ul>
+	</div>
+</div>
+{/if}
+<form method="post" action="/admin/media/upload" enctype="multipart/form-data" class="mt-6 flex flex-wrap items-end gap-4 panel">
+	<input type="hidden" name="csrf" value="{$csrf}">
+	<div>
+		<label for="file" class="label">Bild hochladen</label>
+		<input type="file" id="file" name="file" accept="image/jpeg,image/png,image/gif,image/webp" required class="file">
+	</div>
+	<button type="submit" class="btn btn-primary">{icon('upload', 'size-4')}Hochladen</button>
+</form>
+{if $items === []}
+<p class="empty mt-6">{icon('image', 'size-6')}Noch keine Bilder. Hochgeladene Bilder werden verkleinert und als WebP gespeichert.</p>
+{else}
+<ul class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+	{foreach $items as $item}
+	<li class="panel-sm transition-colors hover:border-zinc-500 dark:hover:border-night-400">
+		<img src="{$item['src']}" width="{$item['width']}" height="{$item['height']}" alt="" loading="lazy" class="h-40 w-full rounded-lg object-cover">
+		<p class="mt-2 truncate text-sm font-semibold">{$item['name']}</p>
+		<label for="md-{$item['name']}" class="sr-only">Markdown zum Einfügen</label>
+		<div class="mt-2 flex items-center gap-1">
+			<input type="text" id="md-{$item['name']}" readonly value="![]({$item['src']})" class="field mt-0 min-w-0 flex-1 font-mono text-[0.8125rem]">
+			<button type="button" x-data="copy" @click="run" data-text="![]({$item['src']})" class="icon-link" title="Markdown kopieren"><span x-show="!done">{icon('copy', 'size-4')}</span><span x-show="done" x-cloak class="text-emerald-700 dark:text-emerald-300">{icon('check', 'size-4')}</span><span class="sr-only">Markdown kopieren</span></button>
+			<a href="/admin/media/delete/{$item['name']}" class="icon-link icon-link-danger" title="Löschen">{icon('trash-2', 'size-4')}<span class="sr-only">Löschen</span></a>
+		</div>
+	</li>
+	{/foreach}
+</ul>
+{/if}
+{/block}

@@ -1,0 +1,14 @@
+{layout 'layout.latte'}
+{import '_components.latte'}
+{block content}
+<div class="panel mx-auto mt-10 max-w-sm p-6">
+	<h1 class="page-title">Passwort vergessen</h1>
+	<p class="mt-2 text-sm">Wir schicken dir einen Code an deine hinterlegte E-Mail.</p>
+	<form method="post" action="/admin/forgot" class="mt-5 space-y-4">
+		<input type="hidden" name="csrf" value="{$csrf}">
+		{include field id: 'user', label: 'Benutzername oder E-Mail', attrs: ['required' => true, 'autocomplete' => 'username', 'autocapitalize' => 'none', 'spellcheck' => 'false']}
+		<button type="submit" class="btn btn-primary w-full">Code anfordern</button>
+	</form>
+	<p class="mt-4 text-sm"><a href="/admin/login" class="link">Zurück zum Login</a></p>
+</div>
+{/block}

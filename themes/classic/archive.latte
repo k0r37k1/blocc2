@@ -1,0 +1,12 @@
+{layout 'layout.latte'}
+{block content}
+<h1 class="list-title">Archiv</h1>
+{foreach $years as $year => $yearPosts}
+<h2 id="{$year}" class="mt-10 mb-2 font-serif text-xl font-bold">{$year}</h2>
+<ul>
+	{foreach $yearPosts as $post}
+	<li class="flex items-baseline gap-4 py-1"><time datetime="{$post->date|date:'Y-m-d'}" class="meta shrink-0">{$post->date|date:'d.m.'}</time><a href="/blog/{$post->slug}" class="line-link">{$post->title}</a></li>
+	{/foreach}
+</ul>
+{/foreach}
+{/block}

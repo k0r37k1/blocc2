@@ -1,0 +1,220 @@
+// Schwebender Dashboard-Knopf im Blog: Die Seiten kommen aus dem Cache und kennen keine Anmeldung. Der Admin hinterlässt deshalb
+// nur einen Merker im Browser. Er öffnet nichts; ist die Sitzung abgelaufen, führt der Knopf zur Anmeldung.
+(function () {
+	try {
+		var admin = document.body.dataset.admin;
+		if (admin === '1') { localStorage.setItem('admin', '1'); }
+		if (admin === '0') { localStorage.removeItem('admin'); }
+		var button = document.querySelector('[data-dashboard]');
+		if (button) { button.hidden = localStorage.getItem('admin') !== '1'; }
+	} catch (e) { /* ohne Speicher: kein Knopf */ }
+})();
+
+// Kleine Alpine-Bausteine (CSP-Build: nur benannte Komponenten, keine Ausdrücke im Markup). Ohne Skript bleibt alles lesbar und bedienbar.
+document.addEventListener('alpine:init', function () {
+	// Menü: ab der Breite in data-min (Standard 40rem, Tailwind sm) immer offen, darunter hinter einem Knopf.
+	Alpine.data('menu', function () {
+		return {
+			open: false,
+			wide: true,
+			init: function () {
+				var query = window.matchMedia('(min-width: ' + (this.$el.dataset.min || '40rem') + ')');
+				var self = this;
+				this.wide = query.matches;
+				query.addEventListener('change', function (event) {
+					self.wide = event.matches;
+					if (event.matches) { self.open = false; }
+				});
+			},
+			toggle: function () { this.open = !this.open; },
+			close: function () { this.open = false; },
+			get shown() { return this.open || this.wide; },
+			get label() { return this.open ? 'Menü schließen' : 'Menü öffnen'; }
+		};
+	});
+
+	// Leiste ein- und ausklappen: Klasse am <html> (theme.js setzt sie vor dem ersten Zeichnen), Wahl bleibt gespeichert.
+	function collapsible(flag, key, labels, after) {
+		var root = document.documentElement;
+		return {
+			open: true,
+			init: function () { this.set(!root.classList.contains(flag)); },
+			set: function (open) {
+				this.open = open;
+				root.classList.toggle(flag, !open);
+				if (after) { after(open); }
+			},
+			toggle: function () {
+				this.set(!this.open);
+				try { localStorage.setItem(key, this.open ? '0' : '1'); } catch (e) { /* gilt dann nur für diese Seite */ }
+			},
+			get label() { return this.open ? labels[0] : labels[1]; }
+		};
+	}
+
+	// Admin-Seitenleiste auf Icon-Breite einklappen; die Wahl bleibt im Browser gespeichert (theme.js setzt sie beim Laden).
+	Alpine.data('rail', function () {
+		return collapsible('rail', 'admin-rail', ['Seitenleiste einklappen', 'Seitenleiste ausklappen'], function (open) {
+			document.querySelectorAll('.admin-side .nav-item').forEach(function (item) { item.title = open ? '' : item.textContent.trim(); });
+		});
+	});
+
+	// Seitenleiste im Blog: ganz ausblenden, die Seite rückt dann zusammen.
+	Alpine.data('aside', function () {
+		return collapsible('side-off', 'side-off', ['Seitenleiste ausblenden', 'Seitenleiste einblenden']);
+	});
+
+	// Nach oben: erscheint, sobald eine Bildschirmhöhe gescrollt ist. Das Springen macht der Link selbst.
+	Alpine.data('totop', function () {
+		return {
+			shown: false,
+			init: function () {
+				var self = this;
+				var update = function () { self.shown = window.scrollY > window.innerHeight; };
+				window.addEventListener('scroll', update, { passive: true });
+				update();
+			},
+			get state() { return this.shown ? 'on' : ''; }
+		};
+	});
+
+	// Hinweis, den man wegklicken kann.
+	Alpine.data('flash', function () {
+		return {
+			visible: true,
+			hide: function () { this.visible = false; }
+		};
+	});
+
+	// Text in die Zwischenablage (data-text am Knopf), danach kurz „Kopiert“.
+	Alpine.data('copy', function () {
+		return {
+			done: false,
+			run: function () {
+				var self = this;
+				navigator.clipboard.writeText(this.$el.dataset.text).then(function () {
+					self.done = true;
+					setTimeout(function () { self.done = false; }, 1800);
+				});
+			}
+		};
+	});
+
+	// Passwort-Feld: Klartext auf Wunsch anzeigen.
+	Alpine.data('reveal', function () {
+		return {
+			shown: false,
+			toggle: function () { this.shown = !this.shown; },
+			get type() { return this.shown ? 'text' : 'password'; },
+			get label() { return this.shown ? 'Passwort verbergen' : 'Passwort anzeigen'; }
+		};
+	});
+
+	// Tag-Vorschläge: Klick hängt den Tag ans Feld (einmalig, ohne Groß-/Kleinschreibung zu unterscheiden).
+	Alpine.data('tags', function () {
+		return {
+			add: function (event) {
+				var tag = event.currentTarget.dataset.tag;
+				var field = this.$refs.field;
+				var list = field.value.split(',').map(function (t) { return t.trim(); }).filter(Boolean);
+				if (list.some(function (t) { return t.toLowerCase() === tag.toLowerCase(); })) return;
+				list.push(tag);
+				field.value = list.join(', ');
+				field.dispatchEvent(new Event('input', { bubbles: true }));
+				field.focus();
+			}
+		};
+	});
+
+	// Zeile mit Umbenennen / Entfernen: ansehen, bearbeiten oder Entfernen bestätigen (nie beides zugleich offen).
+	Alpine.data('rename', function () {
+		return {
+			mode: 'view',
+			get viewing() { return this.mode === 'view'; },
+			get editing() { return this.mode === 'edit'; },
+			get asking() { return this.mode === 'ask'; },
+			edit: function () { this.mode = 'edit'; this.$nextTick(() => this.$refs.name.select()); },
+			ask: function () { this.mode = 'ask'; },
+			back: function () { this.mode = 'view'; }
+		};
+	});
+
+	// Passwort ändern: Regeln live prüfen, Speichern erst bei erfüllten Regeln. Der Server prüft trotzdem alles noch einmal.
+	Alpine.data('password', function () {
+		return {
+			current: '',
+			next: '',
+			again: '',
+			get missing() { return Math.max(0, 12 - this.next.length); },
+			get longEnough() { return this.next.length >= 12; },
+			get matches() { return this.next !== '' && this.next === this.again; },
+			get blocked() { return this.current === '' || !this.longEnough || !this.matches; },
+			get status() {
+				if (!this.longEnough) { return this.next === '' ? '' : 'Noch ' + this.missing + ' Zeichen bis zum Minimum.'; }
+				if (this.again === '') { return 'Länge passt. Jetzt wiederholen.'; }
+				return this.matches ? 'Alles passt.' : 'Die beiden neuen Passwörter sind noch verschieden.';
+			}
+		};
+	});
+
+	// Lesefortschritt: Balken am oberen Rand, Breite per scaleX (läuft ohne Layout-Berechnung).
+	Alpine.data('progress', function () {
+		return {
+			ratio: 0,
+			init: function () {
+				var self = this;
+				var update = function () {
+					var room = document.documentElement.scrollHeight - window.innerHeight;
+					self.ratio = room > 0 ? Math.min(1, Math.max(0, window.scrollY / room)) : 0;
+				};
+				window.addEventListener('scroll', update, { passive: true });
+				window.addEventListener('resize', update, { passive: true });
+				update();
+			},
+			get started() { return this.ratio > 0.005; },
+			get bar() { return 'transform:scaleX(' + this.ratio.toFixed(4) + ')'; }
+		};
+	});
+
+	// Formular merkt sich Änderungen und warnt vor dem Verlassen der Seite.
+	Alpine.data('dirty', function () {
+		return {
+			changed: false,
+			sending: false,
+			init: function () {
+				var self = this;
+				window.addEventListener('beforeunload', function (event) {
+					if (self.changed && !self.sending) { event.preventDefault(); }
+				});
+			},
+			mark: function () { this.changed = true; },
+			send: function () { this.sending = true; }
+		};
+	});
+
+	document.documentElement.classList.add('js');
+
+	// Kopieren-Knopf an jedem Codeblock im Beitrag (ohne Skript bleibt der Block, wie er ist).
+	document.querySelectorAll('.entry pre').forEach(function (pre) {
+		var wrap = document.createElement('div');
+		wrap.className = 'code-wrap';
+		pre.parentNode.insertBefore(wrap, pre);
+		wrap.appendChild(pre);
+		var button = document.createElement('button');
+		button.type = 'button';
+		button.className = 'code-copy';
+		button.innerHTML = '<svg class="icon size-4" aria-hidden="true" focusable="false"><use href="/assets/icons.svg#copy"></use></svg><span class="sr-only">Code kopieren</span>';
+		var status = document.createElement('span');
+		status.className = 'sr-only';
+		status.setAttribute('role', 'status');
+		button.addEventListener('click', function () {
+			navigator.clipboard.writeText(pre.textContent || '').then(function () {
+				status.textContent = 'Code kopiert';
+				button.classList.add('done');
+				setTimeout(function () { status.textContent = ''; button.classList.remove('done'); }, 1800);
+			});
+		});
+		wrap.appendChild(button);
+		wrap.appendChild(status);
+	});
+});

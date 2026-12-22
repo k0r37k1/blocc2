@@ -1,0 +1,15 @@
+/vendor/
+/.tools/
+/.phpunit.cache/
+/storage/
+/config/local.php
+/public/assets/*.css
+/editor/node_modules/
+/public/assets/eigen.*
+/dist/
+# Eigene Inhalte des Blogs, nicht Teil der Software
+/content/
+/public/uploads/*
+!/public/uploads/.htaccess
+.DS_Store
+._*

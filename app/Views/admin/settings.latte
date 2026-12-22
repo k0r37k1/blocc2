@@ -1,0 +1,142 @@
+{layout 'layout.latte'}
+{import '_components.latte'}
+{block content}
+<div class="mx-auto max-w-2xl">
+<h1 class="page-title">Einstellungen</h1>
+<p class="page-lead">So sieht dein Blog aus. Änderungen gelten sofort, sobald du speicherst.</p>
+{if $saved}
+<div role="status" x-data="flash" x-show="visible" x-transition.opacity.duration.200ms class="notice notice-ok mt-4">{icon('circle-check', 'mt-0.5 size-5')}<div class="flex-1">Einstellungen gespeichert.</div><button type="button" @click="hide" class="notice-close">{icon('x', 'size-4')}<span class="sr-only">Hinweis schließen</span></button></div>
+{/if}
+{if $errors !== []}
+<div role="alert" class="notice notice-error mt-4">
+	{icon('triangle-alert', 'mt-0.5 size-5')}
+	<div class="min-w-0 flex-1">
+	<p class="font-semibold">Nicht gespeichert. Bitte prüfen:</p>
+	<ul class="mt-1 list-disc space-y-1 pl-5">
+		{foreach $errors as $field => $message}<li><a href="#{$field}" class="underline underline-offset-2">{$message}</a></li>{/foreach}
+	</ul>
+	</div>
+</div>
+{/if}
+<form method="post" action="/admin/settings" x-data="dirty" @input="mark" @change="mark" @submit="send" enctype="multipart/form-data" class="mt-6 space-y-8">
+	<input type="hidden" name="csrf" value="{$csrf}">
+
+	<section class="panel space-y-6" aria-labelledby="sec-allgemein">
+		<h2 id="sec-allgemein" class="section-title">Allgemein</h2>
+		<div>
+			<label for="title" class="label">Name des Blogs</label>
+			<input type="text" id="title" name="title" value="{$s['title']}" required maxlength="120" aria-describedby="title-hint{isset($errors['title']) ? ' title-error'}" aria-invalid="{isset($errors['title']) ? 'true' : 'false'}" class="field">
+			<p id="title-hint" class="hint">Erscheint im Header, im Browser-Tab und im Feed.</p>
+			{if isset($errors['title'])}<p id="title-error" class="error">{$errors['title']}</p>{/if}
+		</div>
+		<div>
+			<label for="tagline" class="label">Tagline</label>
+			<input type="text" id="tagline" name="tagline" value="{$s['tagline']}" maxlength="200" aria-describedby="tagline-hint{isset($errors['tagline']) ? ' tagline-error'}" aria-invalid="{isset($errors['tagline']) ? 'true' : 'false'}" class="field">
+			<p id="tagline-hint" class="hint">Eine Zeile unter dem Namen und in der Suchmaschinen-Beschreibung.</p>
+			{if isset($errors['tagline'])}<p id="tagline-error" class="error">{$errors['tagline']}</p>{/if}
+		</div>
+		{foreach [
+			'logo' => ['Logo', 'bg-paper', 'Optional. Ersetzt den Namen im Header. JPEG, PNG, GIF oder WebP, am besten PNG mit durchsichtigem Hintergrund.'],
+			'logo_dark' => ['Logo (Dark Mode)', 'bg-night-900', 'Nur nötig, wenn das Logo auf dunklem Grund schlecht zu sehen ist. Gilt zusammen mit dem Logo oben.'],
+		] as $key => [$label, $ground, $hint]}
+		<div>
+			<label for="{$key}_file" class="label">{$label}</label>
+			{if $logos[$key]}<p class="mt-2 inline-block max-w-full rounded-lg border border-zinc-300 p-3 {$ground} dark:border-night-700"><img src="{$logos[$key]['src']}" width="{$logos[$key]['width']}" height="{$logos[$key]['height']}" alt="Aktuelles Logo" class="h-12 w-auto max-w-full object-contain"></p>{/if}
+			<input type="file" id="{$key}_file" name="{$key}_file" accept="image/jpeg,image/png,image/gif,image/webp" aria-describedby="{$key}-hint{isset($errors[$key . '_file']) ? ' ' . $key . '-error'}" aria-invalid="{isset($errors[$key . '_file']) ? 'true' : 'false'}" class="file">
+			<p id="{$key}-hint" class="hint">{$hint}</p>
+			{if isset($errors[$key . '_file'])}<p id="{$key}-error" class="error">{$errors[$key . '_file']}</p>{/if}
+			{if $logos[$key]}<label class="check"><input type="checkbox" name="{$key}_remove" value="1">{$label} entfernen</label>{/if}
+		</div>
+		{/foreach}
+		<div>
+			<label for="per_page" class="label">Beiträge pro Seite</label>
+			<input type="number" id="per_page" name="per_page" value="{$s['per_page']}" required min="1" max="50" aria-describedby="per_page-hint{isset($errors['per_page']) ? ' per_page-error'}" aria-invalid="{isset($errors['per_page']) ? 'true' : 'false'}" class="field max-w-48">
+			<p id="per_page-hint" class="hint">1 bis 50. Weitere Beiträge liegen auf nummerierten Seiten.</p>
+			{if isset($errors['per_page'])}<p id="per_page-error" class="error">{$errors['per_page']}</p>{/if}
+		</div>
+	</section>
+
+	<section class="panel space-y-6" aria-labelledby="sec-darstellung">
+		<h2 id="sec-darstellung" class="section-title">Darstellung</h2>
+		<div>
+			<label for="theme" class="label">Standard-Farbschema</label>
+			<select id="theme" name="theme" aria-describedby="theme-hint{isset($errors['theme']) ? ' theme-error'}" aria-invalid="{isset($errors['theme']) ? 'true' : 'false'}" class="field">
+				<option value="system" n:attr="selected: $s['theme'] === 'system'">System</option>
+				<option value="light" n:attr="selected: $s['theme'] === 'light'">Hell</option>
+				<option value="dark" n:attr="selected: $s['theme'] === 'dark'">Dunkel</option>
+			</select>
+			<p id="theme-hint" class="hint">Leser können im Blog selbst umschalten; ihre Wahl hat Vorrang. „System“ richtet sich nach dem Gerät (empfohlen).</p>
+			{if isset($errors['theme'])}<p id="theme-error" class="error">{$errors['theme']}</p>{/if}
+		</div>
+		<div class="space-y-6">
+			<div>
+				<label for="accent" class="label">Akzentfarbe (Light Mode)</label>
+				<input type="color" id="accent" name="accent" value="{$s['accent']}" aria-describedby="accent-hint{isset($errors['accent']) ? ' accent-error'}" aria-invalid="{isset($errors['accent']) ? 'true' : 'false'}" class="field h-11 w-20 p-1">
+				<p id="accent-hint" class="hint">Links und Schaltflächen auf hellem Grund. {if $contrastLight}Kontrast auf dem hellen Hintergrund: {$contrastLight}:1 (nötig: 4,5:1).{/if}</p>
+				{if isset($errors['accent'])}<p id="accent-error" class="error">{$errors['accent']}</p>{/if}
+			</div>
+			<div>
+				<label for="accent_dark" class="label">Akzentfarbe (Dark Mode)</label>
+				<input type="color" id="accent_dark" name="accent_dark" value="{$s['accent_dark']}" aria-describedby="accent_dark-hint{isset($errors['accent_dark']) ? ' accent_dark-error'}" aria-invalid="{isset($errors['accent_dark']) ? 'true' : 'false'}" class="field h-11 w-20 p-1">
+				<p id="accent_dark-hint" class="hint">Heller und weniger gesättigt, damit es auf dunklem Grund lesbar bleibt. {if $contrastDark}Kontrast: {$contrastDark}:1 (nötig: 4,5:1).{/if}</p>
+				{if isset($errors['accent_dark'])}<p id="accent_dark-error" class="error">{$errors['accent_dark']}</p>{/if}
+			</div>
+		</div>
+	</section>
+
+	<section class="panel space-y-6" aria-labelledby="sec-lesen-und-layout">
+		<h2 id="sec-lesen-und-layout" class="section-title">Lesen und Layout</h2>
+		<div class="space-y-6">
+			{foreach [
+				'reading_width' => ['Zeilenlänge', [60 => '60 Zeichen (eng)', 65 => '65 Zeichen', 70 => '70 Zeichen (empfohlen)', 75 => '75 Zeichen (weit)'], 'Studien nennen 50 bis 75 Zeichen pro Zeile als gut lesbar.'],
+				'font_size' => ['Schriftgröße', [17 => '17 px', 18 => '18 px (empfohlen)', 19 => '19 px', 20 => '20 px'], 'Gilt für Beiträge und Seiten.'],
+				'body_font' => ['Schriftart', ['serif' => 'Mit Serifen (Georgia)', 'sans' => 'Ohne Serifen (Systemschrift)'], 'Überschriften und Menü bleiben serifenlos.'],
+				'sidebar' => ['Seitenleiste', ['right' => 'Rechts neben dem Text', 'none' => 'Ausgeblendet'], 'Auf dem Handy steht sie ohnehin unter dem Text.'],
+			] as $key => [$label, $options, $hint]}
+			<div>
+				<label for="{$key}" class="label">{$label}</label>
+				<select id="{$key}" name="{$key}" aria-describedby="{$key}-hint{isset($errors[$key]) ? ' ' . $key . '-error'}" aria-invalid="{isset($errors[$key]) ? 'true' : 'false'}" class="field">
+					{foreach $options as $value => $text}<option value="{$value}" n:attr="selected: (string) $value === (string) $s[$key]">{$text}</option>{/foreach}
+				</select>
+				<p id="{$key}-hint" class="hint">{$hint}</p>
+				{if isset($errors[$key])}<p id="{$key}-error" class="error">{$errors[$key]}</p>{/if}
+			</div>
+			{/foreach}
+			{foreach [
+				'toc_min' => ['Inhaltsverzeichnis ab', 10, 'Zwischenüberschriften (H2), ab denen ein Verzeichnis erscheint. 0 = nie.'],
+				'related_count' => ['Ähnliche Beiträge', 6, 'Wie viele ähnliche Beiträge unter einem Beitrag stehen. 0 = keine.'],
+			] as $key => [$label, $max, $hint]}
+			<div>
+				<label for="{$key}" class="label">{$label}</label>
+				<input type="number" id="{$key}" name="{$key}" value="{$s[$key]}" min="0" max="{$max}" step="1" aria-describedby="{$key}-hint{isset($errors[$key]) ? ' ' . $key . '-error'}" aria-invalid="{isset($errors[$key]) ? 'true' : 'false'}" class="field">
+				<p id="{$key}-hint" class="hint">{$hint}</p>
+				{if isset($errors[$key])}<p id="{$key}-error" class="error">{$errors[$key]}</p>{/if}
+			</div>
+			{/foreach}
+		</div>
+		<div class="flex flex-wrap gap-x-8 gap-y-2 text-sm">
+			<label class="check"><input type="checkbox" name="reading_time" value="1" n:attr="checked: $s['reading_time']"> Lesezeit anzeigen</label>
+			<label class="check"><input type="checkbox" name="show_search" value="1" n:attr="checked: $s['show_search']"> Suchfeld im Header anzeigen</label>
+		</div>
+	</section>
+
+	<section class="panel space-y-6" aria-labelledby="sec-fusszeile-und-kontakt">
+		<h2 id="sec-fusszeile-und-kontakt" class="section-title">Footer und Kontakt</h2>
+		<div>
+			<label for="footer_text" class="label">Footer-Text</label>
+			<textarea id="footer_text" name="footer_text" rows="3" maxlength="300" aria-describedby="footer_text-hint{isset($errors['footer_text']) ? ' footer_text-error'}" aria-invalid="{isset($errors['footer_text']) ? 'true' : 'false'}" class="field">{$s['footer_text']}</textarea>
+			<p id="footer_text-hint" class="hint">Optional, höchstens 300 Zeichen.</p>
+			{if isset($errors['footer_text'])}<p id="footer_text-error" class="error">{$errors['footer_text']}</p>{/if}
+		</div>
+		<div>
+			<label for="contact_email" class="label">Kontakt-E-Mail</label>
+			<input type="email" id="contact_email" name="contact_email" value="{$s['contact_email']}" autocomplete="off" aria-describedby="contact_email-hint{isset($errors['contact_email']) ? ' contact_email-error'}" aria-invalid="{isset($errors['contact_email']) ? 'true' : 'false'}" class="field">
+			<p id="contact_email-hint" class="hint">Leser sollen wissen, wie sie dich erreichen. Leer lassen, dann gibt es keinen Kontakt-Link.</p>
+			{if isset($errors['contact_email'])}<p id="contact_email-error" class="error">{$errors['contact_email']}</p>{/if}
+		</div>
+	</section>
+
+	{include actions cancel: '/admin'}
+</form>
+</div>
+{/block}

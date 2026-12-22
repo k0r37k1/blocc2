@@ -1,0 +1,66 @@
+{layout 'layout.latte'}
+{block content}
+<div x-data="progress" x-show="started" x-cloak aria-hidden="true" class="progress" :style="bar"></div>
+<article class="max-w-(--measure) [font-size:var(--entry-size)]">
+	<header>
+		{if $post->category !== ''}<p class="text-sm"><a href="/kategorie/{slug($post->category)}" class="cat-link">{$post->category}</a></p>{/if}
+		<h1 class="mt-3 font-serif text-4xl leading-[1.15] font-bold tracking-tight text-balance sm:text-5xl">{$post->title}</h1>
+		<p class="meta mt-4">
+			{if $site['author'] !== ''}<a href="#autor" class="line-link font-medium text-zinc-800 dark:text-night-100">{$site['author']}</a>{/if}
+			<time datetime="{$post->date|date:'Y-m-d'}">{$post->date|date:'d.m.Y'}</time>{if $site['reading_time']}<span>{$post->readingMinutes()} Min. Lesezeit</span>{/if}{if $post->updated && $post->updated->format('Y-m-d') !== $post->date->format('Y-m-d')}<span>aktualisiert <time datetime="{$post->updated|date:'Y-m-d'}">{$post->updated|date:'d.m.Y'}</time></span>{/if}
+		</p>
+	</header>
+	{if $cover}
+	<figure class="mt-8">
+		<img src="{$cover['src']}" srcset="{$cover['srcset']}" sizes="(min-width: 768px) 700px, 100vw" width="{$cover['width']}" height="{$cover['height']}" alt="{$post->imageAlt}" fetchpriority="high" style="view-transition-name:cover-{$post->slug}" class="aspect-[21/9] h-auto w-full rounded-lg object-cover">
+	</figure>
+	{/if}
+	{if $outline}
+	<nav aria-labelledby="toc-title" class="mt-8 border-y border-zinc-200 py-4 text-[0.9375rem] dark:border-night-800">
+		<h2 id="toc-title" class="mb-2 font-bold">Inhalt</h2>
+		<ol>
+			{foreach $outline as $h}<li class="py-1{$h['level'] === 3 ? ' pl-5' : ''}"><a href="#{$h['id']}" class="line-link">{$h['text']}</a></li>{/foreach}
+		</ol>
+	</nav>
+	{/if}
+	<div class="entry mt-8">{$html|noescape}</div>
+	<footer class="mt-10 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 text-sm">
+		{if $post->tags}
+		<p class="sr-only">Tags</p>
+		<ul class="tag-list">
+			{foreach $post->tags as $tag}<li><a href="/tag/{slug($tag)}" class="tag-link">{$tag}</a></li>{/foreach}
+		</ul>
+		{/if}
+		<button type="button" x-data="copy" @click="run" data-text="{$canonical}" class="btn-text js-only -mx-2">{icon('link', 'size-4')}<span x-show="!done">Link kopieren</span><span x-show="done" x-cloak>Link kopiert</span></button>
+	</footer>
+</article>
+{if $site['author'] !== ''}
+<section id="autor" aria-labelledby="autor-name" class="mt-10 flex max-w-(--measure) scroll-mt-8 items-start gap-4 border-t border-zinc-200 pt-8 dark:border-night-800">
+	{if $sidebar['avatar']}<img src="{$sidebar['avatar']['src']}" srcset="{$sidebar['avatar']['srcset']}" sizes="56px" width="56" height="56" alt="" loading="lazy" class="size-14 shrink-0 rounded-full object-cover">{/if}
+	<div class="min-w-0">
+		<h2 id="autor-name" class="font-bold">{$site['author']}</h2>
+		{if $site['bio'] !== ''}<p class="mt-1 text-zinc-600 dark:text-night-400">{$site['bio']}</p>{/if}
+		<ul class="mt-2 -ml-2.5 flex flex-wrap">
+			{foreach networks() as $key => [$label, $ico]}
+			{if $site[$key] !== ''}<li><a href="{$site[$key]}" rel="me noopener" title="{$label}" class="icon-link">{icon($ico, 'size-5')}<span class="sr-only">{$label}</span></a></li>{/if}
+			{/foreach}
+		</ul>
+	</div>
+</section>
+{/if}
+{if $neighbours['older'] || $neighbours['newer']}
+<nav class="turn mt-6 grid max-w-(--measure) gap-x-10 gap-y-6 sm:grid-cols-2" aria-label="Weitere Beiträge">
+	{if $neighbours['older']}<a href="/blog/{$neighbours['older']->slug}" rel="prev" class="turn-post sm:col-start-1"><span class="turn-note">{icon('arrow-left', 'size-4 nudge-left')}Vorheriger Beitrag</span><span class="turn-title"><span class="line">{$neighbours['older']->title}</span></span></a>{/if}
+	{if $neighbours['newer']}<a href="/blog/{$neighbours['newer']->slug}" rel="next" class="turn-post sm:col-start-2 sm:text-right"><span class="turn-note sm:justify-end">Nächster Beitrag{icon('arrow-right', 'size-4 nudge-right')}</span><span class="turn-title"><span class="line">{$neighbours['newer']->title}</span></span></a>{/if}
+</nav>
+{/if}
+{if $after !== ''}<div class="mt-10 max-w-(--measure)">{$after|noescape}</div>{/if}
+{if $related}
+<section aria-labelledby="related-title" class="mt-14 max-w-(--measure)">
+	<h2 id="related-title" class="mb-2 font-bold">Ähnliche Beiträge</h2>
+	<ul>
+		{foreach $related as $r}<li class="flex flex-wrap items-baseline justify-between gap-x-6 py-1.5"><a href="/blog/{$r->slug}" class="line-link font-serif text-lg">{$r->title}</a><time datetime="{$r->date|date:'Y-m-d'}" class="meta">{$r->date|date:'d.m.Y'}</time></li>{/foreach}
+	</ul>
+</section>
+{/if}
+{/block}

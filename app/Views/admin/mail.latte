@@ -1,0 +1,56 @@
+{layout 'layout.latte'}
+{import '_components.latte'}
+{block content}
+<div class="mx-auto max-w-2xl">
+<h1 class="page-title">Mailversand</h1>
+<p class="page-lead">{if $active}Mails gehen über dein Postfach bei {$v['host']}.{else}Gerade verschickt dein Webhoster die Mails. Über dein eigenes Postfach kommen sie zuverlässiger an.{/if} Das Blog schickt nur dir Mails: Codes zum Bestätigen und für ein vergessenes Passwort.</p>
+{if $saved}<div role="status" x-data="flash" x-show="visible" x-transition.opacity.duration.200ms class="notice notice-ok mt-4">{icon('circle-check', 'mt-0.5 size-5')}<div class="flex-1">{if $active}Gespeichert. Die Testmail ist unterwegs an {$email}.{else}Mails verschickt jetzt wieder dein Webhoster.{/if}</div><button type="button" @click="hide" class="notice-close">{icon('x', 'size-4')}<span class="sr-only">Hinweis schließen</span></button></div>{/if}
+{if $errors !== []}
+<div role="alert" class="notice notice-error mt-4">
+	{icon('triangle-alert', 'mt-0.5 size-5')}
+	<div class="min-w-0 flex-1">
+	<p class="font-semibold">Nicht gespeichert. Bitte prüfen:</p>
+	<ul class="mt-1 list-disc space-y-1 pl-5">
+		{foreach $errors as $field => $message}<li><a href="#{$field}" class="underline underline-offset-2">{$message}</a></li>{/foreach}
+	</ul>
+	</div>
+</div>
+{/if}
+{if $totp === null}
+<p class="notice notice-error mt-6">{icon('triangle-alert', 'mt-0.5 size-5')}<span>Lege zuerst <a href="/admin/start" class="link">deinen eigenen Login</a> fest. An dessen E-Mail geht die Testmail.</span></p>
+{else}
+<form method="post" action="/admin/mail" x-data="dirty" @input="mark" @change="mark" @submit="send" class="mt-6 space-y-8">
+	<input type="hidden" name="csrf" value="{$csrf}">
+	<section class="panel space-y-6" aria-labelledby="sec-postfach">
+		<div>
+			<h2 id="sec-postfach" class="section-title">Postfach (SMTP)</h2>
+			<p class="mt-1 text-sm">Die Daten findest du in der Hilfe deines Mail-Anbieters unter „SMTP“ oder „Postausgang“. Manche Anbieter verlangen, dass du SMTP erst freischaltest oder ein App-Passwort anlegst.</p>
+		</div>
+		{include field id: 'host', label: 'SMTP-Server', value: $v['host'], error: $errors['host'] ?? null, attrs: ['required' => true, 'placeholder' => 'smtp.example.org', 'autocapitalize' => 'none', 'spellcheck' => 'false', 'autocomplete' => 'off']}
+		<div>
+			<label for="port" class="label">Port und Verschlüsselung</label>
+			<select id="port" name="port" class="field">
+				<option value="587"{if $v['port'] !== '465'} selected{/if}>587, STARTTLS (üblich)</option>
+				<option value="465"{if $v['port'] === '465'} selected{/if}>465, SSL/TLS</option>
+			</select>
+		</div>
+		{include field id: 'user', label: 'Benutzername', value: $v['user'], hint: 'Meist die vollständige E-Mail-Adresse.', error: $errors['user'] ?? null, attrs: ['required' => true, 'autocapitalize' => 'none', 'spellcheck' => 'false', 'autocomplete' => 'off']}
+		{include field id: 'password', label: 'Passwort des Postfachs', type: 'password', hint: $active ? 'Ist gespeichert. Leer lassen, wenn es gleich bleibt.' : null, error: $errors['password'] ?? null, attrs: ['autocomplete' => 'new-password']}
+		{include field id: 'from', label: 'Absender', type: 'email', value: $v['from'], hint: 'Leer lassen, dann gilt der Benutzername.', error: $errors['from'] ?? null, attrs: ['autocomplete' => 'off']}
+	</section>
+	<section class="panel space-y-6" aria-labelledby="sec-bestaetigen">
+		<div>
+			<h2 id="sec-bestaetigen" class="section-title">Bestätigen</h2>
+			<p class="mt-1 text-sm">Beim Speichern geht eine Testmail an {$email}. Kommt sie nicht durch, wird nichts geändert.</p>
+		</div>
+		{include field id: 'current', label: 'Dein Passwort für das Dashboard', type: 'password', error: $errors['current'] ?? null, attrs: ['required' => true, 'autocomplete' => 'current-password']}
+		{if $totp}{include secondFactor}{/if}
+		<div class="flex flex-wrap items-center gap-4">
+			<button type="submit" class="btn btn-primary">{icon('save', 'size-4')}Testen und speichern</button>
+			{if $active}<button type="submit" name="off" value="1" formnovalidate class="btn btn-secondary">Postfach entfernen</button>{/if}
+		</div>
+	</section>
+</form>
+{/if}
+</div>
+{/block}

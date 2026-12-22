@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="{$site['lang']}">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="color-scheme" content="light dark">
+	<meta name="robots" content="noindex, nofollow">
+	<title>{$pageTitle} – Admin – {$site['title']}</title>
+	<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+	{if $nonce}<meta name="csp-nonce" content="{$nonce}">{/if}
+	<script src="/assets/theme.js"></script>
+	<script src="/assets/ui.js" defer></script>
+	<script src="/assets/alpine.js" defer></script>
+	<link rel="stylesheet" href="{$cssUrl}">
+</head>
+<body class="min-h-screen bg-paper font-sans text-zinc-900 antialiased dark:bg-night-800 dark:text-night-100{if $loggedIn} admin-shell{/if}" data-admin="{$loggedIn ? 1 : 0}">
+	<a class="skip sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-10 focus:bg-white focus:px-3 focus:py-2 focus:text-zinc-900" href="#main">Zum Inhalt springen</a>
+	{if $loggedIn}
+	<header class="admin-side bg-night-950 text-night-100 lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col lg:overflow-y-auto lg:border-r lg:border-night-800" x-data="menu" data-min="64rem" @keydown.escape.window="close">
+		<div class="admin-top flex items-center justify-between gap-3 px-4 py-2 lg:pt-5 lg:pr-3 lg:pb-4 lg:pl-5">
+			<p class="admin-name min-w-0 py-1 leading-tight"><a href="/admin" class="block truncate text-lg font-bold tracking-tight hover:underline">{$site['title']}</a><span class="text-sm text-night-400">Dashboard</span></p>
+			<button type="button" class="menu-toggle-lg size-11 items-center justify-center rounded border border-night-700 hover:bg-night-800" @click="toggle" :aria-expanded="open" aria-controls="admin-nav">
+				<span x-show="!open">{icon('menu')}</span><span x-show="open" x-cloak>{icon('x')}</span>
+				<span class="sr-only" x-text="label">Menü öffnen</span>
+			</button>
+			<button type="button" x-data="rail" @click="toggle" :aria-expanded="open" aria-controls="admin-nav" :title="label" class="rail-toggle size-10 shrink-0 items-center justify-center rounded-lg text-night-200 hover:bg-night-800 hover:text-night-100">{icon('panel-left', 'size-5')}<span class="sr-only" x-text="label">Seitenleiste einklappen</span></button>
+		</div>
+		<nav id="admin-nav" x-show="shown" x-cloak x-transition:enter="transition duration-200 ease-out motion-reduce:transition-none" x-transition:enter-start="opacity-0 -translate-y-1" x-transition:enter-end="opacity-100 translate-y-0" x-transition:leave="transition duration-150 ease-out motion-reduce:transition-none" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0" class="cloak-lg px-3 pb-4 lg:flex lg:flex-1 lg:flex-col" aria-label="Admin-Navigation">
+			<ul class="space-y-0.5">
+				<li><a href="/admin" n:attr="aria-current: $navCurrent === 'posts' ? 'page'" class="nav-item">{icon('file-text', 'size-5')}<span class="nav-label">Beiträge</span></a></li>
+				<li><a href="/admin/new" n:attr="aria-current: $navCurrent === 'new' ? 'page'" class="nav-item">{icon('plus', 'size-5')}<span class="nav-label">Neuer Beitrag</span></a></li>
+				<li><a href="/admin/pages" n:attr="aria-current: $navCurrent === 'pages' ? 'page'" class="nav-item">{icon('files', 'size-5')}<span class="nav-label">Seiten</span></a></li>
+				<li><a href="/admin/media" n:attr="aria-current: $navCurrent === 'media' ? 'page'" class="nav-item">{icon('image', 'size-5')}<span class="nav-label">Medien</span></a></li>
+				<li><a href="/admin/taxonomy" n:attr="aria-current: $navCurrent === 'taxonomy' ? 'page'" class="nav-item">{icon('tag', 'size-5')}<span class="nav-label">Kategorien &amp; Tags</span></a></li>
+			</ul>
+			<ul class="mt-4 space-y-0.5 border-t border-night-800 pt-4">
+				<li><a href="/admin/profile" n:attr="aria-current: $navCurrent === 'profile' ? 'page'" class="nav-item">{icon('user', 'size-5')}<span class="nav-label">Profil</span></a></li>
+				<li><a href="/admin/code" n:attr="aria-current: $navCurrent === 'code' ? 'page'" class="nav-item">{icon('code-xml', 'size-5')}<span class="nav-label">Custom Code</span></a></li>
+				<li><a href="/admin/settings" n:attr="aria-current: $navCurrent === 'settings' ? 'page'" class="nav-item">{icon('settings', 'size-5')}<span class="nav-label">Einstellungen</span></a></li>
+				<li><a href="/admin/setup" n:attr="aria-current: $navCurrent === 'setup' ? 'page'" class="nav-item">{icon('wrench', 'size-5')}<span class="nav-label">Setup</span></a></li>
+			</ul>
+			<ul class="mt-4 space-y-0.5 border-t border-night-800 pt-4 lg:mt-auto">
+				<li><a href="/" class="nav-item">{icon('external-link', 'size-5')}<span class="nav-label">Blog ansehen</span></a></li>
+				<li>
+					<form method="post" action="/admin/logout">
+						<input type="hidden" name="csrf" value="{$csrf}">
+						<button type="submit" class="nav-item w-full">{icon('log-out', 'size-5')}<span class="nav-label">Abmelden</span></button>
+					</form>
+				</li>
+			</ul>
+		</nav>
+	</header>
+	{else}
+	<header class="px-4 py-6 text-center"><p class="text-lg font-bold tracking-tight">{$site['title']} <span class="font-normal text-zinc-600 dark:text-night-400">· Dashboard</span></p></header>
+	{/if}
+	<div class="min-w-0">
+		<main id="main" tabindex="-1" class="mx-auto max-w-5xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8 lg:py-10 focus:outline-none">
+			{block content}{/block}
+		</main>
+	</div>
+	{if $loggedIn}<div class="float">
+		<a href="#top" x-data="totop" :class="state" title="Nach oben" class="to-top">{icon('arrow-up')}<span class="sr-only">Nach oben</span></a>
+		<a href="/" class="float-link">{icon('globe', 'size-4')}Blog</a>
+	</div>{/if}
+	{block scripts}{/block}
+</body>
+</html>

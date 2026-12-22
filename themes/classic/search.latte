@@ -1,0 +1,13 @@
+{layout 'layout.latte'}
+{block content}
+<h1 class="list-title">Suche</h1>
+{if $q === ''}
+<p>Gib oben einen Suchbegriff ein.</p>
+{elseif $posts}
+<p class="mb-6 text-zinc-600 dark:text-night-400">{$total} Treffer für „{$q}“</p>
+{include '_entries.latte', covers: []}
+{include '_pager.latte'}
+{else}
+<p>Keine Treffer für „{$q}“. Versuch es mit einem kürzeren oder anderen Wort, oder stöbere im <a href="/archiv" class="link-text">Archiv</a>.</p>
+{/if}
+{/block}

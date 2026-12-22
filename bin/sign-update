@@ -1,0 +1,26 @@
+#!/usr/bin/env php
+<?php declare(strict_types=1);
+
+// Unterschreibt einen vollständigen Programmordner: legt signature.txt hinein (erste Zeile Signatur, danach die Liste aller Dateien mit SHA-256). Der geheime Schlüssel liegt außerhalb des Projekts.
+use Blocc\Models\Update;
+
+require dirname(__DIR__) . '/vendor/autoload.php';
+
+$dir = rtrim($argv[1] ?? '', '/');
+$secret = base64_decode(trim((string) @file_get_contents(getenv('HOME') . '/.config/blocc2/signing.key')), true);
+if (!is_dir($dir) || !is_string($secret) || strlen($secret) !== SODIUM_CRYPTO_SIGN_SECRETKEYBYTES) {
+    fwrite(STDERR, "Aufruf: bin/sign-update <ordner>; braucht ~/.config/blocc2/signing.key\n");
+    exit(1);
+}
+if (base64_encode(sodium_crypto_sign_publickey_from_secretkey($secret)) !== Update::PUBLIC_KEY) {
+    fwrite(STDERR, "Der Schlüssel passt nicht zu Update::PUBLIC_KEY.\n");
+    exit(1);
+}
+@unlink("$dir/signature.txt");
+$hashes = [];
+/** @var SplFileInfo $file */
+foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($dir, FilesystemIterator::SKIP_DOTS)) as $file) {
+    $hashes[substr($file->getPathname(), strlen($dir) + 1)] = (string) hash_file('sha256', $file->getPathname());
+}
+$manifest = Update::manifest($hashes);
+file_put_contents("$dir/signature.txt", base64_encode(sodium_crypto_sign_detached($manifest, $secret)) . "\n" . $manifest);

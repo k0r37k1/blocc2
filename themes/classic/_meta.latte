@@ -1,0 +1,5 @@
+<p class="meta mt-2">
+	<time datetime="{$post->date|date:'Y-m-d'}">{$post->date|date:'d.m.Y'}</time>
+	{if $post->category !== ''}<a href="/kategorie/{slug($post->category)}" class="cat-link">{$post->category}</a>{/if}
+	{if $post->tags}<span class="tag-list">{foreach $post->tags as $tag}<a href="/tag/{slug($tag)}" class="tag-link">{$tag}</a>{/foreach}</span>{/if}
+</p>

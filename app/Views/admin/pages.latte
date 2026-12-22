@@ -1,0 +1,28 @@
+{layout 'layout.latte'}
+{block content}
+<div class="page-head">
+	<h1 class="page-title">Seiten</h1>
+	<a href="/admin/pages/new" class="btn btn-primary">{icon('plus', 'size-4')}Neue Seite</a>
+</div>
+{if $pages === []}
+<p class="empty mt-6">{icon('files', 'size-6')}<span>Noch keine Seiten. Typisch sind Impressum, Datenschutz und Über mich.</span></p>
+{else}
+<div class="relative mt-6 panel-flush overflow-x-auto">
+	<table class="w-full text-left text-sm">
+		<thead class="border-b border-zinc-300 text-zinc-600 dark:border-night-700 dark:text-night-400">
+			<tr><th scope="col" class="px-4 py-3 font-semibold">Titel</th><th scope="col" class="px-4 py-3 font-semibold">URL</th><th scope="col" class="px-4 py-3 font-semibold whitespace-nowrap">Sichtbar in</th><th scope="col" class="px-4 py-3 font-semibold"><span class="sr-only">Aktionen</span></th></tr>
+		</thead>
+		<tbody class="divide-y divide-zinc-200 dark:divide-night-800">
+			{foreach $pages as $page}
+			<tr class="hover:bg-zinc-50 dark:hover:bg-night-800/60">
+				<td class="px-4 py-3"><a href="/admin/pages/edit/{$page->slug}" class="row-title">{$page->title}</a>{if $page->draft} <span class="badge badge-draft ml-2">{icon('file-pen', 'size-3.5')}Entwurf</span>{/if}</td>
+				<td class="px-4 py-3"><a href="/{$page->slug}" class="hover:text-accent">/{$page->slug}</a></td>
+				<td class="px-4 py-3">{if $page->nav}Navigation{/if}{if $page->nav && $page->footer}, {/if}{if $page->footer}Footer{/if}{if !$page->nav && !$page->footer}nur über den Link{/if}</td>
+				<td class="px-4 py-3 text-right"><a href="/admin/pages/delete/{$page->slug}" class="icon-link icon-link-danger" title="Löschen">{icon('trash-2', 'size-4')}<span class="sr-only">Löschen</span></a></td>
+			</tr>
+			{/foreach}
+		</tbody>
+	</table>
+</div>
+{/if}
+{/block}

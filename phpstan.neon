@@ -1,0 +1,4 @@
+parameters:
+    level: 8
+    # Tests bewusst ausgenommen: glob()/XPath-Typrauschen ohne Mehrwert.
+    paths: [app, public]

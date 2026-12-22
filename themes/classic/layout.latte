@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+{* Akzentfarben sind in Settings als #rrggbb geprüft; Latte würde das # im Style-Attribut mit \ maskieren und die Variable damit unbrauchbar machen. *}
+<html lang="{$site['lang']}"{if $site['body_font'] === 'sans'} data-font="sans"{/if}{if $site['theme'] !== 'system'} data-theme="{$site['theme']}"{/if} style="--accent:{$site['accent']|noescape};--accent-dark:{$site['accent_dark']|noescape};--measure:{$site['reading_width']}ch;--entry-size:{$site['font_size']}px">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="color-scheme" content="light dark">
+	<title>{if $pageTitle}{$pageTitle} – {/if}{$site['title']}</title>
+	<meta name="description" content="{$description}">
+	<meta property="og:site_name" content="{$site['title']}">
+	<meta property="og:title" content="{$pageTitle ?? $site['title']}">
+	<meta property="og:description" content="{$description}">
+	<meta property="og:type" content="{$ogType}">
+	{if $canonical}<meta property="og:url" content="{$canonical}">{/if}
+	{if $ogImage}<meta property="og:image" content="{$ogImage}">{/if}
+	<meta name="twitter:card" content="{$ogImage ? 'summary_large_image' : 'summary'}">
+	{if $robots}<meta name="robots" content="{$robots}">{/if}
+	{if $canonical}<link rel="canonical" href="{$canonical}">{/if}
+	<link rel="alternate" type="application/atom+xml" title="{$site['title']}" href="/feed">
+	<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+	<script src="/assets/theme.js"></script>
+	<script src="/assets/ui.js" defer></script>
+	<script src="/assets/alpine.js" defer></script>
+	<link rel="stylesheet" href="{$cssUrl}">
+	{if $custom['css']}<link rel="stylesheet" href="{$custom['css']}">{/if}
+	{if $custom['js']}<script src="{$custom['js']}" defer></script>{/if}
+	{if $jsonLd}<script type="application/ld+json">{$jsonLd|noescape}</script>{/if}
+	{$headExtra|noescape}
+</head>
+<body class="bg-paper font-sans leading-relaxed text-zinc-900 antialiased dark:bg-night-900 dark:text-night-100">
+	<a class="skip sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-10 focus:bg-white focus:px-3 focus:py-2 focus:text-zinc-900" href="#main">Zum Inhalt springen</a>
+	{if $preview}<p role="note" class="bg-amber-100 px-4 py-2 text-center text-sm font-semibold text-amber-950">Vorschau: Dieser Beitrag ist nicht öffentlich sichtbar.</p>{/if}
+	<div class="page mx-auto px-4{if $site['sidebar'] !== 'right'} page-narrow{/if}">
+		<header class="pt-6 sm:pt-8" x-data="menu" @keydown.escape.window="close">
+			<div class="flex items-start justify-between gap-4">
+				<div class="min-w-0">
+					{if $logo}
+					<p><a href="/" class="inline-block">{* Höhe fest, Breite nach dem Bild: breite Schriftzüge und quadratische Zeichen passen beide. *}
+						<img src="{$logo['src']}" srcset="{$logo['srcset']}" sizes="320px" width="{$logo['width']}" height="{$logo['height']}" alt="{$site['title']}" class="h-12 w-auto max-w-full object-contain object-left sm:h-14{if $logoDark} dark:hidden{/if}">
+						{if $logoDark}<img src="{$logoDark['src']}" srcset="{$logoDark['srcset']}" sizes="320px" width="{$logoDark['width']}" height="{$logoDark['height']}" alt="{$site['title']}" class="hidden h-12 w-auto max-w-full object-contain object-left sm:h-14 dark:block">{/if}
+					</a></p>
+					{else}
+					<p class="text-2xl font-bold tracking-tight text-balance sm:text-3xl"><a href="/" class="line-link">{$site['title']}</a></p>
+					{/if}
+					<p class="text-zinc-600 dark:text-night-400">{$site['tagline']}</p>
+				</div>
+				<button type="button" class="menu-toggle size-11 items-center justify-center rounded-lg border border-zinc-300 hover:bg-zinc-100 dark:border-night-700 dark:hover:bg-night-800" @click="toggle" :aria-expanded="open" aria-controls="site-nav">
+					<span x-show="!open">{icon('menu')}</span><span x-show="open" x-cloak>{icon('x')}</span>
+					<span class="sr-only" x-text="label">Menü öffnen</span>
+				</button>
+			</div>
+			<nav id="site-nav" x-show="shown" x-cloak x-transition:enter="transition duration-200 ease-out motion-reduce:transition-none" x-transition:enter-start="opacity-0 -translate-y-1" x-transition:enter-end="opacity-100 translate-y-0" x-transition:leave="transition duration-150 ease-out motion-reduce:transition-none" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0" class="mt-4 flex flex-col gap-y-1 border-y border-zinc-200 sm:mt-5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-x-6 dark:border-night-800" aria-label="Hauptnavigation">
+				<ul class="flex flex-col sm:flex-row sm:flex-wrap sm:gap-x-6">
+					<li><a href="/" n:attr="aria-current: $current === '/' ? 'page'" class="nav-link"><span>Start</span></a></li>
+					<li><a href="/archiv" n:attr="aria-current: $current === '/archiv' ? 'page'" class="nav-link"><span>Archiv</span></a></li>
+					{foreach $navPages as $navPage}<li><a href="/{$navPage->slug}" n:attr="aria-current: $current === '/' . $navPage->slug ? 'page'" class="nav-link"><span>{$navPage->title}</span></a></li>{/foreach}
+					<li><a href="/feed" class="nav-link"><span>Feed</span></a></li>
+				</ul>
+				{if $site['show_search']}
+				<form action="/suche" method="get" role="search" class="nav-search">
+					<label for="q" class="sr-only">Suche</label>
+					<button type="submit">{icon('search', 'size-4')}<span class="sr-only">Suchen</span></button>
+					<input type="search" id="q" name="q" value="{$q}" placeholder="Suchen …">
+				</form>
+				{/if}
+				<div class="mb-2 -ml-2.5 flex items-center sm:my-1 sm:-mr-2.5 sm:ml-0">
+					<button type="button" data-theme-toggle hidden aria-label="Farbschema wechseln" class="theme-toggle"><span data-theme-icon="light" hidden>{icon('sun')}</span><span data-theme-icon="dark" hidden>{icon('moon')}</span><span data-theme-icon="system" hidden>{icon('monitor')}</span></button>
+					{if $site['sidebar'] === 'right'}<button type="button" x-data="aside" @click="toggle" :aria-expanded="open" aria-controls="sidebar" :title="label" class="side-toggle">{icon('panel-right')}<span class="sr-only" x-text="label">Seitenleiste ausblenden</span></button>{/if}
+				</div>
+			</nav>
+		</header>
+		<div class="page-grid">
+			<main id="main" tabindex="-1" class="min-w-0 focus:outline-none">
+				{block content}{/block}
+			</main>
+			{if $site['sidebar'] === 'right'}{include '_sidebar.latte'}{/if}
+		</div>
+		<footer class="mt-16 space-y-1 border-t border-zinc-200 py-6 text-sm text-zinc-600 dark:border-night-800 dark:text-night-400">
+			<div class="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+				<p>© {date('Y')} {$site['title']}</p>
+				{if $footerPages || $site['contact_email'] !== ''}
+				<ul class="flex flex-wrap gap-x-5">
+					{foreach $footerPages as $footerPage}<li><a href="/{$footerPage->slug}" class="line-link py-1">{$footerPage->title}</a></li>{/foreach}
+					{if $site['contact_email'] !== ''}<li><a href="mailto:{$site['contact_email']}" class="line-link py-1">Kontakt</a></li>{/if}
+				</ul>
+				{/if}
+			</div>
+			{if $site['footer_text'] !== ''}<p>{$site['footer_text']}</p>{/if}
+			{$footerExtra|noescape}
+		</footer>
+	</div>
+	<div class="float">
+		<a href="#top" x-data="totop" :class="state" title="Nach oben" class="to-top">{icon('arrow-up')}<span class="sr-only">Nach oben</span></a>
+		<a href="/admin" rel="nofollow" data-dashboard hidden class="float-link">{icon('layout-dashboard', 'size-4')}Dashboard</a>
+	</div>
+</body>
+</html>

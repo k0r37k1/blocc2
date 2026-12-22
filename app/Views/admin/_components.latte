@@ -1,0 +1,66 @@
+{* Wiederverwendbare Bausteine für alle Admin-Seiten: {import '_components.latte'} und dann {include field, ...} *}
+
+{* Beschriftung, Feld, Hinweis und Fehler als eine Einheit; Verknüpfung per aria-describedby ergibt sich aus den Angaben. *}
+{define field $id, $label, $value = '', $type = 'text', $hint = null, $error = null, $attrs = [], $class = ''}
+	{var $described = trim(($hint ? $id . '-hint ' : '') . ($error ? $id . '-error' : ''))}
+	{var $all = $attrs + ['aria-describedby' => $described !== '' ? $described : null, 'aria-invalid' => $error ? 'true' : null]}
+	<div>
+		<label for="{$id}" class="label">{$label}</label>
+		<input type="{$type}" id="{$id}" name="{$id}" value="{$value}" n:attr="$all" class="field {$class}">
+		{if $hint}<p id="{$id}-hint" class="hint">{$hint}</p>{/if}
+		{if $error}<p id="{$id}-error" class="error">{$error}</p>{/if}
+	</div>
+{/define}
+
+{define area $id, $label, $value = '', $hint = null, $error = null, $attrs = [], $class = ''}
+	{var $described = trim(($hint ? $id . '-hint ' : '') . ($error ? $id . '-error' : ''))}
+	{var $all = $attrs + ['aria-describedby' => $described !== '' ? $described : null, 'aria-invalid' => $error ? 'true' : null]}
+	<div>
+		<label for="{$id}" class="label">{$label}</label>
+		<textarea id="{$id}" name="{$id}" n:attr="$all" class="field {$class}">{$value}</textarea>
+		{if $hint}<p id="{$id}-hint" class="hint">{$hint}</p>{/if}
+		{if $error}<p id="{$id}-error" class="error">{$error}</p>{/if}
+	</div>
+{/define}
+
+{* Passwortfeld mit Anzeigen-Knopf. $model ist der Name im umgebenden x-data (x-model). Ohne Skript bleibt es ein gewöhnliches Passwortfeld. *}
+{define passwordField $id, $label, $model, $autocomplete, $attrs = []}
+	{var $all = $attrs + ['autocomplete' => $autocomplete, 'x-model' => $model]}
+	<div>
+		<label for="{$id}" class="label">{$label}</label>
+		<div x-data="reveal" class="relative mt-1">
+			<input type="password" :type="type" id="{$id}" name="{$id}" required n:attr="$all" class="field mt-0 pr-12">
+			<button type="button" @click="toggle" :aria-pressed="shown" class="absolute inset-y-0 right-0 inline-flex w-11 items-center justify-center rounded-r-lg text-zinc-600 hover:text-zinc-900 dark:text-night-200 dark:hover:text-night-100">
+				<span x-show="!shown">{icon('eye')}</span><span x-show="shown" x-cloak>{icon('eye-off')}</span>
+				<span class="sr-only" x-text="label">Passwort anzeigen</span>
+			</button>
+		</div>
+	</div>
+{/define}
+
+{* Zweiter Faktor: Code aus der App, ersatzweise einer der gespeicherten Codes. *}
+{define secondFactor}
+	<div class="space-y-3">
+		<div>
+			<label for="code" class="label">Code aus der Authenticator-App</label>
+			<input type="text" id="code" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{l}6{r}" maxlength="6" class="field max-w-48 tabular-nums tracking-widest">
+		</div>
+		<details>
+			<summary class="cursor-pointer text-sm text-zinc-700 underline underline-offset-2 dark:text-night-200">Handy nicht zur Hand?</summary>
+			<div class="mt-3">
+				<label for="recovery" class="label">Recovery-Code</label>
+				<input type="text" id="recovery" name="recovery" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20" placeholder="ABCD-EFGH-IJKL" aria-describedby="recovery-hint" class="field">
+				<p id="recovery-hint" class="hint">Einer der Codes, die du beim Einrichten gespeichert hast. Jeder gilt einmal. Das Feld für den App-Code bleibt dann leer.</p>
+			</div>
+		</details>
+	</div>
+{/define}
+
+{* Leiste am Ende eines Formulars: Hinweis auf ungespeicherte Änderungen (braucht x-data="dirty" am Formular), Abbrechen, Speichern. *}
+{define actions $cancel, $icon = 'save'}
+	<div class="action-bar">
+		<p x-show="changed" x-cloak aria-live="polite" class="mr-auto flex items-center gap-2 text-sm text-zinc-700 dark:text-night-200">{icon('pencil', 'size-4')}Ungespeicherte Änderungen</p>
+		<a href="{$cancel}" class="link">Abbrechen</a>
+		<button type="submit" class="btn btn-primary">{icon($icon, 'size-4')}Speichern</button>
+	</div>
+{/define}

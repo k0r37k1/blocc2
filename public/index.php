@@ -1,0 +1,190 @@
+<?php declare(strict_types=1);
+
+use Blocc\Controllers\Admin\Context;
+use Blocc\Controllers\AdminController;
+use Blocc\Controllers\BlogController;
+use Blocc\Core\AtomicFile;
+use Blocc\Core\Hooks;
+use Blocc\Core\Kernel;
+use Blocc\Core\Mail;
+use Blocc\Core\Modules;
+use Blocc\Core\PageCache;
+use Blocc\Core\Request;
+use Blocc\Core\Response;
+use Blocc\Core\Session;
+use Blocc\Core\SiteUrl;
+use Blocc\Core\Upload;
+use Blocc\Models\Auth;
+use Blocc\Models\Backup;
+use Blocc\Models\CustomCode;
+use Blocc\Models\LoginThrottle;
+use Blocc\Models\MailSettings;
+use Blocc\Models\Media;
+use Blocc\Models\PageRepository;
+use Blocc\Models\PostRepository;
+use Blocc\Models\Settings;
+use Blocc\Models\Update;
+use Blocc\Views\Markdown;
+use Blocc\Views\Templates;
+
+$root = dirname(__DIR__);
+require $root . '/vendor/autoload.php';
+
+$config = require $root . '/config/site.php';
+if (is_file($root . '/config/local.php')) {
+    $config = array_replace($config, require $root . '/config/local.php');
+}
+// Vom Betreiber im Admin geänderte Werte (content/settings.json) liegen über den Standardwerten.
+$settings = new Settings($root . '/content/settings.json', $config);
+/** @var array{title: string, tagline: string, url: string, lang: string, timezone: string, per_page: int, debug: bool, theme: string, accent: string, accent_dark: string, footer_text: string, contact_email: string, author: string, bio: string, avatar: string, logo: string, logo_dark: string, website: string, github: string, linkedin: string, x: string, youtube: string, instagram: string, toc_min: int, related_count: int, reading_time: bool, sidebar: string, reading_width: int, font_size: int, body_font: string, show_search: bool, admin_auth?: bool} $config */
+$config = array_replace($config, $settings->all());
+
+// Adresse des Blogs: fest in config/local.php oder automatisch. Automatisch zählt die Adresse, unter der sich der Betreiber zuletzt angemeldet hat;
+// der Host-Kopf fremder Besucher landet so nie im Seiten-Cache oder in Mails.
+$fixedUrl = $config['url'];
+$urlFile = $root . '/storage/url.txt';
+$requestUrl = SiteUrl::fromRequest($_SERVER);
+$knownUrl = is_file($urlFile) ? (string) file_get_contents($urlFile) : '';
+$isAdminRequest = preg_match('#^/admin(/|$)#', (string) parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH)) === 1;
+if ($fixedUrl === '') {
+    $config['url'] = $isAdminRequest || $knownUrl === '' ? $requestUrl : $knownUrl;
+}
+date_default_timezone_set($config['timezone']);
+
+// Nie Fehlertexte in die Antwort (zerstört Header und leakt Pfade); stattdessen ins Log. Deprecations sind zur Laufzeit nicht handlungsrelevant.
+ini_set('display_errors', '0');
+ini_set('log_errors', '1');
+error_reporting($config['debug'] ? E_ALL : E_ALL & ~E_DEPRECATED);
+
+$config['assets'] = ['url' => '/assets/classic.css', 'file' => __DIR__ . '/assets/classic.css'];
+$cssUrl = $config['assets']['url'] . (is_file($config['assets']['file']) ? '?v=' . substr((string) md5_file($config['assets']['file']), 0, 8) : '');
+// Zugang abschalten (config/local.php: 'admin_auth' => false) geht nur für localhost; sonst bleibt die Anmeldung Pflicht.
+$isLocal = in_array(parse_url($config['url'], PHP_URL_HOST), ['localhost', '127.0.0.1'], true);
+$authRequired = ($config['admin_auth'] ?? true) !== false || !$isLocal || $fixedUrl === ''; // nur mit fester Adresse: der Host-Kopf ist fälschbar
+$posts = fn (): PostRepository => new PostRepository($root . '/content/posts');
+$pages = fn (): PageRepository => new PageRepository($root . '/content/pages');
+$media = fn (): Media => new Media(__DIR__ . '/uploads');
+$custom = new CustomCode(__DIR__ . '/assets');
+// Module (modules/<name>/module.php) melden ihre Erweiterungen an; ein kaputtes Modul wird übersprungen und ins Log geschrieben.
+$hooks = new Hooks();
+$modules = new Modules($root . '/modules');
+$modules->load($hooks);
+foreach ($modules->errors() as $moduleError) {
+    error_log($moduleError);
+}
+$pageCache = new PageCache($root . '/storage/cache/pages');
+$mailbox = new MailSettings($root . '/storage/auth/mail.json');
+
+$app = fn (): BlogController => new BlogController(
+    $posts(),
+    $pages(),
+    $media(),
+    new Markdown(parse_url($config['url'], PHP_URL_HOST) ?: ''),
+    Templates::engine($root . '/themes/classic', $root . '/storage/cache/latte', autoRefresh: $config['debug']),
+    $config,
+    hooks: $hooks,
+    custom: $custom,
+);
+
+$kernel = new Kernel(
+    $pageCache,
+    $app,
+    cacheEnabled: !$config['debug'] && ($fixedUrl !== '' || $knownUrl !== ''),
+    adminFactory: fn (): AdminController => new AdminController(new Context(
+        $posts(),
+        $pages(),
+        new Markdown(parse_url($config['url'], PHP_URL_HOST) ?: ''),
+        $media(),
+        new Backup([
+            'public/assets/eigen.css' => __DIR__ . '/assets/eigen.css',
+            'public/assets/eigen.js' => __DIR__ . '/assets/eigen.js',
+            'content/posts' => $root . '/content/posts',
+            'content/pages' => $root . '/content/pages',
+            'content/settings.json' => $root . '/content/settings.json',
+            'public/uploads' => __DIR__ . '/uploads',
+        ]),
+        $custom,
+        new Auth($root . '/storage/auth/admin.json', new LoginThrottle($root . '/storage/auth/throttle.json')),
+        $pageCache,
+        $settings,
+        Templates::engine($root . '/app/Views/admin', $root . '/storage/cache/admin-latte', autoRefresh: $config['debug']),
+        $config,
+        $cssUrl,
+        $authRequired,
+        preview: fn (string $slug): ?Response => $app()->preview($slug),
+        hooks: $hooks,
+        mail: fn (string $to, string $subject, string $text, ?array $smtp = null): ?string => Mail::send($to, $subject, $text, $config['url'], $smtp ?? $mailbox->get(), $isLocal ? $root . '/storage/mail.txt' : null),
+        update: new Update($root),
+        mailbox: $mailbox,
+    )),
+);
+
+$method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+$uri = $_SERVER['REQUEST_URI'] ?? '/';
+$path = parse_url($uri, PHP_URL_PATH);
+
+if ($isAdminRequest) {
+    $sessionDir = $root . '/storage/sessions'; // eigener Ordner: das gemeinsame /tmp von Shared Hosting ist kein guter Ort für Sessions
+    is_dir($sessionDir) || mkdir($sessionDir, 0700, true);
+    session_save_path($sessionDir);
+    session_name('blocc2');
+    session_set_cookie_params([
+        'lifetime' => 0,
+        'path' => '/admin',
+        'secure' => str_starts_with($config['url'], 'https://'),
+        'httponly' => true,
+        'samesite' => 'Strict',
+    ]);
+    ini_set('session.use_strict_mode', '1');
+    ini_set('session.use_only_cookies', '1');
+    // PHP räumt sonst schon nach 24 Minuten auf, der Admin erlaubt 30 Minuten Leerlauf; manche Hosts räumen eigene Ordner gar nicht auf.
+    ini_set('session.gc_maxlifetime', '1800');
+    ini_set('session.gc_probability', '1');
+    ini_set('session.gc_divisor', '100');
+    session_start();
+
+    $session = new Session($_SESSION);
+    $response = $kernel->admin(new Request(
+        $method,
+        (string) $path,
+        array_filter($_POST, is_string(...)),
+        LoginThrottle::client($_SERVER['REMOTE_ADDR'] ?? ''),
+        time(),
+        $session,
+        array_filter($_GET, is_string(...)),
+        Upload::fromFiles($_FILES, is_uploaded_file(...)),
+        cut: $method === 'POST' && $_POST === [] && $_FILES === [] && (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 0,
+    ));
+
+    if ($fixedUrl === '' && ($session->data['admin'] ?? false) === true && $requestUrl !== $knownUrl) {
+        AtomicFile::write($urlFile, $requestUrl);
+        $pageCache->clear();
+    }
+    if ($session->destroy) {
+        $_SESSION = [];
+        session_destroy();
+    } else {
+        if ($session->regenerate) {
+            session_regenerate_id(true);
+        }
+        $_SESSION = $session->data;
+    }
+    session_write_close();
+} else {
+    $response = $kernel->handle($method, $uri, $_SERVER['HTTP_IF_NONE_MATCH'] ?? null);
+}
+
+http_response_code($response->status);
+foreach ($response->headers as $name => $value) {
+    header("$name: $value");
+}
+if ($response->file !== null && ($handle = fopen($response->file, 'rb')) !== false) {
+    unlink($response->file); // offen bleibt sie lesbar, und auch nach einem Abbruch liegt nichts herum
+    while (ob_get_level() > 0) {
+        ob_end_clean();
+    }
+    set_time_limit(0);
+    fpassthru($handle);
+} else {
+    echo $response->body;
+}

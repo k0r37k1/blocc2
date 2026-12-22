@@ -1,0 +1,11 @@
+<?php declare(strict_types=1);
+
+// Als config/local.php kopieren und nur die Zeilen einschalten, die du brauchst.
+return [
+    // Feste Adresse des Blogs, ohne Schrägstrich am Ende (sonst zählt die Adresse der letzten Anmeldung im Dashboard):
+    // 'url' => 'https://example.org',
+
+    // Nur zum Entwickeln, zusammen mit 'url' => 'http://localhost:8080':
+    // 'debug' => true,
+    // 'admin_auth' => false, // Dashboard ohne Anmeldung, geht nur mit localhost
+];

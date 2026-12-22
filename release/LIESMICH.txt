@@ -1,0 +1,44 @@
+BLOCC 2
+
+NEU EINRICHTEN (blocc2_full.zip)
+1. ZIP entpacken und den Inhalt des Ordners "blocc2" auf den Webspace kopieren.
+   Wichtig: auch die versteckten Dateien, die mit einem Punkt beginnen (.htaccess).
+2. Wenn der Host es erlaubt, das Webverzeichnis auf den Unterordner "public" stellen.
+   Sonst leitet die .htaccess alles dorthin weiter (Apache).
+3. Blog im Browser oeffnen, /admin aufrufen, mit admin / password anmelden
+   und gleich den eigenen Login festlegen.
+
+Noetig: PHP 8.5 oder neuer mit mbstring, gd, zip und sodium. Blocc 2 gehoert in das
+Hauptverzeichnis einer Domain oder Subdomain, nicht in einen Unterordner.
+Alle PHP-Pakete liegen fertig in vendor/, zum Betrieb braucht es Composer nicht.
+Wer es trotzdem benoetigt: composer.phar, composer.json und composer.lock liegen bei
+(Aufruf: php composer.phar).
+
+UPDATE (blocc2_update.zip)
+Das Paket enthaelt nur die Dateien, die sich seit der Version davor geaendert
+haben. Spiele Updates deshalb der Reihe nach ein und lass keine Version aus.
+Vorher im Dashboard unter Setup ein Backup herunterladen.
+
+Weg 1, im Dashboard: Setup > Update, ZIP auswaehlen, Passwort eingeben.
+   Das Dashboard prueft die Signatur, nimmt nur echte, unveraenderte Pakete und
+   sagt Bescheid, wenn das Update nicht zu deiner Version passt.
+   PHP braucht dafuer Schreibrechte in den Ordnern des Blogs (meist 755); was
+   fehlt, steht unter Setup.
+Weg 2, von Hand (ohne Pruefung, nimm nur Pakete aus sicherer Quelle):
+   ZIP entpacken und den Inhalt per FTP ueber das Blog kopieren
+   (Ordner zusammenfuehren, Dateien ueberschreiben). Danach den Ordner
+   storage/cache loeschen.
+   ACHTUNG auf dem Mac: Der Finder ersetzt beim Kopieren ganze Ordner. Damit
+   waeren alle Dateien weg, die nicht im Update liegen, auch deine Bilder. Nimm dort "Zusammenfuehren" oder Weg 1.
+
+Beitraege, Seiten, Bilder, Einstellungen, Custom Code und Login sind im Update
+nicht enthalten und bleiben, wie sie sind. Den vorigen Stand legt Weg 1 in
+storage/update/old ab.
+
+MAILS (Passwort vergessen, Aenderungen bestaetigen)
+Ohne weitere Angaben verschickt der Webspace die Mails selbst. Zuverlaessiger ist
+dein eigenes Postfach: Dashboard > Setup > Mailversand.
+
+PASSWORT WEG UND KEINE MAIL?
+Per FTP die Datei storage/auth/admin.json loeschen. Dann gilt wieder
+admin / password, und du legst sofort einen neuen Login fest.

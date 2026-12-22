@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# Baut das Theme-CSS (Tailwind v4 Standalone, kein Node nötig). Läuft nur auf dem Dev-Rechner; auf den Host kommt nur public/assets/*.css.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+bin/fetch-tailwind
+.tools/tailwindcss -i themes/classic/src/theme.css -o public/assets/classic.css --minify
+ls -l public/assets/classic.css | awk '{print "classic.css: " $5 " Bytes"}'
+gzip -9 -c public/assets/classic.css | wc -c | awk '{print "  gzip: " $1 " Bytes"}'

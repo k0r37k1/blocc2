@@ -1,0 +1,24 @@
+{layout 'layout.latte'}
+{import '_components.latte'}
+{block content}
+<div class="panel mx-auto mt-10 max-w-sm p-6">
+	<h1 class="page-title">Neues Passwort</h1>
+	<p class="mt-2 text-sm">Gibt es den Login, ist jetzt ein Code per Mail unterwegs. Er gilt 15 Minuten. Schau auch im Spam-Ordner nach.</p>
+{if $errors !== []}
+<div role="alert" class="notice notice-error mt-4">
+	{icon('triangle-alert', 'mt-0.5 size-5')}
+	<div class="min-w-0 flex-1">
+	<ul class="list-disc space-y-1 pl-5">{foreach $errors as $error}<li>{$error}</li>{/foreach}</ul>
+	</div>
+</div>
+{/if}
+	<form method="post" action="/admin/reset" class="mt-5 space-y-4">
+		<input type="hidden" name="csrf" value="{$csrf}">
+		{include field id: 'code', label: 'Code aus der Mail', attrs: ['required' => true, 'autocomplete' => 'one-time-code', 'autocapitalize' => 'characters', 'spellcheck' => 'false', 'maxlength' => 20, 'placeholder' => 'ABCD-EFGH-IJKL']}
+		{include field id: 'new', label: 'Neues Passwort', type: 'password', hint: 'Mindestens 12 Zeichen.', attrs: ['required' => true, 'minlength' => 12, 'autocomplete' => 'new-password']}
+		{include field id: 'confirm', label: 'Neues Passwort wiederholen', type: 'password', attrs: ['required' => true, 'autocomplete' => 'new-password']}
+		<button type="submit" class="btn btn-primary w-full">{icon('key-round', 'size-4')}Passwort festlegen</button>
+	</form>
+	<p class="mt-4 text-sm"><a href="/admin/forgot" class="link">Neuen Code anfordern</a></p>
+</div>
+{/block}

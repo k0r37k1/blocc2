@@ -1,0 +1,58 @@
+<aside id="sidebar" aria-label="Seitenleiste">
+<div class="side-inner">
+	{* Beiträge stellen den Autor schon unter dem Text vor. *}
+	{if !($ogType === 'article' && $site['author'] !== '') && ($site['author'] !== '' || $site['bio'] !== '' || $sidebar['avatar'])}
+	<section aria-labelledby="author-title">
+		{if $sidebar['avatar']}<img src="{$sidebar['avatar']['src']}" srcset="{$sidebar['avatar']['srcset']}" sizes="72px" width="72" height="72" alt="" class="mb-3 size-18 rounded-full object-cover">{/if}
+		<h2 id="author-title" class="side-title">{icon('user', 'size-4')}{$site['author'] !== '' ? $site['author'] : 'Über mich'}</h2>
+		{if $site['bio'] !== ''}<p>{$site['bio']}</p>{/if}
+		<ul class="mt-2">
+			{foreach networks() as $key => [$label, $ico]}
+			{if $site[$key] !== ''}<li><a href="{$site[$key]}" rel="me noopener" class="side-link gap-2">{icon($ico, 'size-4')}<span class="line">{$label}</span></a></li>{/if}
+			{/foreach}
+		</ul>
+	</section>
+	{/if}
+	{if $current !== '/'}
+	<section>
+		<h2 class="side-title">{icon('clock', 'size-4')}Neueste Beiträge</h2>
+		<ul>
+			{foreach $sidebar['recent'] as $recent}
+			<li><a href="/blog/{$recent->slug}" class="side-link"><span class="line">{$recent->title}</span></a></li>
+			{/foreach}
+		</ul>
+	</section>
+	{/if}
+	{if $sidebar['categories']}
+	<section>
+		<h2 class="side-title">{icon('folder', 'size-4')}Kategorien</h2>
+		<ul>
+			{foreach $sidebar['categories'] as $category}
+			<li class="side-row"><a href="/kategorie/{$category['slug']}" class="side-link line-link">{$category['name']}</a><span class="side-count">{$category['count']}</span></li>
+			{/foreach}
+		</ul>
+	</section>
+	{/if}
+	{if $sidebar['tags']}
+	<section>
+		<h2 class="side-title">{icon('tag', 'size-4')}Tags</h2>
+		<ul class="tag-list mt-3">
+			{foreach $sidebar['tags'] as $tag}
+			<li><a href="/tag/{$tag['slug']}" class="tag-link">{$tag['name']}</a></li>
+			{/foreach}
+		</ul>
+	</section>
+	{/if}
+	{if $sidebar['years']}
+	<section>
+		<h2 class="side-title">{icon('archive', 'size-4')}Archiv</h2>
+		<ul>
+			{foreach $sidebar['years'] as $year => $count}
+			<li class="side-row"><a href="/archiv#{$year}" class="side-link line-link">{$year}</a><span class="side-count">{$count}</span></li>
+			{/foreach}
+		</ul>
+	</section>
+	{/if}
+	{if $sidebarExtra !== ''}{$sidebarExtra|noescape}{/if}
+</div>
+</aside>

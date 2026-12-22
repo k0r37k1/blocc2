@@ -1,0 +1,2 @@
+# Zugangsdaten, Sitzungen und Caches: nie von außen erreichbar.
+Require all denied

@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Packt nur die Dateien, die sich gegenüber einer älteren Version geändert haben, mit ihrer Ordnerstruktur.
+# Aufruf: bin/pack-update <unterschriebener programmordner> <signature.txt der älteren version> <ziel.zip>
+set -euo pipefail
+out=$(cd "$(dirname "$3")" && pwd)/$(basename "$3")
+old=$(cd "$(dirname "$2")" && pwd)/$(basename "$2")
+rm -f "$out"
+cd "$1"
+{ awk 'FNR == 1 { next } NR == FNR { seen[$0]; next } !($0 in seen) { print substr($0, 67) }' "$old" signature.txt; echo signature.txt; } | zip -9qX "$out" -@

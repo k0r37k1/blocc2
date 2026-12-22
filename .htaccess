@@ -1,0 +1,10 @@
+# Nur für Hosts, bei denen der Projektordner selbst das Webverzeichnis ist und sich das nicht ändern lässt:
+# Alles wird nach public/ weitergeleitet, app/, content/, storage/ usw. sind so von außen nicht erreichbar.
+# Besser: das Webverzeichnis des Hosts auf public/ stellen.
+Options -Indexes
+
+<IfModule mod_rewrite.c>
+	RewriteEngine On
+	RewriteCond %{REQUEST_URI} !^/public/
+	RewriteRule ^(.*)$ public/$1 [L]
+</IfModule>

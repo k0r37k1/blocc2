@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+<style>.bg{fill:#075985}.fg{fill:#fff}.vein{stroke:#075985;stroke-width:1.6;fill:none;stroke-linecap:round}@media (prefers-color-scheme:dark){.bg{fill:#d4a278}.fg{fill:#232323}.vein{stroke:#d4a278}}</style>
+<rect class="bg" width="32" height="32" rx="7"/>
+<path class="fg" d="M16 5.5c5.2 3.1 8.5 7.4 8.5 12.5a8.5 8.5 0 0 1-17 0c0-5.100 3.300-9.400 8.500-12.500Z"/>
+<path class="vein" d="M16 11v15M16 17l-3.500-3M16 21l4-3.500"/>
+</svg>

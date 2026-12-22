@@ -1,0 +1,31 @@
+{layout 'layout.latte'}
+{import '_components.latte'}
+{block content}
+<h1 class="page-title">Custom Code</h1>
+<p id="code-hint" class="page-lead">Eigenes CSS und JavaScript, das auf jeder öffentlichen Seite geladen wird. Es liegt als Datei in <code>public/assets</code>, nicht im Seitentext. Leer lassen schaltet es ab. Einrücken mit Strg+] und Strg+[ (die Tab-Taste springt wie überall zum nächsten Feld).</p>
+{if $saved}<div role="status" x-data="flash" x-show="visible" x-transition.opacity.duration.200ms class="notice notice-ok mt-4">{icon('circle-check', 'mt-0.5 size-5')}<div class="flex-1">Gespeichert.</div><button type="button" @click="hide" class="notice-close">{icon('x', 'size-4')}<span class="sr-only">Hinweis schließen</span></button></div>{/if}
+{if $errors !== []}
+<div role="alert" class="notice notice-error mt-4">
+	{icon('triangle-alert', 'mt-0.5 size-5')}
+	<div class="min-w-0 flex-1">
+	<ul class="list-disc space-y-1 pl-5">{foreach $errors as $error}<li>{$error}</li>{/foreach}</ul>
+	</div>
+</div>
+{/if}
+<form method="post" action="/admin/code" x-data="dirty" @input="mark" @change="mark" @submit="send" class="mt-6 space-y-6">
+	<input type="hidden" name="csrf" value="{$csrf}">
+	<div>
+		<label for="css" class="label">CSS</label>
+		<textarea id="css" name="css" rows="14" spellcheck="false" autocomplete="off" aria-describedby="code-hint" data-editor="css" aria-invalid="{$errors !== [] && strlen($v['css']) > 100000 ? 'true' : 'false'}" class="field font-mono text-sm">{$v['css']}</textarea>
+	</div>
+	<div>
+		<label for="js" class="label">JavaScript</label>
+		<textarea id="js" name="js" rows="14" spellcheck="false" autocomplete="off" aria-describedby="code-hint" data-editor="javascript" aria-invalid="{$errors !== [] && strlen($v['js']) > 100000 ? 'true' : 'false'}" class="field font-mono text-sm">{$v['js']}</textarea>
+	</div>
+	{include actions cancel: '/admin'}
+</form>
+{/block}
+
+{block scripts}
+<script src="/assets/editor.js" defer></script>
+{/block}

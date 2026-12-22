@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# Caches leeren: nötig, wenn Dateien in content/, themes/, app/Views/ oder modules/ von Hand geändert wurden (der Admin leert den Seiten-Cache selbst).
+set -euo pipefail
+cd "$(dirname "$0")/.."
+rm -rf storage/cache/pages storage/cache/latte storage/cache/admin-latte
+echo "Cache geleert."

@@ -1,0 +1,27 @@
+#!/usr/bin/env php
+<?php declare(strict_types=1);
+
+// Verkleinert vendor/ im Paket, damit das Update auch bei 2 MB Upload-Grenze passt. Lizenzen bleiben.
+// Seltene Sprachen der Code-Hervorhebung werden leere Grammatiken: Ihr Code erscheint ohne Farben, nichts bricht.
+$vendor = rtrim($argv[1] ?? '', '/');
+$phiki = "$vendor/phiki/phiki/resources";
+is_dir($phiki) || exit(1);
+$keep = ['apache', 'bat', 'c', 'cpp', 'cpp-macro', 'csharp', 'css', 'csv', 'dart', 'diff', 'docker', 'dotenv', 'git-commit', 'go', 'graphql', 'html', 'html-derivative',
+    'http', 'ini', 'java', 'javascript', 'json', 'jsonc', 'jsx', 'kotlin', 'latte', 'log', 'lua', 'make', 'markdown', 'nginx', 'perl', 'php', 'powershell', 'python', 'regexp', 'ruby',
+    'rust', 'scss', 'shellscript', 'shellsession', 'sql', 'swift', 'toml', 'tsx', 'twig', 'txt', 'typescript', 'vue', 'xml', 'yaml'];
+foreach (glob("$phiki/grammars/*.json") ?: [] as $file) {
+    $grammar = json_decode((string) file_get_contents($file), true);
+    if (!in_array(basename($file, '.json'), $keep, true)) {
+        $grammar = ['name' => $grammar['name'] ?? basename($file, '.json'), 'scopeName' => $grammar['scopeName'], 'patterns' => []];
+    }
+    file_put_contents($file, json_encode($grammar, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
+}
+foreach (glob("$phiki/themes/*.json") ?: [] as $file) {
+    in_array(basename($file), ['github-light.json', 'github-dark.json'], true) || unlink($file);
+}
+foreach (glob("$vendor/phpmailer/phpmailer/language/*.php") ?: [] as $file) {
+    str_ends_with($file, '-de.php') || unlink($file);
+}
+foreach (glob("$vendor/*/*/{*.md,package*.json,phpunit.xml,phpstan.neon,testbench.yaml}", GLOB_BRACE) ?: [] as $file) {
+    stripos(basename($file), 'license') === 0 || unlink($file);
+}

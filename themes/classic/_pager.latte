@@ -1,0 +1,7 @@
+{if $pager['pages'] > 1}
+<nav class="turn mt-4 flex items-center justify-between gap-6" aria-label="Seiten">
+	{if $pager['prev']}<a href="{$pager['prev']}" rel="prev" class="turn-link">{icon('arrow-left', 'size-4 nudge-left')}<span class="line">Neuere Beiträge</span></a>{else}<span></span>{/if}
+	<span class="turn-note hidden tabular-nums sm:inline">Seite {$pager['page']} von {$pager['pages']}</span>
+	{if $pager['next']}<a href="{$pager['next']}" rel="next" class="turn-link"><span class="line">Ältere Beiträge</span>{icon('arrow-right', 'size-4 nudge-right')}</a>{else}<a href="/archiv" class="turn-link"><span class="line">Alle Beiträge im Archiv</span>{icon('arrow-right', 'size-4 nudge-right')}</a>{/if}
+</nav>
+{/if}

@@ -1,0 +1,7 @@
+{layout 'layout.latte'}
+{block content}
+<article class="max-w-(--measure) [font-size:var(--entry-size)]">
+	<h1 class="font-serif text-4xl leading-[1.15] font-bold tracking-tight text-balance">{$page->title}</h1>
+	<div class="entry mt-8">{$html|noescape}</div>
+</article>
+{/block}

@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Baut public/assets/editor.js (CodeMirror 6) aus editor/src. Nur nötig, wenn der Editor geändert wird; das Ergebnis liegt im Projekt.
+set -euo pipefail
+cd "$(dirname "$0")/../editor"
+npm install --no-audit --no-fund --silent
+npx esbuild src/main.js --bundle --minify --format=iife --target=es2020 --legal-comments=none --outfile=../public/assets/editor.js
+gzip -c ../public/assets/editor.js | wc -c | xargs printf "editor.js gzip: %s Bytes\n"
+cp node_modules/@alpinejs/csp/dist/cdn.min.js ../public/assets/alpine.js
+node build-icons.mjs
+node build-licenses.mjs

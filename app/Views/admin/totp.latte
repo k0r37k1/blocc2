@@ -1,0 +1,60 @@
+{layout 'layout.latte'}
+{import '_components.latte'}
+{block content}
+<div class="mx-auto max-w-2xl">
+<h1 class="page-title">Zwei-Faktor-Authentifizierung</h1>
+<p class="page-lead">Zusätzlich zum Passwort fragt die Anmeldung einen Code ab, den eine App auf deinem Handy alle 30 Sekunden neu erzeugt. Ein gestohlenes Passwort allein reicht dann nicht.</p>
+{if $saved}<div role="status" x-data="flash" x-show="visible" x-transition.opacity.duration.200ms class="notice notice-ok mt-4">{icon('circle-check', 'mt-0.5 size-5')}<div class="flex-1">Die Zwei-Faktor-Authentifizierung ist {$enabled ? 'eingeschaltet' : 'ausgeschaltet'}.</div><button type="button" @click="hide" class="notice-close">{icon('x', 'size-4')}<span class="sr-only">Hinweis schließen</span></button></div>{/if}
+{foreach $errors as $error}<p role="alert" class="notice notice-error mt-4">{icon('triangle-alert', 'mt-0.5 size-5')}<span>{$error}</span></p>{/foreach}
+{if $codes}
+<section class="panel mt-6" aria-labelledby="codes-title">
+	<h2 id="codes-title" class="section-title">Eingeschaltet. Jetzt Recovery-Codes sichern</h2>
+	<p class="mt-1 text-sm">Damit kommst du ins Blog, wenn dein Handy weg ist. Jeder Code gilt einmal. <strong>Sie werden nur jetzt gezeigt</strong>: Speichere sie im Passwort-Manager oder drucke sie aus.</p>
+	<ul class="mt-4 grid gap-x-8 gap-y-1 font-mono text-base select-all sm:grid-cols-2">{foreach $codes as $c}<li>{$c}</li>{/foreach}</ul>
+	<div class="mt-5 flex flex-wrap items-center gap-4">
+		<button type="button" x-data="copy" @click="run" data-text="{implode("\n", $codes)}" class="btn btn-secondary js-only">{icon('copy', 'size-4')}<span x-show="!done">Codes kopieren</span><span x-show="done" x-cloak>Kopiert</span></button>
+		<a href="/admin/setup" class="btn btn-primary">Codes sind gesichert</a>
+	</div>
+</section>
+{elseif $enabled === null}
+<p class="notice notice-error mt-6">{icon('triangle-alert', 'mt-0.5 size-5')}<span>Lege zuerst <a href="/admin/start" class="link">deinen eigenen Login</a> fest, danach kannst du hier umschalten.</span></p>
+{else}
+<form method="post" action="/admin/totp" class="panel mt-6 space-y-6">
+	<input type="hidden" name="csrf" value="{$csrf}">
+	{if $enabled}
+	<div>
+		<h2 class="section-title">Ausschalten</h2>
+		<p class="mt-1 text-sm">Danach genügt das Passwort. Der bisherige Schlüssel und die Recovery-Codes werden gelöscht; zum Wiedereinschalten bekommst du neue.</p>
+		<p class="mt-2 text-sm">{if $left === 0}Es sind keine Recovery-Codes mehr übrig.{else}Noch {$left} {$left === 1 ? 'Recovery-Code' : 'Recovery-Codes'} übrig.{/if} Neue bekommst du, wenn du aus- und wieder einschaltest.</p>
+	</div>
+	{else}
+	<div>
+		<h2 class="section-title">Einrichten</h2>
+		<ol class="mt-2 list-decimal space-y-3 pl-5 text-sm">
+			<li>Öffne eine Authenticator-App, zum Beispiel Authy, Apple Passwörter, 1Password oder Google Authenticator.</li>
+			<li>Füge dort ein Konto hinzu und scanne diesen Code:
+				<div class="mt-3 size-52 overflow-hidden rounded-lg border border-zinc-300 dark:border-night-700">{$qr|noescape}</div>
+				<p class="mt-3">Scannen geht nicht? <a href="{$uri|nocheck}" class="link-text">Auf diesem Gerät in der App öffnen</a> oder diesen Schlüssel eintippen: <code class="mt-1 block text-base break-all select-all">{$secret}</code></p>
+			</li>
+			<li>Gib unten dein Passwort und den Code ein, den die App anzeigt.</li>
+		</ol>
+	</div>
+	{/if}
+	<div>
+		<label for="password" class="label">Passwort</label>
+		<input type="password" id="password" name="password" autocomplete="current-password" required class="field">
+	</div>
+	{if $enabled}
+	{include secondFactor}
+	<button type="submit" class="btn btn-danger">Zwei-Faktor-Authentifizierung ausschalten</button>
+	{else}
+	<div>
+		<label for="code" class="label">Code aus der App</label>
+		<input type="text" id="code" name="code" inputmode="numeric" autocomplete="one-time-code" required class="field max-w-48 tabular-nums tracking-widest">
+	</div>
+	<button type="submit" class="btn btn-primary">{icon('key-round', 'size-4')}Zwei-Faktor-Authentifizierung einschalten</button>
+	{/if}
+</form>
+{/if}
+</div>
+{/block}

@@ -1,0 +1,13 @@
+<?php declare(strict_types=1);
+
+namespace Blocc\Tests;
+
+/** Markup trägt Utility-Klassen; geprüft wird deshalb Ziel und Text, nicht die genaue Attributreihenfolge; dekorative Icons, versteckte Zusatztexte und Zähler im Link zählen nicht. */
+trait LinkAssertions
+{
+    private function assertLink(string $html, string $href, string $text, string $message = ''): void
+    {
+        $pattern = '#<a\b[^>]*\shref="' . preg_quote($href, '#') . '"[^>]*>(?:<svg.*?</svg>)?\s*(?:<span class="(?:nav-label|sr-only|line)">)?' . preg_quote($text, '#') . '(?:</span>)?(?:<span class="sr-only">[^<]*</span>)?(?:<span[^>]*>\d+</span>)?(?:<svg.*?</svg>)?</a>#us';
+        $this->assertMatchesRegularExpression($pattern, $html, $message !== '' ? $message : "Link {$href} «{$text}» fehlt");
+    }
+}

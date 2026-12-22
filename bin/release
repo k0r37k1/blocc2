@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+# Baut dist/blocc2_full.zip (frisches Blog) und dist/blocc2_update.zip (nur geänderte Programmdateien seit der Version davor). Version vorher in version.json hochzählen.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+root=$PWD
+bin/build
+bin/check
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+full=$tmp/blocc2
+mkdir -p "$full"/{public/assets,public/uploads,config,content/pages,storage,modules,themes} dist
+
+# Programm: Liste dessen, was hineindarf. Eigene Inhalte, Zugangsdaten und Custom Code stehen bewusst nicht darin.
+cp -R app vendor composer.json composer.lock "$full/"
+cp -R themes/classic "$full/themes/"
+rm -rf "$full/themes/classic/src"
+cp public/index.php public/favicon.svg "$full/public/"
+for file in public/assets/*; do
+	case $file in */eigen.*) ;; *) cp "$file" "$full/public/assets/" ;; esac
+done
+cp config/site.php config/local.php.example "$full/config/"
+cp version.json LICENSE LICENSE-THIRD-PARTY.txt release/LIESMICH.txt "$full/"
+# Nur entfernen, nichts herunterladen: Entwicklungspakete (PHPUnit, PHPStan) fallen weg.
+COMPOSER_DISABLE_NETWORK=1 php -d error_reporting=0 composer.phar install --no-dev --optimize-autoloader --no-interaction --quiet --working-dir="$full"
+find "$full" -name .DS_Store -delete
+bin/slim-vendor "$full/vendor"
+bin/sign-update "$full"
+
+version=$(php -r 'echo json_decode(file_get_contents("version.json"))->version;')
+versions=release/versions
+mkdir -p "$versions"
+if [ -f "$versions/$version.txt" ] && ! cmp -s <(tail -n +2 "$versions/$version.txt") <(tail -n +2 "$full/signature.txt"); then
+	echo "Achtung: Version $version gab es schon mit anderem Inhalt. Schon verteilt? Dann version.json hochzählen und neu bauen."
+fi
+cp "$full/signature.txt" "$versions/$version.txt"
+# Update = Unterschied zur Version davor. Deren Dateiliste liegt in release/versions und muss aufgehoben werden.
+previous=$(php -r '$v = array_filter(array_map(fn ($f) => basename($f, ".txt"), glob("$argv[1]/*.txt")), fn ($v) => version_compare($v, $argv[2], "<")); usort($v, "version_compare"); echo end($v) ?: "";' "$versions" "$version")
+rm -f dist/blocc2_full.zip dist/blocc2_update.zip
+if [ -n "$previous" ]; then
+	bin/pack-update "$full" "$versions/$previous.txt" dist/blocc2_update.zip
+	php -r 'require $argv[1] . "/vendor/autoload.php"; echo "Update $argv[2] -> ", (new Blocc\Models\Update($argv[1]))->check($argv[1] . "/dist/blocc2_update.zip"), ", Signatur ok\n";' "$root" "$previous"
+	unzip -Z1 dist/blocc2_update.zip
+else
+	echo "Version $version ist die erste: kein Update-Paket nötig."
+fi
+rm "$full/signature.txt"
+
+# Nur im vollen Paket: Serverdateien, Composer (zu groß fürs Update), Willkommensbeitrag, Modul-Vorlage.
+cp .htaccess composer.phar "$full/"
+cp public/.htaccess public/.user.ini "$full/public/"
+cp public/uploads/.htaccess "$full/public/uploads/"
+cp release/storage.htaccess "$full/storage/.htaccess"
+cp -R release/content/posts "$full/content/"
+cp -R modules/README.md modules/_beispiel "$full/modules/"
+(cd "$tmp" && zip -9qrX "$root/dist/blocc2_full.zip" blocc2)
+ls -lh dist | awk 'NR>1 {print $9 ": " $5}'
