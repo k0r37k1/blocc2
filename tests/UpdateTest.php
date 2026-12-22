@@ -97,6 +97,7 @@ final class UpdateTest extends TestCase
         yield 'Pfad nach oben' => [['app/../../x.php' => 'neu']];
         yield 'unvollständig' => [['vendor/autoload.php' => null]];
         yield 'ohne Version' => [['version.json' => null]];
+        yield 'unlesbare Version' => [['version.json' => 'kein JSON']];
         yield 'älter' => [['version.json' => '{"version":"1.9.0","php":"8.5.0"}']];
         yield 'PHP zu alt' => [['version.json' => '{"version":"2.1.0","php":"99.0"}']];
     }
@@ -157,6 +158,7 @@ final class UpdateTest extends TestCase
         yield 'ohne Signatur' => [['signature.txt' => ''], 'nicht echt'];
         yield 'Unsinn als Signatur' => [['signature.txt' => 'abc'], 'nicht echt'];
         yield 'fremde Signatur' => [['signature.txt' => TestKey::sign(['app/Core/Kernel.php' => 'anders'])], 'nicht echt'];
+        yield 'unterschriebener Pfad nach draußen' => [['signature.txt' => TestKey::sign(['content/posts/a/post.md' => 'x'])], 'nicht echt'];
     }
 
     /** @param array<string, ?string> $changes */
@@ -276,5 +278,16 @@ final class UpdateTest extends TestCase
     {
         mkdir($this->root . '/tests');
         $this->assertSame('2.0.1', $this->update()->check($this->delta(['app/Fehlt.php' => 'x'])));
+    }
+
+    public function testFolderEntriesInThePackageAreIgnored(): void
+    {
+        $file = $this->zip();
+        $zip = new \ZipArchive();
+        $zip->open($file);
+        $zip->addEmptyDir('app');
+        $zip->close();
+
+        $this->assertSame('2.1.0', $this->update()->check($file));
     }
 }

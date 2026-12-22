@@ -58,4 +58,23 @@ final class AtomicFileTest extends TestCase
 
         $this->assertSame('0600', substr(sprintf('%o', fileperms($this->dir . '/secret.json')), -4));
     }
+
+    public function testAFailedWriteThrowsAndLeavesNothingBehind(): void
+    {
+        $dir = sys_get_temp_dir() . '/blocc2-atomic-' . bin2hex(random_bytes(4));
+        mkdir("$dir/ordner", 0o755, true);
+        file_put_contents("$dir/datei", 'alt');
+        // Erst liegt am Ziel ein Ordner, dann ist der Zielordner selbst eine Datei.
+        foreach (["$dir/ordner" => 'nicht schreibbar', "$dir/datei/neu.txt" => 'nicht anlegbar'] as $path => $message) {
+            try {
+                @AtomicFile::write($path, 'neu');
+                $this->fail('sollte scheitern');
+            } catch (\RuntimeException $e) {
+                $this->assertStringContainsString($message, $e->getMessage());
+            }
+        }
+        $this->assertSame('alt', file_get_contents("$dir/datei"));
+        $this->assertSame([], glob("$dir/.tmp*"), 'keine Reste');
+        \Blocc\Core\Folder::remove($dir);
+    }
 }

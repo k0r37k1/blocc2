@@ -81,4 +81,10 @@ final class TotpTest extends TestCase
             $uri,
         );
     }
+
+    public function testAnEmptySecretIsRejected(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        Totp::code(' ', 1_800_000_000);
+    }
 }

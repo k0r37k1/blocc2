@@ -181,4 +181,71 @@ final class MediaTest extends TestCase
             $this->assertSame(['name' => $name] + ($media->info($name) ?? []), $gallery[$name]);
         }
     }
+
+    public function testGifAndWebpAreAcceptedToo(): void
+    {
+        $media = new Media($this->dir);
+        $img = imagecreatetruecolor(300, 200);
+        imagegif($img, "$this->src/a.gif");
+        imagewebp($img, "$this->src/a.webp");
+
+        foreach (['a.gif', 'a.webp'] as $file) {
+            $this->assertSame([300, 200], array_slice(array_values($media->info($media->store("$this->src/$file", $file)) ?? []), 2), $file);
+        }
+    }
+
+    public function testATruncatedImageIsRejectedAndStoresNothing(): void
+    {
+        $file = $this->png(300, 200);
+        file_put_contents($file, substr((string) file_get_contents($file), 0, 40)); // der Kopf mit den Maßen ist noch da
+        try {
+            new Media($this->dir)->store($file, 'kaputt.png');
+            $this->fail('sollte abgelehnt werden');
+        } catch (\InvalidArgumentException $e) {
+            $this->assertStringContainsString('nicht lesen', $e->getMessage());
+        }
+        $this->assertSame([], glob("$this->dir/*") ?: []);
+    }
+
+    public function testABrokenStoredFileHasNoInfo(): void
+    {
+        mkdir($this->dir);
+        file_put_contents("$this->dir/kaputt-300.webp", 'kein bild');
+
+        $this->assertNull(new Media($this->dir)->info('kaputt'));
+    }
+
+    /** @return iterable<string, array{int, int, int, string}> */
+    public static function orientations(): iterable
+    {
+        // Das Foto ist links rot und rechts blau. Wo muss Rot nach dem Drehen liegen?
+        yield 'normal' => [1, 400, 200, 'links'];
+        yield 'auf dem Kopf' => [3, 400, 200, 'rechts'];
+        yield 'nach rechts drehen' => [6, 200, 400, 'oben'];
+        yield 'nach links drehen' => [8, 200, 400, 'unten'];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('orientations')]
+    #[\PHPUnit\Framework\Attributes\RequiresPhpExtension('exif')]
+    public function testPhonePhotosAreTurnedUpright(int $orientation, int $width, int $height, string $red): void
+    {
+        $img = imagecreatetruecolor(400, 200);
+        imagefilledrectangle($img, 0, 0, 199, 199, 0xFF0000);
+        imagefilledrectangle($img, 200, 0, 399, 199, 0x0000FF);
+        imagejpeg($img, "$this->src/foto.jpg", 95);
+        // Kleinster EXIF-Block: ein einziger Eintrag, 0x0112 = Orientation.
+        $exif = "Exif\0\0MM\0*" . pack('NnnnNnnN', 8, 1, 0x0112, 3, 1, $orientation, 0, 0);
+        $jpeg = (string) file_get_contents("$this->src/foto.jpg");
+        file_put_contents("$this->src/foto.jpg", substr($jpeg, 0, 2) . "\xFF\xE1" . pack('n', strlen($exif) + 2) . $exif . substr($jpeg, 2));
+
+        $media = new Media($this->dir);
+        $name = $media->store("$this->src/foto.jpg", 'foto.jpg');
+        $info = $media->info($name) ?? [];
+        $this->assertSame([$width, $height], [$info['width'] ?? 0, $info['height'] ?? 0]);
+
+        $out = imagecreatefromwebp("$this->dir/$name-$width.webp") ?: $this->fail('nicht lesbar');
+        [$x, $y] = ['links' => [40, 100], 'rechts' => [360, 100], 'oben' => [100, 40], 'unten' => [100, 360]][$red];
+        $this->assertGreaterThan(200, imagecolorat($out, $x, $y) >> 16 & 0xFF);
+        $this->assertLessThan(60, imagecolorat($out, $width - $x, $height - $y) >> 16 & 0xFF);
+    }
 }

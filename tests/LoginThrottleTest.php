@@ -101,4 +101,17 @@ final class LoginThrottleTest extends TestCase
         $this->assertNotSame(LoginThrottle::client('2001:db8:1:2::1'), LoginThrottle::client('2001:db8:1:3::1'));
         $this->assertSame('', LoginThrottle::client(''));
     }
+
+    public function testWithoutAPlaceForTheCounterItFailsInsteadOfLettingEveryoneTry(): void
+    {
+        $file = (string) tempnam(sys_get_temp_dir(), 'blocc2-throttle');
+        try {
+            @new LoginThrottle("$file/unter/throttle.json", 3, 600)->recordFailure('1.1.1.1', 1_800_000_000);
+            $this->fail('sollte scheitern');
+        } catch (\RuntimeException $e) {
+            $this->assertStringContainsString('nicht anlegbar', $e->getMessage());
+        } finally {
+            unlink($file);
+        }
+    }
 }

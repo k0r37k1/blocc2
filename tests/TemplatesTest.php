@@ -46,4 +46,17 @@ final class TemplatesTest extends TestCase
 
         $this->assertSame('Hallo &lt;b&gt;', $engine->renderToString('t.latte', ['name' => '<b>']));
     }
+
+    public function testACacheFolderThatCannotBeCreatedIsNamed(): void
+    {
+        $file = (string) tempnam(sys_get_temp_dir(), 'blocc2-cache');
+        try {
+            @Templates::engine(__DIR__, "$file/latte", autoRefresh: true);
+            $this->fail('sollte scheitern');
+        } catch (\RuntimeException $e) {
+            $this->assertStringContainsString("$file/latte", $e->getMessage());
+        } finally {
+            unlink($file);
+        }
+    }
 }

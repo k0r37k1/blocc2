@@ -47,4 +47,14 @@ final class MailTest extends TestCase
         $this->assertNotSame('', (string) $error);
         $this->assertStringNotContainsString('geheim', (string) $error);
     }
+
+    public function testOnLocalhostTheMailLandsInAPrivateFileInsteadOfBeingSent(): void
+    {
+        $file = sys_get_temp_dir() . '/blocc2-mail-' . bin2hex(random_bytes(4)) . '.txt';
+
+        $this->assertNull(Mail::send('alex@example.org', 'Dein Code', 'ABCD', 'http://localhost', null, $file));
+        $this->assertSame("An: alex@example.org\nBetreff: Dein Code\n\nABCD\n", file_get_contents($file));
+        $this->assertSame(0o600, fileperms($file) & 0o777);
+        unlink($file);
+    }
 }

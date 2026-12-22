@@ -95,4 +95,14 @@ final class PageRepositoryTest extends TestCase
         $this->assertCount(2, $repo->every());
         $this->assertSame('entwurf', $repo->get('entwurf')?->slug);
     }
+
+    public function testAFolderWithAnInvalidNameIsReportedAndSkipped(): void
+    {
+        mkdir("$this->dir/Meine Seite", 0o755, true);
+        file_put_contents("$this->dir/Meine Seite/page.md", "---\ntitle: T\n---\nText");
+        $repo = new PageRepository($this->dir);
+
+        $this->assertSame([], $repo->all());
+        $this->assertStringContainsString('Meine Seite', $repo->errors()[0] ?? '');
+    }
 }

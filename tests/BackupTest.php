@@ -168,4 +168,16 @@ final class BackupTest extends TestCase
         $this->assertSame('Beitrag', file_get_contents($this->dir . '/posts/a/post.md'));
         $this->assertSame('{}', file_get_contents($this->dir . '/settings.json'));
     }
+
+    public function testRestoreIgnoresFolderEntries(): void
+    {
+        $file = $this->zip(['content/posts/a/post.md' => 'Neu']);
+        $zip = new \ZipArchive();
+        $zip->open($file);
+        $zip->addEmptyDir('content/posts/leer');
+        $zip->close();
+
+        $this->assertSame(['restored' => 1, 'skipped' => 0], $this->backup()->restore($file));
+        $this->assertDirectoryDoesNotExist($this->dir . '/posts/leer');
+    }
 }

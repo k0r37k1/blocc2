@@ -77,7 +77,7 @@ final class AdminTest extends TestCase
         return new Auth($this->tmp . '/auth.json', new LoginThrottle($this->tmp . '/throttle.json', 3, 600), $options);
     }
 
-    private function admin(bool $authRequired = true, ?\Closure $preview = null, ?\Blocc\Core\Hooks $hooks = null): AdminController
+    private function admin(bool $authRequired = true, ?\Closure $preview = null, ?\Blocc\Core\Hooks $hooks = null, bool $tools = true): AdminController
     {
         return new AdminController(new Context(
             $this->posts,
@@ -99,8 +99,8 @@ final class AdminTest extends TestCase
 
                 return $this->mailWorks ? null : 'Anmeldung am Server gescheitert';
             },
-            new \Blocc\Models\Update($this->tmp, TestKey::public()),
-            new \Blocc\Models\MailSettings($this->tmp . '/mail.json'),
+            $tools ? new \Blocc\Models\Update($this->tmp, TestKey::public()) : null,
+            $tools ? new \Blocc\Models\MailSettings($this->tmp . '/mail.json') : null,
         ));
     }
 
@@ -2160,5 +2160,60 @@ final class AdminTest extends TestCase
 
         $this->assertStringContainsString('data-unsaved', $body);
         $this->assertStringNotContainsString('data-unsaved', $this->admin()->handle($this->req('GET', '/admin/new', session: $session))->body);
+    }
+
+    public function testPagesRejectABadSlugABadOrderAndAMissingPage(): void
+    {
+        $session = $this->loggedIn();
+        $save = fn(array $post): Response => $this->admin()->handle($this->req('POST', '/admin/pages/save', $post + ['csrf' => $this->csrf($session), 'title' => 'T', 'slug' => 'gut', 'body' => 'x', 'order' => '0'], $session));
+
+        $this->assertStringContainsString('URL-Slug ungültig', $save(['slug' => '../böse'])->body);
+        $this->assertStringContainsString('ganze Zahl', $save(['order' => 'eins'])->body);
+        $this->assertSame(404, $save(['edit' => '1', 'slug' => 'gibt-es-nicht'])->status);
+        $this->assertSame([], $this->pages->all());
+    }
+
+    public function testAPostCannotUseAnImageThatIsGone(): void
+    {
+        $session = $this->loggedIn();
+        $res = $this->admin()->handle($this->req('POST', '/admin/save', ['csrf' => $this->csrf($session), 'title' => 'T', 'slug' => 't', 'date' => '2026-06-02T10:00', 'body' => 'x', 'image' => 'weg-12345678', 'image_alt' => 'Alt'], $session));
+
+        $this->assertSame(422, $res->status);
+        $this->assertStringContainsString('gibt es nicht mehr', $res->body);
+        $this->assertFalse($this->posts->exists('t'));
+    }
+
+    public function testATagCannotBeRenamedToSomethingWithACommaOrAnEndlessName(): void
+    {
+        $this->blogPost('a');
+        $session = $this->loggedIn();
+        foreach (['eins, zwei', str_repeat('x', 81)] as $to) {
+            $this->assertSame(422, $this->admin()->handle($this->req('POST', '/admin/taxonomy/rename', ['csrf' => $this->csrf($session), 'kind' => 'tag', 'from' => 'php', 'to' => $to], $session))->status);
+        }
+        $this->assertSame(['php'], $this->posts->find('a')?->tags);
+    }
+
+    public function testBackupProblemsAreShownInTheSetup(): void
+    {
+        $this->blogPost('a');
+        $session = $this->loggedIn();
+        file_put_contents($this->tmp . '/kaputt.zip', 'kein zip');
+        $res = $this->admin()->handle($this->req('POST', '/admin/restore', ['csrf' => $this->csrf($session), 'confirm' => '1'], $session, files: ['backup' => ['tmp_name' => $this->tmp . '/kaputt.zip', 'name' => 'b.zip']]));
+        $this->assertSame(422, $res->status);
+        $this->assertStringContainsString('keine gültige ZIP-Datei', $res->body);
+
+        chmod($this->tmp . '/posts/a/post.md', 0o000);
+        $res = $this->admin()->handle($this->req('POST', '/admin/export', ['csrf' => $this->csrf($session)], $session));
+        chmod($this->tmp . '/posts/a/post.md', 0o644);
+        $this->assertSame(500, $res->status);
+        $this->assertStringContainsString('nicht lesbar', $res->body);
+    }
+
+    public function testWithoutMailboxAndUpdaterTheirFormsDoNotExist(): void
+    {
+        $session = $this->loggedIn();
+        foreach (['/admin/mail', '/admin/update'] as $path) {
+            $this->assertSame(404, $this->admin(tools: false)->handle($this->req('POST', $path, ['csrf' => $this->csrf($session)], $session))->status, $path);
+        }
     }
 }

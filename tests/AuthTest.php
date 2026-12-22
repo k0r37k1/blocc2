@@ -472,4 +472,16 @@ final class AuthTest extends TestCase
         $this->assertNull($this->auth()->requestReset('admin', '1.1.1.1', self::NOW));
         $this->assertNotSame([], $this->auth()->resetPassword('AAAA-AAAA-AAAA', 'ein-neues-passwort-456', '1.1.1.1', self::NOW));
     }
+
+    public function testGuessingResetCodesIsThrottled(): void
+    {
+        $this->auth()->setup(self::USER, self::MAIL, self::PASSWORD);
+        $code = (string) $this->auth()->requestReset(self::USER, '1.1.1.1', self::NOW);
+        for ($i = 0; $i < 3; $i++) {
+            $this->auth()->resetPassword('AAAA-AAAA-AAAA', 'ein-neues-passwort-456', '6.6.6.6', self::NOW);
+        }
+
+        $this->assertNotSame([], $this->auth()->resetPassword($code, 'ein-neues-passwort-456', '6.6.6.6', self::NOW), 'gesperrt, auch mit richtigem Code');
+        $this->assertSame([], $this->auth()->resetPassword($code, 'ein-neues-passwort-456', '1.1.1.1', self::NOW), 'andere Adressen nicht');
+    }
 }

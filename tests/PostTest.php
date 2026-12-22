@@ -190,4 +190,16 @@ final class PostTest extends TestCase
         $this->assertSame('T', $copy->title);
         $this->assertStringNotContainsString('aliases', $copy->toMarkdown());
     }
+
+    public function testBrokenFrontmatterNamesThePost(): void
+    {
+        foreach (["title: [offen", 'nur ein Satz'] as $yaml) {
+            try {
+                Post::parse('kaputt', "---\n$yaml\n---\nText");
+                $this->fail('sollte abgelehnt werden');
+            } catch (\InvalidArgumentException $e) {
+                $this->assertStringStartsWith('kaputt: Frontmatter ungültig', $e->getMessage());
+            }
+        }
+    }
 }

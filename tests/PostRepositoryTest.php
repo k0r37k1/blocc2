@@ -339,4 +339,21 @@ final class PostRepositoryTest extends TestCase
             'tags' => [['name' => 'css', 'slug' => 'css', 'count' => 1], ['name' => 'PHP', 'slug' => 'php', 'count' => 2]],
         ], PostRepository::terms([$post('a', 'Küche', ['PHP', 'css']), $post('b', 'kueche', ['php']), $post('c', '', [])]));
     }
+
+    public function testAFolderWithAnInvalidNameIsReportedAndSkipped(): void
+    {
+        $this->write('Mein Beitrag', "title: T\ndate: 2026-01-01");
+
+        $this->assertSame([], $this->repo()->all());
+        $this->assertStringContainsString('Mein Beitrag', $this->repo()->errors()[0] ?? '');
+    }
+
+    public function testADraftHasNoNeighbours(): void
+    {
+        $this->write('a', "title: A\ndate: 2026-01-01");
+        $this->write('entwurf', "title: E\ndate: 2026-02-01\ndraft: true");
+        $draft = $this->repo()->get('entwurf') ?? $this->fail('Entwurf fehlt');
+
+        $this->assertSame(['older' => null, 'newer' => null], $this->repo()->neighbours($draft));
+    }
 }
