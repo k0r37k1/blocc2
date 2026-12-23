@@ -1,0 +1,13 @@
+# yaml-language-server: $schema=https://www.coderabbit.ai/integrations/schema.v2.json
+language: de-DE
+reviews:
+  profile: chill
+  # Erzeugte Dateien; geprüft wird die Quelle.
+  path_filters:
+    - "!public/assets/alpine.js"
+    - "!public/assets/editor.js"
+    - "!public/assets/icons.svg"
+    - "!release/versions/**"
+  auto_review:
+    # Jeder Push kostet ein Review vom knappen Gratis-Limit. Danach von Hand: @coderabbitai review
+    auto_incremental_review: false
