@@ -111,7 +111,55 @@ final class ModulesTest extends TestCase
 
         touch("$this->dir/stolpert/module.php", 1_000_000_000);
         $this->assertSame('active', $load(2000)[0]->overview()['stolpert']['state'], 'eine neue Fassung fängt sauber an');
-        unlink($file);
+        array_map(unlink(...), glob("$file*") ?: []);
+    }
+
+    public function testTheSameFailureIsWrittenOncePerMinuteAndAnUnwritableFileDoesNoHarm(): void
+    {
+        $this->module('stolpert', '<?php return fn () => null;');
+        $file = $this->dir . '/module.json';
+        $now = 1000;
+        $log = [];
+        $modules = new Modules($this->dir, $file, function () use (&$now): int {
+            return $now;
+        }, function (string $m) use (&$log): void {
+            $log[] = $m;
+        });
+        $modules->load(new Hooks());
+        $time = fn(): int => $modules->overview()['stolpert']['time'];
+
+        $modules->report('boom', 'stolpert');
+        $now = 1059;
+        $modules->report('boom', 'stolpert');
+        $this->assertSame(1000, $time(), 'derselbe Fehler innerhalb einer Minute');
+        $modules->report('anders', 'stolpert');
+        $this->assertSame(1059, $time(), 'ein anderer Fehler zählt sofort');
+        $now = 1119;
+        $modules->report('anders', 'stolpert');
+        $this->assertSame(1119, $time());
+        $this->assertCount(4, $log, 'ins Log kommt jeder');
+
+        // Der Zielordner ist eine Datei: Merken scheitert, die Seite läuft weiter.
+        $blocked = new Modules($this->dir, "$file/x.json", null, function (string $m) use (&$log): void {
+            $log[] = $m;
+        });
+        $blocked->load(new Hooks());
+        @$blocked->report('boom', 'stolpert');
+        $this->assertSame('active', $blocked->overview()['stolpert']['state']);
+        $this->assertCount(5, $log);
+        array_map(unlink(...), glob("$file*") ?: []);
+    }
+
+    public function testAFolderNamedWithDigitsOnlyDoesNotBreakTheOverview(): void
+    {
+        $this->module('123', '<?php return fn () => null;'); // PHP macht aus dem Schlüssel eine Zahl
+        $file = $this->dir . '/module.json';
+        $modules = new Modules($this->dir, $file, null, fn(string $m) => null);
+        $modules->load(new Hooks());
+        $modules->report('boom', '123');
+
+        $this->assertSame('failed', $modules->overview()['123']['state']);
+        array_map(unlink(...), glob("$file*") ?: []);
     }
 
     public function testMissingFolderMeansNoModules(): void

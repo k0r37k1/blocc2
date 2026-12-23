@@ -182,8 +182,12 @@ html[data-font=sans] .entry { font-family: var(--font-sans); }
 	 */
 	.picker { @apply mt-2 grid grid-cols-[auto_auto_1fr] items-center gap-x-5; }
 	.picker-label { display: contents; }
+	/* Ohne Skript bleibt das Dateifeld sichtbar, sonst sähe niemand, was gewählt ist. */
+	.file-input { @apply col-span-full mt-2 max-w-full text-sm; }
+	.js .file-input { @apply sr-only; }
 	.picker-preview { @apply relative row-span-2 flex cursor-pointer items-center justify-center overflow-hidden border border-dashed border-zinc-500 text-zinc-600 dark:border-night-500 dark:text-night-200; }
 	.picker-preview[data-filled] { @apply border-solid border-zinc-300 dark:border-night-700; }
+	.picker-preview img:not([src]) { display: none; }
 	.picker-avatar .picker-preview { @apply size-24 rounded-full; }
 	.picker-avatar .picker-preview[data-filled] { border-width: 0; }
 	.picker-avatar img { @apply size-full object-cover; }
@@ -202,8 +206,8 @@ html[data-font=sans] .entry { font-family: var(--font-sans); }
 	.upload-area { @apply flex min-h-32 cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-zinc-500 hover:border-accent hover:text-accent has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent dark:border-night-500; }
 	[data-over] .picker-preview, [data-over] .upload-area, [data-over] .zip-area { @apply border-solid border-accent outline-2 outline-accent; }
 	@media (pointer: coarse) { .picker-more .btn-text { @apply min-h-11; } }
-	/* Auf dem Handy steht der Hinweis unter dem Logo, daneben wäre die Spalte zu schmal. */
-	@media (width < 40rem) { .picker-logo .picker-preview { @apply row-span-1 w-32; } .picker-logo .picker-button, .picker-logo .picker-more { align-self: center; } .picker-logo .picker-notes { @apply col-span-3 col-start-1; } }
+	/* Auf dem Handy stehen die Knöpfe untereinander neben dem Logo und der Hinweis darunter, sonst wird es zu breit. */
+	@media (width < 40rem) { .picker-logo { @apply grid-cols-[auto_1fr]; } .picker-logo .picker-preview { @apply w-32; } .picker-logo .picker-button { justify-self: start; } .picker-logo .picker-more { @apply col-start-2 self-start; } .picker-logo .picker-notes { @apply col-start-1; } }
 	.zip { @apply block cursor-pointer; }
 	.zip-area { @apply mt-2 flex flex-wrap items-center gap-3 rounded-lg border border-dashed border-zinc-500 p-3 dark:border-night-500; }
 	/* Aktionen in Listen: nur das Icon, Name als Tooltip und für Vorleseprogramme. Löschen wird erst bei Berührung rot, die Rückfrage folgt auf eigener Seite. */

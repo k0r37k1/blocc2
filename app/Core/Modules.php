@@ -73,6 +73,7 @@ final class Modules
         }
         $failures = $this->failures();
         foreach ($this->all as $name => $error) {
+            $name = (string) $name; // „123“ wird als Schlüssel zur Zahl
             $failure = $failures[$name] ?? null;
             $out[$name] = match (true) {
                 $error !== null => ['state' => 'error', 'note' => $error, 'time' => 0],
@@ -91,15 +92,21 @@ final class Modules
     public function report(string $message, string $module): void
     {
         ($this->log ?? static fn(string $m): bool => error_log($m))("Modul $module: $message");
-        $message = mb_strcut($message, 0, 500);
-        $all = $this->failures();
-        $last = $all[$module] ?? null;
-        // Bei jedem Aufruf derselbe Fehler: höchstens einmal pro Minute schreiben.
-        if ($this->failures === null || $module === '' || ($last !== null && $last['note'] === $message && $last['time'] > $this->now() - 60 && $last['file'] === $this->changed($module))) {
+        if ($this->failures === null || $module === '') {
             return;
         }
-        $all[$module] = ['note' => $message, 'time' => $this->now(), 'file' => $this->changed($module)];
+        $message = mb_strcut($message, 0, 500);
         try {
+            // Lesen und Schreiben unter einer Sperre, sonst verdrängen sich gleichzeitige Fehler zweier Module. Sie endet mit der Methode.
+            $lock = fopen("$this->failures.lock", 'c') ?: throw new \RuntimeException('Sperrdatei nicht öffnbar');
+            flock($lock, LOCK_EX);
+            $all = $this->failures();
+            $last = $all[$module] ?? null;
+            // Bei jedem Aufruf derselbe Fehler: höchstens einmal pro Minute schreiben.
+            if ($last !== null && $last['note'] === $message && $last['time'] > $this->now() - 60 && $last['file'] === $this->changed($module)) {
+                return;
+            }
+            $all[$module] = ['note' => $message, 'time' => $this->now(), 'file' => $this->changed($module)];
             AtomicFile::write($this->failures, json_encode($all, JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE));
         } catch (\Throwable) {
         }

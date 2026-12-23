@@ -52,8 +52,40 @@ test('ein abgelegtes Bild wird wie ein ausgewähltes behandelt', async ({ page }
 	}, png.buffer.toString('base64'));
 	await group.dispatchEvent('drop', { dataTransfer: data });
 	await expect(group).toContainText('Ausgewählt: abgelegt.png');
-	await expect(page.getByText('Ungespeicherte Änderungen')).toBeAttached();
+	await expect(page.getByText('Ungespeicherte Änderungen')).toBeVisible();
 	expect(await group.locator('input[type=file]').evaluate((input) => input.files.length)).toBe(1);
+});
+
+test('ein abgelegtes Bild ohne bekannten Typ prüft erst der Server', async ({ page }) => {
+	await page.goto('/admin/profile');
+	const group = page.getByRole('group', { name: 'Profilbild' });
+	const data = await page.evaluateHandle((base64) => {
+		const transfer = new DataTransfer();
+		transfer.items.add(new File([Uint8Array.from(atob(base64), (c) => c.charCodeAt(0))], 'ohne-endung'));
+		return transfer;
+	}, png.buffer.toString('base64'));
+	await group.dispatchEvent('drop', { dataTransfer: data });
+	await expect(group).toContainText('Ausgewählt: ohne-endung');
+});
+
+test('die Logo-Auswahl bleibt auf schmalen Handys im Kasten', async ({ page }) => {
+	for (const width of [320, 360, 412]) {
+		await page.setViewportSize({ width, height: 800 });
+		await page.goto('/admin/settings');
+		const group = page.getByRole('group', { name: /Logo/ }).first();
+		await group.locator('input[type=file]').setInputFiles(png);
+		await expect(group.getByRole('button', { name: 'Auswahl verwerfen' })).toBeVisible();
+		expect(await group.evaluate((el) => el.scrollWidth - el.clientWidth), `${width} px`).toBeLessThanOrEqual(0);
+	}
+});
+
+test('ohne JavaScript zeigt das Dateifeld selbst, was gewählt ist', async ({ browser, baseURL }) => {
+	const page = await (await browser.newContext({ javaScriptEnabled: false, baseURL })).newPage();
+	for (const path of ['/admin/profile', '/admin/media', '/admin/setup']) {
+		await page.goto(path);
+		expect((await page.locator('input[type=file]').first().boundingBox()).width, path).toBeGreaterThan(100);
+	}
+	await page.context().close();
 });
 
 test('Setup zeigt den Namen der gewählten ZIP-Datei und lehnt andere ab', async ({ page }) => {

@@ -2296,7 +2296,7 @@ final class AdminTest extends TestCase
         $this->assertStringContainsString('Noch keine Module', $get([], '/admin/modules')->body);
 
         $this->assertStringContainsString('href="/admin/modules"', $get(['lesezeichen' => $state('inactive')], '/admin')->body);
-        $body = $get(['lesezeichen' => $state('active'), 'kaputt' => $state('error', 'syntax error <x>'), 'pause' => $state('inactive'), 'stolpert' => $state('failed', 'boom <y>')], '/admin/modules')->body;
+        $body = $get(['lesezeichen' => $state('active'), 'kaputt' => $state('error', 'syntax error <x>'), 'pause' => $state('inactive'), '123' => $state('active'), 'stolpert' => $state('failed', 'boom <y>')], '/admin/modules')->body;
         $this->assertMatchesRegularExpression('#href="/admin/modules" aria-current="page"#', $body);
         $this->assertMatchesRegularExpression('#Lesezeichen</td>\s*<td>\s*Aktiv#', $body);
         $this->assertStringContainsString('syntax error &lt;x&gt;', $body);

@@ -144,7 +144,8 @@ document.addEventListener('alpine:init', function () {
 	// Dieselben Grenzen wie auf dem Server (Models/Media), nur sofort. Der Server prüft trotzdem.
 	function rejected(input) {
 		var file = input.files[0];
-		if (input.accept.split(',').indexOf(file.type) < 0) { return 'Das ist kein unterstütztes Bild (JPEG, PNG, GIF oder WebP).'; }
+		// Ohne bekannte Endung ist der Typ leer: Dann entscheidet der Server am Inhalt.
+		if (file.type && input.accept.split(',').indexOf(file.type) < 0) { return 'Das ist kein unterstütztes Bild (JPEG, PNG, GIF oder WebP).'; }
 		return file.size > 10000000 ? 'Das Bild ist zu groß (höchstens 10 MB).' : '';
 	}
 

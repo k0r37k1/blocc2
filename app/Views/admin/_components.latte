@@ -52,7 +52,7 @@
 					<span class="picker-veil">{icon('pencil', 'size-5')}</span>
 				</span>
 				<span class="btn btn-secondary btn-sm picker-button" x-text="label">{$src ? 'Bild ändern' : 'Bild auswählen'}</span>
-				<input type="file" x-ref="file" @change="pick" id="{$id}_file" name="{$id}_file" accept="image/jpeg,image/png,image/gif,image/webp" n:attr="aria-describedby: $described !== '' ? $described : null, aria-invalid: $error ? 'true' : null" class="sr-only">
+				<input type="file" x-ref="file" @change="pick" id="{$id}_file" name="{$id}_file" accept="image/jpeg,image/png,image/gif,image/webp" n:attr="aria-describedby: $described !== '' ? $described : null, aria-invalid: $error ? 'true' : null" class="file-input">
 			</label>
 			<div class="picker-more">
 				<button type="button" x-show="undoable" x-cloak @click="undo" class="btn-text" x-text="undoLabel"></button>
@@ -80,7 +80,7 @@
 				<span class="btn btn-secondary btn-sm">Datei auswählen</span>
 				<span x-text="status" aria-live="polite" class="min-w-0 text-sm break-words">oder ZIP hierher ziehen</span>
 			</span>
-			<input type="file" x-ref="file" @change="pick" id="{$id}" name="{$id}" accept=".zip,application/zip" n:attr="$attrs" aria-describedby="{$id}-hint" class="sr-only">
+			<input type="file" x-ref="file" @change="pick" id="{$id}" name="{$id}" accept=".zip,application/zip" n:attr="$attrs" aria-describedby="{$id}-hint" class="file-input">
 		</label>
 		<p id="{$id}-hint" class="hint">{$hint}</p>
 	</div>

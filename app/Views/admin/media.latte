@@ -10,7 +10,7 @@
 	<label class="upload-area">
 		{icon('upload', 'size-6')}
 		<span class="font-semibold" x-text="label">Bild hochladen</span>
-		<input type="file" x-ref="file" @change="send" id="file" name="file" accept="image/jpeg,image/png,image/gif,image/webp" required aria-describedby="file-hint" class="sr-only">
+		<input type="file" x-ref="file" @change="send" id="file" name="file" accept="image/jpeg,image/png,image/gif,image/webp" required aria-describedby="file-hint" class="file-input">
 	</label>
 	<noscript><button type="submit" class="btn btn-secondary mt-2">Hochladen</button></noscript>
 	<p x-text="status" aria-live="polite" class="text-sm break-words not-empty:mt-2"></p>

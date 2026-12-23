@@ -14,7 +14,7 @@
 		<tbody>
 			{foreach $modules as $name => $module}
 			<tr>
-				<td class="font-semibold wrap-normal">{$name|firstUpper}</td>
+				<td class="font-semibold wrap-normal">{((string) $name)|firstUpper}</td>
 				<td>
 					{if $module['state'] === 'active'}Aktiv
 					{elseif $module['state'] === 'inactive'}<span class="text-zinc-600 dark:text-night-400">Inaktiv</span>
