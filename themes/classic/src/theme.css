@@ -405,4 +405,5 @@ html:has(.admin-side)::view-transition-group(*), html:has(.admin-side)::view-tra
 	.page .page-grid { display: block; }
 	.entry pre { white-space: pre-wrap; }
 	.entry .table-wrap { overflow: visible; }
+	.entry .table-wrap :where(th, td) { overflow-wrap: anywhere; }
 }

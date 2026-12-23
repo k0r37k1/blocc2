@@ -35,7 +35,9 @@ final class Markdown
             'slug_normalizer' => ['reserved' => self::RESERVED, 'instance' => new class implements TextNormalizerInterface {
                 public function normalize(string $text, array $context = []): string
                 {
-                    return Slug::make($text) ?: 'abschnitt';
+                    $slug = Slug::make($text);
+
+                    return $slug === '' ? 'abschnitt' : $slug;
                 }
             }],
             // IDs direkt an der Überschrift, ohne Permalink-Anker (weniger Rauschen für Screenreader).

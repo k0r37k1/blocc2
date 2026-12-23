@@ -2,7 +2,7 @@
 
 Alle wichtigen Änderungen an Blocc 2. Aufbau nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen nach [Semantic Versioning](https://semver.org/lang/de/).
 
-## [1.1.2] – 2026-12-23
+## [1.1.3] – 2026-12-23
 
 ### Behoben
 - Überschriften wie „Comments“, „Sidebar“ oder „Autor“ in einem Beitrag stören die Seite nicht mehr: Das Kommentarformular funktioniert, und die Überschrift verschwindet nicht mit der Seitenleiste

@@ -40,6 +40,28 @@ test('Kopieren wird angesagt, auch wenn es scheitert', async ({ page }) => {
 	await expect(said).toHaveText('Kopieren hat nicht geklappt');
 });
 
+test('eine neue Ansage wird nicht von der vorigen gelöscht', async ({ page }) => {
+	await page.clock.install();
+	await page.addInitScript(() => Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => Promise.resolve() } }));
+	await page.goto('/blog/code-und-tabelle');
+	const said = page.locator('[data-announce]');
+	await page.getByRole('button', { name: 'Link kopieren' }).click();
+	await expect(said).toHaveText('Kopiert');
+	await page.clock.runFor(1700);
+	await page.getByRole('button', { name: 'Code kopieren' }).first().click();
+	await page.clock.runFor(300);
+	await expect(said).toHaveText('Kopiert');
+	await expect(page.getByRole('button', { name: 'Link kopieren' })).toBeVisible(); // das Häkchen des ersten Knopfs ist trotzdem weg
+	await page.clock.runFor(1800);
+	await expect(said).toHaveText('');
+});
+
+test('die fertige Vorschau wird angesagt', async ({ page }) => {
+	await page.goto('/admin/new');
+	await page.getByRole('button', { name: 'Vorschau' }).click();
+	await expect(page.locator('[data-preview-state]')).toHaveText('Vorschau geladen');
+});
+
 test('wer schreibt, bleibt angemeldet', async ({ page }) => {
 	await page.clock.install();
 	await page.goto('/admin/profile');
@@ -74,6 +96,7 @@ test('gedruckt wird dunkel auf hell, ohne Navigation', async ({ page }) => {
 	}));
 	expect(text).toBeLessThan(100);
 	expect(paper).toBeGreaterThan(200);
+	expect(await page.locator('.entry td').first().evaluate((cell) => getComputedStyle(cell).overflowWrap)).toBe('anywhere'); // Papier scrollt nicht
 	await expect(page.locator('#site-nav')).toBeHidden();
 	await expect(page.locator('#sidebar')).toBeHidden();
 });

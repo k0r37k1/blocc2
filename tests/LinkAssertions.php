@@ -9,7 +9,7 @@ trait LinkAssertions
 {
     private function assertLink(string $html, string $href, string $text, string $message = ''): void
     {
-        $pattern = '#<a\b[^>]*\shref="' . preg_quote($href, '#') . '"[^>]*>(?:<svg.*?</svg>)?\s*(?:<span class="(?:nav-label|sr-only|line)">)?' . preg_quote($text, '#') . '(?:: [^<]*)?(?:</span>)?(?:<span class="sr-only">[^<]*</span>)?(?:<span[^>]*>\d+</span>)?(?:<svg.*?</svg>)?</a>#us';
+        $pattern = '#<a\b[^>]*\shref="' . preg_quote($href, '#') . '"[^>]*>(?:<svg.*?</svg>)?\s*(?:<span class="sr-only">' . preg_quote($text, '#') . '(?:: [^<]*)?</span>|(?:<span class="(?:nav-label|line)">)?' . preg_quote($text, '#') . '(?:</span>)?)(?:<span class="sr-only">[^<]*</span>)?(?:<span[^>]*>\d+</span>)?(?:<svg.*?</svg>)?</a>#us';
         $this->assertMatchesRegularExpression($pattern, $html, $message !== '' ? $message : "Link {$href} «{$text}» fehlt");
     }
 }

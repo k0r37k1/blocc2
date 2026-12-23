@@ -20,11 +20,14 @@ document.addEventListener('alpine:init', function () {
 	document.body.appendChild(announcer);
 
 	// Kopieren mit Ansage; mark(true) zeigt das Häkchen, mark(false) nimmt es nach kurzer Zeit weg.
+	var silence;
 	function copyText(text, mark) {
 		function say(message, done) {
 			announcer.textContent = message;
 			mark(done);
-			setTimeout(function () { announcer.textContent = ''; mark(false); }, 1800);
+			clearTimeout(silence); // sonst löscht die vorige Ansage diese hier zu früh
+			silence = setTimeout(function () { announcer.textContent = ''; }, 1800);
+			setTimeout(function () { mark(false); }, 1800);
 		}
 		// Ohne HTTPS gibt es navigator.clipboard nicht; auch das landet im catch.
 		Promise.resolve().then(function () { return navigator.clipboard.writeText(text); }).then(

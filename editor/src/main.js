@@ -180,12 +180,14 @@ function shell(view, textarea, media) {
 	bar.append(modes);
 
 	const panel = el('div', { class: 'entry min-h-[30rem] px-6 py-6', role: 'region', 'aria-label': 'Vorschau', hidden: '' });
+	const state = el('div', { class: 'sr-only', 'aria-live': 'polite', 'data-preview-state': '' }); // sagt nur den Zustand an, nicht den ganzen Beitrag
 	const show = async (on) => {
 		write.setAttribute('aria-pressed', String(!on));
 		preview.setAttribute('aria-pressed', String(on));
 		view.dom.hidden = on;
 		panel.hidden = !on;
 		for (const control of tools) control.disabled = on;
+		state.textContent = on ? 'Vorschau lädt' : '';
 		if (!on) return view.focus();
 		panel.textContent = 'Lädt …';
 		try {
@@ -193,14 +195,16 @@ function shell(view, textarea, media) {
 			const response = await fetch(textarea.dataset.preview, { method: 'POST', body, credentials: 'same-origin' });
 			if (!response.ok || response.redirected) throw new Error(String(response.status));
 			panel.innerHTML = await response.text();
+			state.textContent = panel.hidden ? '' : 'Vorschau geladen';
 		} catch {
+			state.textContent = '';
 			panel.replaceChildren(el('p', { role: 'alert' }, 'Die Vorschau konnte nicht geladen werden. Vielleicht ist die Sitzung abgelaufen. Der Text ist unverändert.'));
 		}
 	};
 	write.addEventListener('click', () => show(false));
 	preview.addEventListener('click', () => show(true));
 
-	box.append(bar, view.dom, panel);
+	box.append(bar, view.dom, panel, state);
 	return box;
 }
 

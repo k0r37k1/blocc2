@@ -173,6 +173,15 @@ final class PostTest extends TestCase
         $this->assertDoesNotMatchRegularExpression('/\s…$/u', $excerpt);
     }
 
+    public function testExcerptDropsTablesButKeepsSentencesWithPipes(): void
+    {
+        $excerpt = fn(string $body): string => Post::parse('x', "---\ntitle: T\ndate: 2026-01-02\n---\n$body")->excerpt();
+
+        $this->assertSame('|Betrag| ist nie negativ.', $excerpt('|Betrag| ist nie negativ.'));
+        $this->assertSame('Davor. Danach.', $excerpt("Davor.\n\na | b\n--- | :-:\n1 | 2\n3 | 4\n\nDanach."));
+        $this->assertSame('Davor. Danach.', $excerpt("Davor.\r\n\r\n| a |\r\n|---|\r\n| 1 |\r\n\r\nDanach."));
+    }
+
     public function testShortBodiesAreNotTruncatedAndEmptyOnesGiveNothing(): void
     {
         $this->assertSame('Kurzer Text', Post::parse('x', "---\ntitle: T\ndate: 2026-01-02\n---\nKurzer Text")->excerpt());

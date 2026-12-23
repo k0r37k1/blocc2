@@ -82,6 +82,7 @@ final class MarkdownTest extends TestCase
     public function testAHeadingWithoutLettersStillGetsAnId(): void
     {
         $this->assertStringContainsString('<h2 id="abschnitt">🎉</h2>', $this->md('## 🎉'));
+        $this->assertStringContainsString('<h2 id="0">', $this->md('## 0'));
     }
 
     public function testTablesScrollInsideTheirOwnBox(): void
