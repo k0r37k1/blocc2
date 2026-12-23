@@ -43,7 +43,7 @@ Newsletter und ein Plugin-System gibt es bewusst nicht.
 
 ## Voraussetzungen
 
-- PHP 8.5 oder neuer mit `mbstring`, `gd`, `zip` und `sodium`
+- PHP 8.5 oder neuer mit `mbstring`, `gd`, `zip` und `sodium`; mit `exif` werden Handyfotos richtig herum gedreht
 - Apache mit `mod_rewrite`. Für andere Webserver liegt keine Konfiguration bei: Das Webverzeichnis muss auf `public/` zeigen, und unbekannte Adressen müssen an `public/index.php` gehen.
 - eine eigene Domain oder Subdomain, kein Unterordner
 - Schreibrechte für PHP in den Ordnern des Blogs (meist 755)

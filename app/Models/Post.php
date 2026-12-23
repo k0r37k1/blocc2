@@ -103,6 +103,7 @@ final readonly class Post
             return $this->summary;
         }
         $text = (string) preg_replace('/```.*?```/s', ' ', $this->body);
+        $text = (string) preg_replace('/^\s*\|.*$/m', ' ', $text); // Tabellen: nur Striche und Bruchstücke
         $text = (string) preg_replace('/!\[[^\]]*\]\([^)]*\)/', ' ', $text);
         $text = (string) preg_replace('/\[([^\]]*)\]\([^)]*\)/', '$1', $text);
         $text = (string) preg_replace('/^\s{0,3}(?:#{1,6}|>|[-*+]|\d+\.)\s+/m', '', $text);

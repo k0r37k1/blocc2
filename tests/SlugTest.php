@@ -38,6 +38,13 @@ final class SlugTest extends TestCase
         $this->assertNotSame($slug, Slug::make('中文'));
     }
 
+    public function testShortCutsBetweenWords(): void
+    {
+        $this->assertSame('kurz', Slug::short('Kurz'));
+        $this->assertSame(rtrim(str_repeat('wort-', 16), '-'), Slug::short(str_repeat('Wort ', 40)));
+        $this->assertSame(str_repeat('a', 80), Slug::short(str_repeat('a', 300)), 'ein einziges langes Wort wird hart gekürzt');
+    }
+
     public function testValidAcceptsOnlyWhatMayBecomeAFolderName(): void
     {
         $this->assertTrue(Slug::valid('ein-beitrag-2'));

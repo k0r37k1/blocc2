@@ -18,6 +18,12 @@ use Phiki\Theme\Theme;
 /** CommonMark (GFM) mit Sicherheits-Defaults laut Doku (security.md) und Phiki-Codeblöcken in Hell/Dunkel. */
 final class Markdown
 {
+    /** IDs, die Theme und Kommentare selbst vergeben: Eine Überschrift „Comments“ bekommt comments-1. */
+    private const RESERVED = [
+        'author-title', 'autor', 'autor-name', 'comment-email', 'comment-hint', 'comment-name', 'comment-text', 'comment-website', 'comments', 'comments-title',
+        'kommentar-gesendet', 'main', 'q', 'related-title', 'sidebar', 'site-nav', 'toc-title', 'top',
+    ];
+
     private readonly MarkdownConverter $converter;
 
     public function __construct(string $internalHost)
@@ -26,14 +32,16 @@ final class Markdown
             'html_input' => 'strip',
             'allow_unsafe_links' => false,
             'max_nesting_level' => 50,
-            'slug_normalizer' => ['instance' => new class implements TextNormalizerInterface {
+            'slug_normalizer' => ['reserved' => self::RESERVED, 'instance' => new class implements TextNormalizerInterface {
                 public function normalize(string $text, array $context = []): string
                 {
-                    return Slug::make($text);
+                    return Slug::make($text) ?: 'abschnitt';
                 }
             }],
             // IDs direkt an der Überschrift, ohne Permalink-Anker (weniger Rauschen für Screenreader).
             'heading_permalink' => ['insert' => 'none', 'apply_id_to_heading' => true, 'id_prefix' => '', 'fragment_prefix' => ''],
+            // Breite Tabellen scrollen in ihrem Kasten, auch per Tastatur (WCAG 1.4.10, 2.1.1).
+            'table' => ['wrap' => ['enabled' => true, 'tag' => 'div', 'attributes' => ['class' => 'table-wrap', 'tabindex' => '0']]],
             'external_link' => ['internal_hosts' => $internalHost, 'noopener' => 'external', 'noreferrer' => 'external'],
         ]);
         $environment->addExtension(new CommonMarkCoreExtension());

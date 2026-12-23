@@ -67,6 +67,28 @@ final class MarkdownTest extends TestCase
         $this->assertStringNotContainsString('heading-permalink', $html);
     }
 
+    public function testHeadingsNeverTakeAnIdThePageUsesItself(): void
+    {
+        $files = [...glob(__DIR__ . '/../themes/classic/*.latte') ?: [], __DIR__ . '/../modules/comments/liste.latte'];
+        preg_match_all('/\sid="([a-z-]+)"/', implode('', array_map(file_get_contents(...), $files)), $m);
+        $this->assertContains('comments', $m[1]);
+        $this->assertContains('sidebar', $m[1]);
+
+        foreach (array_unique([...$m[1], 'top']) as $id) {
+            $this->assertStringContainsString("<h2 id=\"$id-1\">", $this->md("## $id"), 'in Markdown::RESERVED eintragen');
+        }
+    }
+
+    public function testAHeadingWithoutLettersStillGetsAnId(): void
+    {
+        $this->assertStringContainsString('<h2 id="abschnitt">🎉</h2>', $this->md('## 🎉'));
+    }
+
+    public function testTablesScrollInsideTheirOwnBox(): void
+    {
+        $this->assertStringContainsString('<div class="table-wrap" tabindex="0"><table>', $this->md("| a | b |\n|---|---|\n| 1 | 2 |"));
+    }
+
     public function testTablesAndStrikethrough(): void
     {
         $html = $this->md("| a | b |\n|---|---|\n| 1 | 2 |\n\n~~weg~~");

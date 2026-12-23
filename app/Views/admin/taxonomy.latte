@@ -19,9 +19,9 @@
 				<span class="min-w-0 flex-1 truncate font-medium">{$item['name']}</span>
 				<span class="shrink-0 text-sm text-zinc-700 dark:text-night-200">{$item['count']} {$item['count'] === 1 ? 'Beitrag' : 'Beiträge'}</span>
 				<span class="actions shrink-0">
-					<a href="/{$path}/{$item['slug']}" class="icon-link" title="Ansehen">{icon('external-link', 'size-4')}<span class="sr-only">Ansehen</span></a>
-					<button type="button" @click="edit" class="icon-link" title="Umbenennen">{icon('pencil', 'size-4')}<span class="sr-only">Umbenennen</span></button>
-					<button type="button" @click="ask" class="icon-link icon-link-danger" title="Entfernen">{icon('trash-2', 'size-4')}<span class="sr-only">Entfernen</span></button>
+					<a href="/{$path}/{$item['slug']}" class="icon-link" title="Ansehen">{icon('external-link', 'size-4')}<span class="sr-only">Ansehen: {$item['name']}</span></a>
+					<button type="button" @click="edit" class="icon-link" title="Umbenennen">{icon('pencil', 'size-4')}<span class="sr-only">Umbenennen: {$item['name']}</span></button>
+					<button type="button" @click="ask" class="icon-link icon-link-danger" title="Entfernen">{icon('trash-2', 'size-4')}<span class="sr-only">Entfernen: {$item['name']}</span></button>
 				</span>
 			</div>
 			<form x-show="editing" x-cloak method="post" action="/admin/taxonomy/rename" class="flex flex-wrap items-center gap-x-3 gap-y-2">
@@ -41,7 +41,7 @@
 				<input type="hidden" name="kind" value="{$kind}">
 				<input type="hidden" name="from" value="{$item['name']}">
 				<input type="hidden" name="to" value="">
-				<p class="min-w-0 flex-1 basis-60 text-sm">„{$item['name']}“ bei {$item['count']} {$item['count'] === 1 ? 'Beitrag' : 'Beiträgen'} entfernen? Die Beiträge bleiben erhalten.</p>
+				<p x-ref="question" tabindex="-1" class="min-w-0 flex-1 basis-60 text-sm">„{$item['name']}“ bei {$item['count']} {$item['count'] === 1 ? 'Beitrag' : 'Beiträgen'} entfernen? Die Beiträge bleiben erhalten.</p>
 				<span class="actions shrink-0">
 					<button type="submit" class="btn btn-danger">Entfernen</button>
 					<button type="button" @click="back" class="link">Abbrechen</button>

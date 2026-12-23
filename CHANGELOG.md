@@ -2,6 +2,24 @@
 
 Alle wichtigen Änderungen an Blocc 2. Aufbau nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen nach [Semantic Versioning](https://semver.org/lang/de/).
 
+## [1.1.2] – 2026-12-23
+
+### Behoben
+- Überschriften wie „Comments“, „Sidebar“ oder „Autor“ in einem Beitrag stören die Seite nicht mehr: Das Kommentarformular funktioniert, und die Überschrift verschwindet nicht mit der Seitenleiste
+- Sehr lange Titel und Dateinamen von Bildern führen nicht mehr zu einem internen Fehler
+- Breite Tabellen scrollen auf dem Handy, statt Wörter mittendrin zu trennen
+- Die Seite eines Tags zeigt seinen Namen („Küche“) statt der Adresse („kueche“)
+- Gedruckt wird immer dunkel auf hell, ohne Menü, Seitenleiste und Formulare
+- Das Datum des Feeds ändert sich auch, wenn ein älterer Beitrag überarbeitet wird
+- Suchmaschinen können lesen, dass die Suchergebnisse nicht in den Index sollen
+- Automatische Teaser enthalten keine Tabellenreste mehr
+
+### Geändert
+- Wer im Dashboard schreibt, bleibt angemeldet: Tippen zählt als Aktivität, nicht nur Klicken. Nach acht Stunden endet die Sitzung weiterhin
+- Auf dem Handy passen alle Aktionen der Beitragsliste auf den Bildschirm; „Entwurf“ und „Geplant“ stehen dort unter dem Titel
+- Barrierefreiheit: Kopieren wird angesagt, Fehlermeldungen bekommen beim Laden den Fokus, Menü und Umbenennen behalten ihn, Aktionen in Listen nennen ihren Eintrag, und die Vorschau liest nicht mehr den ganzen Beitrag vor
+- Neue Installationen senden `X-Content-Type-Options` auch für Skripte, Stile und Bilder
+
 ## [1.1.1] – 2026-12-22
 
 ### Behoben

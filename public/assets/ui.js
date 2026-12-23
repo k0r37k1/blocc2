@@ -12,6 +12,27 @@
 
 // Kleine Alpine-Bausteine (CSP-Build: nur benannte Komponenten, keine Ausdrücke im Markup). Ohne Skript bleibt alles lesbar und bedienbar.
 document.addEventListener('alpine:init', function () {
+	// Ansage für Vorleseprogramme (WCAG 4.1.3): eine Stelle für die ganze Seite, sie muss vor dem Text schon da sein.
+	var announcer = document.createElement('div');
+	announcer.className = 'sr-only';
+	announcer.setAttribute('aria-live', 'polite');
+	announcer.setAttribute('data-announce', '');
+	document.body.appendChild(announcer);
+
+	// Kopieren mit Ansage; mark(true) zeigt das Häkchen, mark(false) nimmt es nach kurzer Zeit weg.
+	function copyText(text, mark) {
+		function say(message, done) {
+			announcer.textContent = message;
+			mark(done);
+			setTimeout(function () { announcer.textContent = ''; mark(false); }, 1800);
+		}
+		// Ohne HTTPS gibt es navigator.clipboard nicht; auch das landet im catch.
+		Promise.resolve().then(function () { return navigator.clipboard.writeText(text); }).then(
+			function () { say('Kopiert', true); },
+			function () { say('Kopieren hat nicht geklappt', false); }
+		);
+	}
+
 	// Menü: ab der Breite in data-min (Standard 40rem, Tailwind sm) immer offen, darunter hinter einem Knopf.
 	Alpine.data('menu', function () {
 		return {
@@ -27,7 +48,11 @@ document.addEventListener('alpine:init', function () {
 				});
 			},
 			toggle: function () { this.open = !this.open; },
-			close: function () { this.open = false; },
+			close: function () {
+				if (!this.open) { return; }
+				this.open = false;
+				this.$root.querySelector('[aria-expanded]').focus(); // sonst bliebe der Fokus im unsichtbaren Menü
+			},
 			get shown() { return this.open || this.wide; },
 			get label() { return this.open ? 'Menü schließen' : 'Menü öffnen'; }
 		};
@@ -92,10 +117,7 @@ document.addEventListener('alpine:init', function () {
 			done: false,
 			run: function () {
 				var self = this;
-				navigator.clipboard.writeText(this.$el.dataset.text).then(function () {
-					self.done = true;
-					setTimeout(function () { self.done = false; }, 1800);
-				});
+				copyText(this.$el.dataset.text, function (done) { self.done = done; });
 			}
 		};
 	});
@@ -133,9 +155,14 @@ document.addEventListener('alpine:init', function () {
 			get viewing() { return this.mode === 'view'; },
 			get editing() { return this.mode === 'edit'; },
 			get asking() { return this.mode === 'ask'; },
-			edit: function () { this.mode = 'edit'; this.$nextTick(() => this.$refs.name.select()); },
-			ask: function () { this.mode = 'ask'; },
-			back: function () { this.mode = 'view'; }
+			opener: null,
+			edit: function (event) { this.opener = event.currentTarget; this.mode = 'edit'; this.$nextTick(() => this.$refs.name.select()); },
+			ask: function (event) { this.opener = event.currentTarget; this.mode = 'ask'; this.$nextTick(() => this.$refs.question.focus()); },
+			back: function () {
+				if (this.viewing) { return; }
+				this.mode = 'view';
+				this.$nextTick(() => this.opener.focus());
+			}
 		};
 	});
 
@@ -184,7 +211,15 @@ document.addEventListener('alpine:init', function () {
 			init: function () {
 				var self = this;
 				var form = this.$el;
-				var mark = function () { self.changed = true; };
+				var seen = Date.now();
+				var mark = function () {
+					self.changed = true;
+					// Tippen zählt als Aktivität: Sonst endet die Sitzung nach 30 Minuten ohne Klick mitten im Schreiben (WCAG 2.2.1).
+					if (Date.now() - seen > 5 * 60 * 1000) {
+						seen = Date.now();
+						fetch('/admin/modules', { credentials: 'same-origin' }).catch(function () { /* offline: der nächste Versuch folgt */ });
+					}
+				};
 				this.changed = form.hasAttribute('data-unsaved'); // abgelehnte Eingabe: steht im Formular, ist aber nicht gespeichert
 				form.addEventListener('input', mark);
 				form.addEventListener('change', mark);
@@ -208,17 +243,9 @@ document.addEventListener('alpine:init', function () {
 		button.type = 'button';
 		button.className = 'code-copy';
 		button.innerHTML = '<svg class="icon size-4" aria-hidden="true" focusable="false"><use href="' + sprite + '#copy"></use></svg><span class="sr-only">Code kopieren</span>';
-		var status = document.createElement('span');
-		status.className = 'sr-only';
-		status.setAttribute('role', 'status');
 		button.addEventListener('click', function () {
-			navigator.clipboard.writeText(pre.textContent || '').then(function () {
-				status.textContent = 'Code kopiert';
-				button.classList.add('done');
-				setTimeout(function () { status.textContent = ''; button.classList.remove('done'); }, 1800);
-			});
+			copyText(pre.textContent || '', function (done) { button.classList.toggle('done', done); });
 		});
 		wrap.appendChild(button);
-		wrap.appendChild(status);
 	});
 });

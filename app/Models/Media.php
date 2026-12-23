@@ -56,7 +56,7 @@ final class Media
             $source = $this->rotated($source, $tmpFile);
         }
 
-        $base = (Slug::make(pathinfo($originalName, PATHINFO_FILENAME)) ?: 'bild') . '-' . bin2hex(random_bytes(4));
+        $base = (Slug::short(pathinfo($originalName, PATHINFO_FILENAME)) ?: 'bild') . '-' . bin2hex(random_bytes(4));
         $sourceWidth = imagesx($source);
         $widths = array_values(array_unique([...array_filter(self::WIDTHS, fn(int $w) => $w < $sourceWidth), min($sourceWidth, max(self::WIDTHS))]));
         is_dir($this->dir) || mkdir($this->dir, 0o755, true);

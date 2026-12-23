@@ -158,13 +158,14 @@ final class PostTest extends TestCase
 
     public function testExcerptIsPlainTextFromTheBodyCutAtAWordBoundary(): void
     {
-        $body = "## Titel im Text\n\nDas ist **fett** und [ein Link](https://a.de) mit `code`. ![Bild](/x.webp)\n\n```php\necho 1;\n```\n\n" . str_repeat('Wort ', 80);
+        $body = "## Titel im Text\n\nDas ist **fett** und [ein Link](https://a.de) mit `code`. ![Bild](/x.webp)\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\n```php\necho 1;\n```\n\n" . str_repeat('Wort ', 80);
         $post = Post::parse('x', "---\ntitle: T\ndate: 2026-01-02\n---\n$body");
 
         $excerpt = $post->excerpt();
 
         $this->assertStringStartsWith('Titel im Text Das ist fett und ein Link mit code.', $excerpt);
         $this->assertStringNotContainsString('echo 1', $excerpt);
+        $this->assertStringNotContainsString('|', $excerpt);
         $this->assertStringNotContainsString('**', $excerpt);
         $this->assertStringNotContainsString('](', $excerpt);
         $this->assertStringEndsWith('…', $excerpt);

@@ -36,7 +36,7 @@ final class PageController extends Controller
         $edit = ($in['edit'] ?? '') === '1';
         $title = trim($in['title'] ?? '');
         $given = trim($in['slug'] ?? '');
-        $slug = $edit || $given !== '' ? $given : Slug::make($title);
+        $slug = $edit || $given !== '' ? $given : Slug::short($title);
         if ($edit && !$this->app->pages->exists($slug)) {
             return $this->message(404, 'Nicht gefunden', $r);
         }
@@ -47,6 +47,8 @@ final class PageController extends Controller
         }
         if (!Slug::valid($slug)) {
             $errors[] = 'URL-Slug ungültig – erlaubt sind nur a–z, 0–9 und Bindestrich.';
+        } elseif (!$edit && strlen($slug) > Slug::MAX) {
+            $errors[] = 'Der URL-Slug ist zu lang (höchstens ' . Slug::MAX . ' Zeichen).';
         } elseif (!$edit && ($this->app->pages->exists($slug) || $this->app->posts->exists($slug))) {
             $errors[] = 'Dieser URL-Slug ist schon vergeben.';
         } elseif (!$edit && $this->app->pages->isReserved($slug)) {

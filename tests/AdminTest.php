@@ -1423,8 +1423,8 @@ final class AdminTest extends TestCase
         $this->blogPost('skizze', draft: true);
         $body = $this->admin()->handle($this->req('GET', '/admin', session: $this->loggedIn()))->body;
 
-        $this->assertSame(1, preg_match_all('#class="badge #', $body));
-        $this->assertStringContainsString('badge-draft', $body);
+        $this->assertSame(2, preg_match_all('#class="badge badge-draft"#', $body), 'beim Entwurf: auf dem Handy unter dem Titel, sonst in der Spalte');
+        $this->assertSame(2, preg_match_all('#class="badge #', $body));
     }
 
     public function testDraftCheckboxLivesInTheSidePanelAndTheStickyBarIsJustCancelAndSave(): void
@@ -1475,6 +1475,37 @@ final class AdminTest extends TestCase
         $this->assertMatchesRegularExpression('#aria-live="polite"#', $body);
         $this->assertStringContainsString('Mindestens 12 Zeichen', $body);
         $this->assertStringContainsString(':disabled="blocked"', $body);
+    }
+
+    public function testLongTitlesAndSlugsNeverBreakSaving(): void
+    {
+        $session = $this->loggedIn();
+        $long = str_repeat('Sehr langer Titel ', 20);
+        foreach (['/admin/save' => ['date' => '2027-01-01T10:00'], '/admin/pages/save' => []] as $path => $extra) {
+            $post = ['csrf' => $this->csrf($session), 'title' => $long . $path, 'body' => 'x'] + $extra;
+            $this->assertSame(302, $this->admin()->handle($this->req('POST', $path, ['title' => $path . $long] + $post, $session))->status, $path);
+            $res = $this->admin()->handle($this->req('POST', $path, $post + ['slug' => str_repeat('a', 201)], $session));
+            $this->assertSame(422, $res->status, $path);
+            $this->assertStringContainsString('höchstens 200 Zeichen', $res->body);
+        }
+    }
+
+    public function testErrorsTakeTheFocusOnLoad(): void
+    {
+        $session = $this->loggedIn();
+        $body = $this->admin()->handle($this->req('POST', '/admin/save', ['csrf' => $this->csrf($session)], $session))->body;
+
+        $this->assertMatchesRegularExpression('#<div role="alert" tabindex="-1" autofocus#', $body);
+    }
+
+    public function testListActionsNameTheirPost(): void
+    {
+        $this->posts->save(new Post('a', 'Erster Beitrag', new \DateTimeImmutable('2026-01-01'), null, [], '', false, 'x'));
+        $body = $this->admin()->handle($this->req('GET', '/admin', session: $this->loggedIn()))->body;
+
+        foreach (['Ansehen', 'Duplizieren', 'Löschen'] as $action) {
+            $this->assertStringContainsString("<span class=\"sr-only\">$action: Erster Beitrag</span>", $body);
+        }
     }
 
     public function testFormsWarnBeforeLeavingWithUnsavedChanges(): void

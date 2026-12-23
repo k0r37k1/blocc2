@@ -6,7 +6,7 @@
 	<a href="/admin/new" class="btn btn-primary">{icon('plus', 'size-4')}Neuer Beitrag</a>
 </div>
 {if $deleted}{include saved text: 'Beitrag gelöscht.'}{/if}
-{if $broken !== []}{include errors $broken, lead: 'Diese Dateien lassen sich nicht lesen und werden übersprungen:'}{/if}
+{if $broken !== []}{include errors $broken, lead: 'Diese Dateien lassen sich nicht lesen und werden übersprungen:', focus: false}{/if}
 {if $total === 0}
 <p class="empty mt-6">{icon('file-text', 'size-6')}<span>Noch keine Beiträge.</span></p>
 {else}
@@ -29,22 +29,22 @@
 <div class="relative overflow-x-auto mt-6 panel-flush">
 	<table class="data-table">
 		<thead>
-			<tr><th scope="col">Titel</th><th scope="col" class="hidden md:table-cell">Kategorie</th><th scope="col" class="hidden sm:table-cell">Datum</th><th scope="col">Status</th><th scope="col"><span class="sr-only">Aktionen</span></th></tr>
+			<tr><th scope="col">Titel</th><th scope="col" class="hidden md:table-cell">Kategorie</th><th scope="col" class="hidden sm:table-cell">Datum</th><th scope="col" class="hidden sm:table-cell">Status</th><th scope="col"><span class="sr-only">Aktionen</span></th></tr>
 		</thead>
 		<tbody>
 			{foreach $posts as $post}
 			{var $status = $post->status($now)}
 			<tr>
-				<td><a href="/admin/edit/{$post->slug}" class="row-title">{$post->title}</a></td>
+				<td><a href="/admin/edit/{$post->slug}" class="row-title">{$post->title}</a>{if $status !== 'published'}<div class="sm:hidden">{include status $status}</div>{/if}</td>
 				<td class="hidden md:table-cell">{$post->category}</td>
 				<td class="hidden whitespace-nowrap tabular-nums sm:table-cell"><time datetime="{$post->date|date:'Y-m-d'}">{$post->date|date:'d.m.Y H:i'}</time></td>
-				<td>{include status $status}</td>
+				<td class="hidden sm:table-cell">{include status $status}</td>
 				<td>
 					<div class="actions flex-nowrap">
-						{if $status === 'published'}<a href="/blog/{$post->slug}" class="icon-link" title="Ansehen">{icon('eye', 'size-4')}<span class="sr-only">Ansehen</span></a>
-						{else}<a href="/admin/vorschau/{$post->slug}" class="icon-link" title="Vorschau">{icon('eye', 'size-4')}<span class="sr-only">Vorschau</span></a>{/if}
-						<form method="post" action="/admin/duplicate/{$post->slug}" class="contents"><input type="hidden" name="csrf" value="{$csrf}"><button type="submit" class="icon-link" title="Duplizieren">{icon('copy', 'size-4')}<span class="sr-only">Duplizieren</span></button></form>
-						<a href="/admin/delete/{$post->slug}" class="icon-link icon-link-danger" title="Löschen">{icon('trash-2', 'size-4')}<span class="sr-only">Löschen</span></a>
+						{if $status === 'published'}<a href="/blog/{$post->slug}" class="icon-link" title="Ansehen">{icon('eye', 'size-4')}<span class="sr-only">Ansehen: {$post->title}</span></a>
+						{else}<a href="/admin/vorschau/{$post->slug}" class="icon-link" title="Vorschau">{icon('eye', 'size-4')}<span class="sr-only">Vorschau: {$post->title}</span></a>{/if}
+						<form method="post" action="/admin/duplicate/{$post->slug}" class="contents"><input type="hidden" name="csrf" value="{$csrf}"><button type="submit" class="icon-link" title="Duplizieren">{icon('copy', 'size-4')}<span class="sr-only">Duplizieren: {$post->title}</span></button></form>
+						<a href="/admin/delete/{$post->slug}" class="icon-link icon-link-danger" title="Löschen">{icon('trash-2', 'size-4')}<span class="sr-only">Löschen: {$post->title}</span></a>
 					</div>
 				</td>
 			</tr>

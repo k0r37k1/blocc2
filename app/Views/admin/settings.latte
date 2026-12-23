@@ -45,7 +45,7 @@
 		{foreach [
 			'reading_width' => ['Zeilenlänge', [60 => '60 Zeichen (eng)', 65 => '65 Zeichen', 70 => '70 Zeichen (empfohlen)', 75 => '75 Zeichen (weit)'], 'Studien nennen 50 bis 75 Zeichen pro Zeile als gut lesbar.'],
 			'font_size' => ['Schriftgröße', [17 => '17 px', 18 => '18 px (empfohlen)', 19 => '19 px', 20 => '20 px'], 'Gilt für Beiträge und Seiten.'],
-			'body_font' => ['Schriftart', ['serif' => 'Mit Serifen (Georgia)', 'sans' => 'Ohne Serifen (Systemschrift)'], 'Überschriften und Menü bleiben serifenlos.'],
+			'body_font' => ['Schriftart', ['serif' => 'Mit Serifen (Georgia)', 'sans' => 'Ohne Serifen (Systemschrift)'], 'Gilt für den Text. Titel haben immer Serifen, Zwischenüberschriften und Menü nie.'],
 			'sidebar' => ['Seitenleiste', ['right' => 'Rechts neben dem Text', 'none' => 'Ausgeblendet'], 'Auf dem Handy steht sie ohnehin unter dem Text.'],
 		] as $key => [$label, $options, $hint]}
 		{include select id: $key, label: $label, options: $options, value: $s[$key], hint: $hint, error: $errors[$key] ?? null}

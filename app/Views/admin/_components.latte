@@ -111,9 +111,9 @@
 	</div>
 {/define}
 
-{* Fehlerliste. Steht als Schlüssel die id eines Felds, führt der Eintrag dorthin. *}
-{define errors $errors, $lead = null}
-	<div role="alert" class="notice notice-error mt-6">
+{* Fehlerliste, bekommt beim Laden den Fokus. Steht als Schlüssel die id eines Felds, führt der Eintrag dorthin. *}
+{define errors $errors, $lead = null, $focus = true}
+	<div role="alert"{if $focus} tabindex="-1" autofocus{/if} class="notice notice-error mt-6">
 		{icon('triangle-alert', 'mt-0.5 size-5')}
 		<div class="min-w-0 flex-1">
 			{if $lead}<p class="mb-1 font-semibold">{$lead}</p>{/if}
