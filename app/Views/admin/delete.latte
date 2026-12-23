@@ -1,7 +1,7 @@
 {layout 'layout.latte'}
 {import '_components.latte'}
 {block content}
-<div class="mx-auto max-w-2xl">
+<div class="form-page">
 <h1 class="page-title">{$kind} löschen?</h1>
 {if $blockers !== []}
 {include errors $blockers, lead: 'Dieses Bild wird noch verwendet und lässt sich nicht löschen. Entferne es zuerst hier:'}

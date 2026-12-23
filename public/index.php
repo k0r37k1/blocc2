@@ -57,6 +57,8 @@ date_default_timezone_set($config['timezone']);
 ini_set('display_errors', '0');
 ini_set('log_errors', '1');
 error_reporting($config['debug'] ? E_ALL : E_ALL & ~E_DEPRECATED);
+// Veraltet-Hinweise aus Bibliotheken fluten sonst das Protokoll (Phiki unter PHP 8.6: tausende je Beitrag mit Code); die aus eigenem Code bleiben.
+set_error_handler(static fn(int $level, string $message, string $file): bool => str_contains($file, '/vendor/'), E_DEPRECATED);
 
 // Zugang abschalten (config/local.php: 'admin_auth' => false) geht nur für localhost; sonst bleibt die Anmeldung Pflicht.
 $isLocal = in_array(parse_url($config['url'], PHP_URL_HOST), ['localhost', '127.0.0.1'], true);
@@ -66,8 +68,8 @@ $pages = fn(): PageRepository => new PageRepository($root . '/content/pages');
 $media = fn(): Media => new Media(__DIR__ . '/uploads');
 $custom = new CustomCode(__DIR__ . '/assets');
 // Module (modules/<name>/module.php) melden ihre Erweiterungen an; ein kaputtes Modul wird übersprungen und ins Log geschrieben.
-$hooks = new Hooks();
-$modules = new Modules($root . '/modules');
+$modules = new Modules($root . '/modules', $root . '/storage/modules.json');
+$hooks = new Hooks($modules->report(...));
 $modules->load($hooks);
 foreach (array_filter($modules->all(), is_string(...)) as $name => $error) {
     error_log("Modul $name: $error");
@@ -116,7 +118,7 @@ $kernel = new Kernel(
         mail: fn(string $to, string $subject, string $text, ?array $smtp = null): ?string => Mail::send($to, $subject, $text, $config['url'], $smtp ?? $mailbox->get(), $isLocal ? $root . '/storage/mail.txt' : null),
         update: new Update($root),
         mailbox: $mailbox,
-        modules: $modules->all(),
+        modules: $modules->overview(),
     )),
 );
 

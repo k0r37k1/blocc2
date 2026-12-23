@@ -1,4 +1,6 @@
-<form method="post" action="/admin/modules/comments" class="panel mt-6 space-y-3">
+<details class="panel mt-6" n:attr="open: !$settings['enabled']">
+<summary class="cursor-pointer"><h2 class="section-title inline">Einstellungen</h2> <span class="mt-1 block text-sm text-zinc-600 sm:mt-0 sm:ml-2 sm:inline dark:text-night-400">Kommentare {$settings['enabled'] ? 'an' : 'aus'}, Moderation {$settings['moderated'] ? 'an' : 'aus'}</span></summary>
+<form method="post" action="/admin/modules/comments" class="mt-4 space-y-3">
 	<input type="hidden" name="csrf" value="{$csrf}">
 	<input type="hidden" name="do" value="settings">
 	<div><label class="check"><input type="checkbox" name="enabled" value="1" n:attr="checked: $settings['enabled']" aria-describedby="enabled-hint"> Kommentare im Blog anzeigen und annehmen</label>
@@ -7,6 +9,7 @@
 	<p id="moderated-hint" class="hint mt-0 max-w-prose pl-8">Ausgeschaltet stehen neue Kommentare sofort im Blog. Schon wartende bleiben offen, bis du sie freigibst.</p></div>
 	<p class="pt-2"><button type="submit" class="btn btn-primary">{icon('save', 'size-4')}Speichern</button></p>
 </form>
+</details>
 
 {if $rows === []}
 <p class="empty mt-6">{icon('message-square', 'size-6')}<span>Noch keine Kommentare.</span></p>

@@ -13,7 +13,7 @@
 	<script src="{asset('/assets/alpine.js')}" defer></script>
 	<link rel="stylesheet" href="{asset('/assets/classic.css')}">
 </head>
-<body class="min-h-screen bg-paper font-sans text-zinc-900 antialiased dark:bg-night-800 dark:text-night-100{if $loggedIn} admin-shell{/if}" data-admin="{$loggedIn ? 1 : 0}">
+<body class="min-h-screen bg-paper font-sans text-zinc-900 antialiased dark:bg-night-900 dark:text-night-100{if $loggedIn} admin-shell{/if}" data-admin="{$loggedIn ? 1 : 0}">
 	<a class="skip sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-10 focus:bg-white focus:px-3 focus:py-2 focus:text-zinc-900" href="#main">Zum Inhalt springen</a>
 	{if $loggedIn}
 	<header class="admin-side bg-night-950 text-night-100 lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col lg:overflow-y-auto lg:border-r lg:border-night-800" x-data="menu" data-min="64rem" @keydown.escape.window="close">

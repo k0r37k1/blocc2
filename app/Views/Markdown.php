@@ -50,7 +50,7 @@ final class Markdown
         $environment->addExtension(new GithubFlavoredMarkdownExtension());
         $environment->addExtension(new HeadingPermalinkExtension());
         $environment->addExtension(new ExternalLinkExtension());
-        $environment->addExtension(new PhikiExtension(['light' => Theme::GithubLight, 'dark' => Theme::GithubDark]));
+        $environment->addExtension(new PhikiExtension(['light' => Theme::GithubLightHighContrast, 'dark' => Theme::EverforestDark]));
 
         $this->converter = new MarkdownConverter($environment);
     }

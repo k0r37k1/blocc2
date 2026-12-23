@@ -1,7 +1,7 @@
 {layout 'layout.latte'}
 {import '_components.latte'}
 {block content}
-<div class="mx-auto max-w-2xl">
+<div class="form-page">
 <h1 class="page-title">Setup</h1>
 <p class="page-lead">Die Technik hinter dem Blog: Login, Mailversand, Backup und Update.</p>
 {if $checked}{include saved text: 'Das Paket ist in Ordnung: echt und unverändert. Hier wurde nichts ersetzt.'}{/if}
@@ -20,13 +20,13 @@
 <section class="panel mt-6">
 	<h2 class="section-title">Login und Sicherheit</h2>
 	<p class="mt-1 text-sm">{if $totp === null}Es gilt noch der Login der Auslieferung (admin / password).{elseif $totp}Login mit Benutzername oder E-Mail, Passwort und Code aus der Authenticator-App.{else}Login mit Benutzername oder E-Mail und Passwort. Mit der Zwei-Faktor-Authentifizierung reicht ein gestohlenes Passwort allein nicht aus.{/if}</p>
-	<p class="mt-3 flex flex-wrap gap-x-5 text-sm">{if $totp === null}<a href="/admin/start" class="link link-accent">Eigenen Login festlegen</a>{else}<a href="/admin/identity" class="link link-accent">Benutzername und E-Mail ändern</a><a href="/admin/password" class="link link-accent">Passwort ändern</a><a href="/admin/totp" class="link link-accent">Zwei-Faktor-Authentifizierung {$totp ? 'ausschalten' : 'einrichten'}</a>{/if}</p>
+	<p class="mt-4 flex flex-wrap gap-2">{if $totp === null}<a href="/admin/start" class="btn btn-secondary btn-sm">Eigenen Login festlegen</a>{else}<a href="/admin/identity" class="btn btn-secondary btn-sm">Benutzername und E-Mail ändern</a><a href="/admin/password" class="btn btn-secondary btn-sm">Passwort ändern</a><a href="/admin/totp" class="btn btn-secondary btn-sm">Zwei-Faktor-Authentifizierung {$totp ? 'ausschalten' : 'einrichten'}</a>{/if}</p>
 </section>
 
 <section class="panel mt-6">
 	<h2 class="section-title">Mailversand</h2>
 	<p class="mt-1 text-sm">{if $mailHost}Mails gehen über dein Postfach bei {$mailHost}.{else}Mails verschickt dein Webhoster. Über ein eigenes Postfach kommen sie zuverlässiger an.{/if}</p>
-	<p class="mt-3 text-sm"><a href="/admin/mail" class="link link-accent">Mailversand {$mailHost ? 'ändern' : 'einrichten'}</a></p>
+	<p class="mt-4"><a href="/admin/mail" class="btn btn-secondary btn-sm">Mailversand {$mailHost ? 'ändern' : 'einrichten'}</a></p>
 </section>
 
 <section class="panel mt-6" aria-labelledby="backup-title">
@@ -38,11 +38,7 @@
 	</form>
 	<form method="post" action="/admin/restore" enctype="multipart/form-data" class="mt-6 space-y-6 border-t border-zinc-200 pt-6 dark:border-night-700">
 		<input type="hidden" name="csrf" value="{$csrf}">
-		<div>
-			<label for="backup" class="label">Backup wiederherstellen</label>
-			<input type="file" id="backup" name="backup" accept=".zip,application/zip" aria-describedby="backup-hint" class="file">
-			<p id="backup-hint" class="hint">Vorhandene Dateien mit gleichem Namen werden überschrieben, nichts wird gelöscht. Wiederhergestellt werden nur Beiträge, Seiten, Kommentare, Einstellungen, Bilder und Custom Code.</p>
-		</div>
+		{include zip id: 'backup', label: 'Backup wiederherstellen', hint: 'Vorhandene Dateien mit gleichem Namen werden überschrieben, nichts wird gelöscht. Wiederhergestellt werden nur Beiträge, Seiten, Kommentare, Einstellungen, Bilder und Custom Code.'}
 		<label class="check"><input type="checkbox" name="confirm" value="1"> Ich weiß, dass dabei Dateien überschrieben werden.</label>
 		<button type="submit" class="btn btn-secondary">{icon('upload', 'size-4')}Wiederherstellen</button>
 	</form>
@@ -53,11 +49,7 @@
 	<p class="mt-1 text-sm">Installiert ist Blocc 2, Version {$version}. Beiträge, Seiten, Bilder, Einstellungen, Custom Code und Login bleiben beim Update erhalten.</p>
 	<form method="post" action="/admin/update" enctype="multipart/form-data" class="mt-4 space-y-6">
 		<input type="hidden" name="csrf" value="{$csrf}">
-		<div>
-			<label for="update" class="label">Update-Datei</label>
-			<input type="file" id="update" name="update" accept=".zip,application/zip" required aria-describedby="update-hint" class="file">
-			<p id="update-hint" class="hint">blocc2_update.zip, höchstens {ini_get('upload_max_filesize')}B. {if $development}Das ist der Entwicklungsordner: Das Paket wird hier geprüft, aber nicht eingespielt, sonst wäre der neuere Quellcode weg.{else}Eingespielt wird nur ein echtes, unverändertes Paket. Lade vorher ein Backup herunter.{/if}</p>
-		</div>
+		{include zip id: 'update', label: 'Update-Datei', attrs: ['required' => true], hint: 'blocc2_update.zip, höchstens ' . ini_get('upload_max_filesize') . 'B. ' . ($development ? 'Das ist der Entwicklungsordner: Das Paket wird hier geprüft, aber nicht eingespielt, sonst wäre der neuere Quellcode weg.' : 'Eingespielt wird nur ein echtes, unverändertes Paket. Lade vorher ein Backup herunter.')}
 		{if !$development}
 		{include passwordField id: 'password', label: 'Aktuelles Passwort', autocomplete: 'current-password'}
 		{/if}

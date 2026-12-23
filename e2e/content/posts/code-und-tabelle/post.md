@@ -19,6 +19,11 @@ final readonly class Point
 }
 ```
 
+```diff
+- alt
++ neu
+```
+
 ## Tabelle
 
 | Version | Unterstützt bis |

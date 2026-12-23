@@ -1,7 +1,7 @@
 {layout 'layout.latte'}
 {import '_components.latte'}
 {block content}
-<div class="mx-auto max-w-2xl">
+<div class="form-page">
 <h1 class="page-title">Einstellungen</h1>
 <p class="page-lead">So sieht dein Blog aus. Änderungen gelten sofort, sobald du speicherst.</p>
 {if $saved}{include saved text: 'Einstellungen gespeichert.'}{/if}
@@ -14,17 +14,10 @@
 		{include field id: 'title', label: 'Name des Blogs', value: $s['title'], error: $errors['title'] ?? null, hint: 'Erscheint im Header, im Browser-Tab und im Feed.', attrs: ['required' => true, 'maxlength' => 120]}
 		{include field id: 'tagline', label: 'Tagline', value: $s['tagline'], error: $errors['tagline'] ?? null, hint: 'Eine Zeile unter dem Namen und in der Suchmaschinen-Beschreibung.', attrs: ['maxlength' => 200]}
 		{foreach [
-			'logo' => ['Logo', 'bg-paper', 'Optional. Ersetzt den Namen im Header. JPEG, PNG, GIF oder WebP, am besten PNG mit durchsichtigem Hintergrund.'],
+			'logo' => ['Logo', 'bg-paper dark:text-zinc-600', 'Optional. Ersetzt den Namen im Header. JPEG, PNG, GIF oder WebP, am besten PNG mit durchsichtigem Hintergrund.'],
 			'logo_dark' => ['Logo (Dark Mode)', 'bg-night-900', 'Nur nötig, wenn das Logo auf dunklem Grund schlecht zu sehen ist. Gilt zusammen mit dem Logo oben.'],
 		] as $key => [$label, $ground, $hint]}
-		<div>
-			<label for="{$key}_file" class="label">{$label}</label>
-			{if $logos[$key]}<p class="mt-2 inline-block max-w-full rounded-lg border border-zinc-300 p-3 {$ground} dark:border-night-700"><img src="{$logos[$key]['src']}" width="{$logos[$key]['width']}" height="{$logos[$key]['height']}" alt="Aktuelles Logo" class="h-12 w-auto max-w-full object-contain"></p>{/if}
-			<input type="file" id="{$key}_file" name="{$key}_file" accept="image/jpeg,image/png,image/gif,image/webp" aria-describedby="{$key}-hint{isset($errors[$key . '_file']) ? ' ' . $key . '-error'}" aria-invalid="{isset($errors[$key . '_file']) ? 'true' : 'false'}" class="file">
-			<p id="{$key}-hint" class="hint">{$hint}</p>
-			{if isset($errors[$key . '_file'])}<p id="{$key}-error" class="error">{$errors[$key . '_file']}</p>{/if}
-			{if $logos[$key]}<label class="check"><input type="checkbox" name="{$key}_remove" value="1">{$label} entfernen</label>{/if}
-		</div>
+		{include image id: $key, label: $label, src: $logos[$key]['src'] ?? null, shape: 'picker-logo', ground: $ground, hint: $hint, error: $errors[$key . '_file'] ?? null}
 		{/foreach}
 		{include field id: 'per_page', label: 'Beiträge pro Seite', value: $s['per_page'], error: $errors['per_page'] ?? null, type: 'number', hint: '1 bis 50. Weitere Beiträge liegen auf nummerierten Seiten.', attrs: ['required' => true, 'min' => 1, 'max' => 50], class: 'max-w-48'}
 	</section>

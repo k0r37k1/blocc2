@@ -16,8 +16,6 @@
 			<section class="panel-sm space-y-4" aria-labelledby="sec-details">
 				<h2 id="sec-details" class="section-title">Details</h2>
 				<label class="check"><input type="checkbox" name="draft" value="1" n:attr="checked: $v['draft']"> Entwurf (nicht öffentlich)</label>
-				{include field id: 'slug', label: 'URL-Slug', value: $v['slug'], hint: $v['edit'] ? 'Bei einer Änderung leitet die alte URL automatisch auf die neue weiter.' : 'Leer lassen, dann wird er aus dem Titel erzeugt.', attrs: ['pattern' => '[a-z0-9\-]*']}
-				{include field id: 'date', label: 'Datum', type: 'datetime-local', value: $v['date'], attrs: ['required' => true]}
 				<div>
 					{include field id: 'category', label: 'Kategorie', value: $v['category'], hint: 'Eine pro Beitrag, z. B. „Reisen“. Neue entstehen durch Eintippen.', attrs: ['list' => 'categories']}
 					<datalist id="categories">{foreach $categories as $name}<option value="{$name}">{/foreach}</datalist>
@@ -31,15 +29,13 @@
 					{/if}
 				</div>
 				{include field id: 'summary', label: 'Teaser', value: $v['summary']}
+				{include field id: 'date', label: 'Datum', type: 'datetime-local', value: $v['date'], attrs: ['required' => true]}
+				{include field id: 'slug', label: 'URL-Slug', value: $v['slug'], hint: $v['edit'] ? 'Bei einer Änderung leitet die alte URL automatisch auf die neue weiter.' : 'Leer lassen, dann wird er aus dem Titel erzeugt.', attrs: ['pattern' => '[a-z0-9\-]*']}
 			</section>
 			<section class="panel-sm space-y-4" aria-labelledby="sec-bild">
 				<h2 id="sec-bild" class="section-title">Beitragsbild</h2>
 				{include select id: 'image', label: 'Aus der Medienbibliothek', options: ['' => 'Kein Beitragsbild'] + array_combine($mediaNames, $mediaNames), value: $v['image']}
-				<div>
-					<label for="image_file" class="label">Oder neu hochladen</label>
-					<input type="file" id="image_file" name="image_file" accept="image/jpeg,image/png,image/gif,image/webp" aria-describedby="image_file-hint" class="file">
-					<p id="image_file-hint" class="hint">JPEG, PNG, GIF oder WebP bis 10 MB. Ein Upload ersetzt die Auswahl. Bei Fehlern im Formular muss die Datei erneut gewählt werden.</p>
-				</div>
+				{include image id: 'image', label: 'Oder neu hochladen', removable: false, hint: 'JPEG, PNG, GIF oder WebP bis 10 MB. Ein Upload ersetzt die Auswahl. Bei Fehlern im Formular muss die Datei erneut gewählt werden.'}
 				{include field id: 'image_alt', label: 'Alt-Text', value: $v['image_alt'], hint: 'Beschreibt, was auf dem Bild zu sehen ist. Pflicht, sobald ein Beitragsbild gesetzt ist.'}
 			</section>
 			{if $v['edit']}

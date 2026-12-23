@@ -73,6 +73,47 @@ final class ModulesTest extends TestCase
         $this->assertSame('ok', $hooks->apply('head', ''));
     }
 
+    public function testTheOverviewShowsInactiveModulesButNotTheTemplate(): void
+    {
+        $this->module('an', '<?php return fn () => null;');
+        $this->module('_aus', "<?php throw new \\RuntimeException('wird nie ausgeführt');");
+        $this->module('_beispiel', '<?php return fn () => null;');
+        $this->module('kaputt', '<?php return 42;');
+        $modules = new Modules($this->dir);
+        $modules->load(new Hooks());
+
+        $this->assertSame(['an' => 'active', 'aus' => 'inactive', 'kaputt' => 'error'], array_map(fn(array $m): string => $m['state'], $modules->overview()));
+        $this->assertStringContainsString('Funktion zurückgeben', $modules->overview()['kaputt']['note']);
+    }
+
+    public function testAFailureWhileRunningIsRememberedUntilTheModuleChanges(): void
+    {
+        $this->module('stolpert', "<?php return function (\\Blocc\\Core\\Hooks \$h): void { \$h->on('footer', fn (string \$html) => throw new \\RuntimeException('boom')); };");
+        $this->module('gut', "<?php return function (\\Blocc\\Core\\Hooks \$h): void { \$h->on('footer', fn (string \$html) => \$html . 'G'); };");
+        $file = $this->dir . '/module.json';
+        $load = function (int $now) use ($file): array {
+            clearstatcache();
+            $modules = new Modules($this->dir, $file, fn(): int => $now, fn(string $m) => null);
+            $hooks = new Hooks($modules->report(...));
+            $modules->load($hooks);
+
+            return [$modules, $hooks];
+        };
+        [$modules, $hooks] = $load(1000);
+        $this->assertSame('G', $hooks->apply('footer', ''));
+
+        [$modules] = $load(2000); // die nächste Anfrage
+        $this->assertSame('failed', $modules->overview()['stolpert']['state']);
+        $this->assertStringContainsString('boom', $modules->overview()['stolpert']['note']);
+        $this->assertSame(1000, $modules->overview()['stolpert']['time']);
+        $this->assertSame('active', $modules->overview()['gut']['state']);
+        $this->assertSame('active', $load(1000 + 8 * 86400)[0]->overview()['stolpert']['state'], 'nach einer Woche ohne neuen Fehler erledigt');
+
+        touch("$this->dir/stolpert/module.php", 1_000_000_000);
+        $this->assertSame('active', $load(2000)[0]->overview()['stolpert']['state'], 'eine neue Fassung fängt sauber an');
+        unlink($file);
+    }
+
     public function testMissingFolderMeansNoModules(): void
     {
         $modules = new Modules($this->dir . '/gibt-es-nicht');

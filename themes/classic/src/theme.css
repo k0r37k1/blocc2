@@ -48,6 +48,7 @@
 	--color-night-900: #232323;
 	--color-night-800: #2e2e2c;
 	--color-night-700: #3d3c39;
+	--color-night-500: #7f7b70; /* Rahmen von Feldern und Knöpfen: ruhig, aber mindestens 3:1 zur Fläche (WCAG 1.4.11) */
 	--color-night-400: #a9a69c;
 	--color-night-200: #d6d2c5;
 	--color-night-100: #f2eee2;
@@ -70,6 +71,13 @@ html {
 		--color-accent: var(--accent-dark, #d4a278);
 		--color-on-accent: var(--color-night-900);
 	}
+}
+/* Überlange Wörter und URLs brechen um, statt die Seite zu sprengen; Knöpfe und Zähler behalten ihre Wörter am Stück. */
+body { overflow-wrap: anywhere; }
+.btn, .badge, .side-count, .data-table th, time { overflow-wrap: normal; }
+/* Titel und Namen trennen mit Strich, aber nur Wörter ab 20 Zeichen; ohne diese Grenze würde der Browser auch kurze trennen. */
+@supports (hyphenate-limit-chars: 20) {
+	h1, h2, .row-title, .side-link, .tag-link, .cat-link, .turn-title, .line-link { hyphens: auto; hyphenate-limit-chars: 20 5 5; }
 }
 html[data-theme=light] { color-scheme: light; }
 html[data-theme=dark] { color-scheme: dark; }
@@ -104,12 +112,13 @@ input:focus-visible, textarea:focus-visible, select:focus-visible { outline-offs
 .entry .table-wrap :where(th, td) { overflow-wrap: normal; }
 .entry :where(pre code) { background: none; padding: 0; font-weight: inherit; }
 
-/* Phiki liefert Hell-Farben als style-Attribut und die Dunkel-Farben als CSS-Variablen. */
+/* Phiki liefert die Farben je Token; die Fläche kommt aus unserer Palette. Beide Themes halten darauf mindestens 4,5:1. */
 pre.phiki {
+	background-color: var(--color-white) !important;
 	@variant dark {
-		background-color: var(--phiki-dark-background-color) !important;
+		background-color: var(--color-night-950) !important;
 		color: var(--phiki-dark-color) !important;
-		& span { color: var(--phiki-dark-color) !important; }
+		& span { background-color: transparent !important; color: var(--phiki-dark-color) !important; } /* Flächen der Diff-Zeilen sind für Hell gemacht */
 	}
 }
 
@@ -145,23 +154,58 @@ html[data-font=sans] .entry { font-family: var(--font-sans); }
 	.page-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; margin-block: -0.375rem; }
 	.page-title { @apply text-2xl font-bold text-balance; }
 	.page-lead { @apply mt-2 max-w-prose text-pretty text-sm text-zinc-600 dark:text-night-400; }
+	/* Formulare: lesbare Breite. Angemeldet beginnen sie an derselben Kante wie die Listen, damit der Titel beim Seitenwechsel nicht springt. */
+	.form-page { @apply mx-auto max-w-2xl; }
+	.admin-shell .form-page { margin-inline: 0; }
 	.section-title { @apply text-lg font-bold; }
 	.panel { @apply rounded-xl border border-zinc-300 bg-white p-6 dark:border-night-700 dark:bg-night-800; }
 	.panel-sm { @apply rounded-xl border border-zinc-300 bg-white p-4 dark:border-night-700 dark:bg-night-800; }
 	.panel-flush { @apply overflow-hidden rounded-xl border border-zinc-300 bg-white dark:border-night-700 dark:bg-night-800; }
 	.label { @apply block text-sm font-semibold; }
-	.field { @apply mt-1 block min-h-11 w-full rounded-lg border-zinc-500 bg-white dark:border-night-400 dark:bg-night-900; }
+	.field { @apply mt-1 block min-h-11 w-full rounded-lg border-zinc-500 bg-white placeholder:text-zinc-600 placeholder:opacity-100 dark:border-night-500 dark:bg-night-900 dark:placeholder:text-night-400; }
 	.field[readonly] { @apply bg-zinc-100 text-zinc-600 dark:bg-night-950 dark:text-night-400; }
 	.hint { @apply mt-1 text-pretty text-[0.8125rem] text-zinc-600 dark:text-night-400; }
 	.error { @apply mt-1 text-sm font-semibold text-red-800 dark:text-red-300; }
-	.check { @apply flex min-h-11 items-center gap-3 text-sm; }
-	.check input { @apply size-5 rounded border-zinc-500 text-accent dark:border-night-400; }
+	.check { @apply flex min-h-11 items-center gap-3 py-1 text-sm; }
+	.check input { @apply size-5 rounded border-zinc-500 text-accent dark:border-night-500 dark:not-checked:bg-night-900; }
 	.btn { @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-5 py-2 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2; }
 	.btn:disabled { @apply cursor-not-allowed opacity-50; }
+	.btn-sm { @apply min-h-9 px-3 py-1.5 text-sm; }
+	@media (pointer: coarse) { .btn-sm { @apply min-h-11; } }
 	.btn-primary { @apply bg-accent text-on-accent hover:bg-accent/90 focus-visible:outline-accent; }
-	.btn-secondary { @apply border border-zinc-500 hover:bg-zinc-100 focus-visible:outline-accent dark:border-night-400 dark:hover:bg-night-700; }
+	.btn-secondary { @apply border border-zinc-500 hover:bg-zinc-100 focus-visible:outline-accent dark:border-night-500 dark:hover:bg-night-700; }
 	.btn-danger { @apply bg-red-800 text-white hover:bg-red-900 focus-visible:outline-red-800 dark:bg-red-300 dark:text-night-900 dark:hover:bg-red-200; }
 	.link { @apply inline-flex min-h-9 items-center gap-1.5 underline-offset-4 hover:underline; }
+	/*
+	 * Bildauswahl: links die Vorschau, rechts Aktionen und Hinweis als ein Block; das Beitragsbild steht in der schmalen Spalte darüber.
+	 * Das Label umfasst Vorschau und Knopf (display: contents), das Dateifeld darin ist nur für Tastatur und Vorleseprogramm da.
+	 */
+	.picker { @apply mt-2 grid grid-cols-[auto_auto_1fr] items-center gap-x-5; }
+	.picker-label { display: contents; }
+	.picker-preview { @apply relative row-span-2 flex cursor-pointer items-center justify-center overflow-hidden border border-dashed border-zinc-500 text-zinc-600 dark:border-night-500 dark:text-night-200; }
+	.picker-preview[data-filled] { @apply border-solid border-zinc-300 dark:border-night-700; }
+	.picker-avatar .picker-preview { @apply size-24 rounded-full; }
+	.picker-avatar .picker-preview[data-filled] { border-width: 0; }
+	.picker-avatar img { @apply size-full object-cover; }
+	.picker-logo .picker-preview { @apply h-24 w-40 rounded-lg p-3; }
+	.picker-logo img { @apply max-h-full max-w-full object-contain; }
+	.picker-veil { @apply absolute inset-0 flex items-center justify-center bg-night-900/60 text-white opacity-0; transition: opacity 150ms ease; }
+	@media (hover: hover) { .picker-label:hover .picker-preview[data-filled] .picker-veil { opacity: 1; } .picker-label:hover .picker-button, .zip:hover .btn { @apply bg-zinc-100 dark:bg-night-700; } }
+	.picker-button { @apply cursor-pointer self-end; }
+	.picker-label:has(:focus-visible) .picker-button, .zip:has(:focus-visible) .btn { @apply outline-2 outline-offset-2 outline-accent; }
+	.picker-more { @apply -ml-3 flex min-h-9 items-center self-end; }
+	.picker-notes { @apply col-span-2 col-start-2 mt-2 min-w-0 space-y-1 self-start; }
+	.picker-cover { @apply grid-cols-[auto_1fr] gap-y-3; }
+	.picker-cover .picker-preview { @apply col-span-2 row-span-1 aspect-video w-full rounded-lg; }
+	.picker-cover img { @apply size-full object-cover; }
+	.picker-cover .picker-notes { @apply col-start-1 mt-0; }
+	.upload-area { @apply flex min-h-32 cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-zinc-500 hover:border-accent hover:text-accent has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent dark:border-night-500; }
+	[data-over] .picker-preview, [data-over] .upload-area, [data-over] .zip-area { @apply border-solid border-accent outline-2 outline-accent; }
+	@media (pointer: coarse) { .picker-more .btn-text { @apply min-h-11; } }
+	/* Auf dem Handy steht der Hinweis unter dem Logo, daneben wäre die Spalte zu schmal. */
+	@media (width < 40rem) { .picker-logo .picker-preview { @apply row-span-1 w-32; } .picker-logo .picker-button, .picker-logo .picker-more { align-self: center; } .picker-logo .picker-notes { @apply col-span-3 col-start-1; } }
+	.zip { @apply block cursor-pointer; }
+	.zip-area { @apply mt-2 flex flex-wrap items-center gap-3 rounded-lg border border-dashed border-zinc-500 p-3 dark:border-night-500; }
 	/* Aktionen in Listen: nur das Icon, Name als Tooltip und für Vorleseprogramme. Löschen wird erst bei Berührung rot, die Rückfrage folgt auf eigener Seite. */
 	.icon-link { @apply inline-flex size-9 items-center justify-center rounded-lg text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 dark:text-night-400 dark:hover:bg-night-700 dark:hover:text-night-100; }
 	.icon-link-danger { @apply hover:text-red-800 dark:hover:text-red-300; }
@@ -176,8 +220,8 @@ html[data-font=sans] .entry { font-family: var(--font-sans); }
 	.data-table .row-title { @apply text-zinc-900 dark:text-night-100; }
 	.row-title { @apply inline-flex min-h-9 items-center font-semibold hover:text-accent; }
 	/* Filter über einer Liste: gleiche Sprache wie das Hauptmenü im Blog, Strich für den aktiven Eintrag. */
-	.tabs { @apply flex flex-wrap gap-x-6 border-b border-zinc-300 dark:border-night-700; }
-	.tab { @apply -mb-px inline-flex min-h-11 items-center gap-1.5 border-b-2 border-transparent text-sm font-semibold text-zinc-700 hover:text-accent dark:text-night-200; }
+	.tabs { @apply flex gap-x-6 overflow-x-auto overflow-y-hidden border-b border-zinc-300 dark:border-night-700; }
+	.tab { @apply inline-flex min-h-11 shrink-0 whitespace-nowrap items-center gap-1.5 border-b-2 border-transparent text-sm font-semibold text-zinc-700 hover:text-accent dark:text-night-200; }
 	.tab[aria-current] { @apply border-accent text-accent; }
 	.tab span { @apply font-normal text-zinc-600 tabular-nums dark:text-night-400; }
 	.progress { @apply fixed inset-x-0 top-0 z-20 h-1 origin-left bg-accent; }
@@ -201,10 +245,11 @@ html[data-font=sans] .entry { font-family: var(--font-sans); }
 	.notice { @apply flex items-start gap-3 rounded-lg border px-4 py-3 text-sm; }
 	.notice-ok { @apply border-emerald-700 bg-emerald-50 text-emerald-900 dark:border-emerald-400 dark:bg-emerald-950 dark:text-emerald-100; }
 	.notice-error { @apply border-red-700 bg-red-50 text-red-900 dark:border-red-400 dark:bg-red-950 dark:text-red-100; }
-	.empty { @apply flex items-center gap-3 rounded-xl border border-dashed border-zinc-400 bg-white p-6 dark:border-night-400 dark:bg-night-800; }
-	.file { @apply mt-1 block w-full min-w-0 text-[0.8125rem] file:mr-2 file:cursor-pointer file:rounded-lg file:border-0 file:bg-zinc-200 file:px-3 file:py-2.5 file:font-semibold hover:file:bg-zinc-300 dark:file:bg-night-700 dark:file:text-night-100 dark:hover:file:bg-night-400/30; }
+	.empty { @apply flex items-center gap-3 rounded-xl border border-dashed border-zinc-400 bg-white p-6 dark:border-night-500 dark:bg-night-800; }
+	/* Haarlinie: ein Gerätepixel auf hochauflösenden Displays, auf einfachen zeichnet der Browser weiter 1 px. */
+	.field, .check input, .btn-secondary, .picker-preview, .upload-area, .zip-area, .empty { border-width: 0.5px; }
 	.notice-close { @apply -m-1.5 inline-flex size-9 items-center justify-center rounded-lg hover:bg-black/5 dark:hover:bg-white/10; }
-	.action-bar { @apply sticky bottom-0 z-10 mt-6 flex items-center justify-end gap-4 border-t border-zinc-300 bg-paper py-4 dark:border-night-700 dark:bg-night-800; }
+	.action-bar { @apply sticky bottom-0 z-10 mt-6 flex items-center justify-end gap-4 border-t border-zinc-300 bg-paper py-4 dark:border-night-700 dark:bg-night-900; }
 	.icon { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 	/* Hauptmenü: ein Strich für Hover und aktive Seite. Er wächst von links herein und zieht nach rechts ab; als border bleibt er auch bei erzwungenen Farben sichtbar. */
 	.nav-link { @apply block rounded px-1 py-2 font-semibold; }
@@ -237,10 +282,11 @@ html[data-font=sans] .entry { font-family: var(--font-sans); }
 	.meta { @apply flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-zinc-600 tabular-nums dark:text-night-400; }
 	/* Tags: getönte Fläche wie das Suchfeld, ohne Rahmen. Das # tritt zurück, der Name führt. */
 	.tag-list { @apply flex flex-wrap gap-2; }
-	.tag-link { @apply inline-flex min-h-8 items-center gap-0.5 rounded-lg bg-zinc-200/70 px-2.5 text-sm font-medium text-zinc-700 hover:bg-zinc-200 hover:text-accent dark:bg-night-800 dark:text-night-200 dark:hover:bg-night-700 dark:hover:text-accent; }
-	.tag-link::before { content: "#"; content: "#" / ""; font-weight: 400; opacity: 0.65; }
+	/* Die Raute hängt vor dem Text: Bei Umbrüchen beginnt jede Zeile unter dem ersten Buchstaben. */
+	.tag-link { @apply inline-block max-w-full rounded-lg bg-zinc-200/70 py-1 pr-2.5 pl-[calc(0.625rem+0.8em)] text-left text-sm leading-6 font-medium text-zinc-700 hover:bg-zinc-200 hover:text-accent dark:bg-night-800 dark:text-night-200 dark:hover:bg-night-700 dark:hover:text-accent; }
+	.tag-link::before { content: "#"; content: "#" / ""; display: inline-block; width: 0.8em; margin-left: -0.8em; font-weight: 400; opacity: 0.65; }
 	.meta .tag-list { @apply gap-1.5; }
-	.meta .tag-link { @apply min-h-6 rounded-md px-2 text-[0.8125rem]; }
+	.meta .tag-link { @apply rounded-md py-0 pr-2 pl-[calc(0.5rem+0.8em)] leading-6 text-[0.8125rem]; }
 	.admin-shell .tag-link { @apply dark:bg-night-700 dark:hover:bg-night-900; } /* dort liegt die Fläche schon auf night-800 */
 	/* Kategorie: gleiche Form, aber im Akzentton. So unterscheidet man die eine Kategorie auf einen Blick von den Tags. */
 	.cat-link { @apply inline-flex min-h-6 items-center rounded-md px-2 text-[0.8125rem] font-semibold; --ink: var(--color-zinc-900); @variant dark { --ink: var(--color-night-100); } color: color-mix(in srgb, var(--color-accent) 80%, var(--ink)); background: color-mix(in srgb, var(--color-accent) 10%, transparent); } /* etwas Textfarbe gleicht die Tönung aus: Kontrast bleibt ≥ 4,5 auch bei knapp erlaubten Akzentfarben */
@@ -265,9 +311,9 @@ html[data-font=sans] .entry { font-family: var(--font-sans); }
 	/* Im Blog wie der Beitragstext: Schrift und Größe aus den Einstellungen, eine Spur kleiner. */
 	.comments .comment-text { font-family: var(--font-serif); font-size: calc(var(--entry-size) * 0.9); }
 	html[data-font=sans] .comments .comment-text { font-family: var(--font-sans); }
-	.avatar { @apply inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-zinc-200 object-cover text-sm font-semibold text-zinc-700 dark:bg-night-700 dark:text-night-100; }
+	.avatar { @apply inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-zinc-200 object-cover text-sm font-semibold text-zinc-700 dark:bg-night-700 dark:text-night-100; }
 	.avatar-author { @apply ring-2 ring-accent; }
-	.comment-replies .avatar { @apply size-7 text-xs; }
+	.comment-replies .avatar { @apply size-8 text-xs; }
 	/* Felder: dieselbe feine Linie wie die Trennlinien im Blog, beim Schreiben in Akzentfarbe. */
 	.comments .field { @apply border border-zinc-200 bg-transparent focus:border-accent focus:ring-1 focus:ring-accent dark:border-night-800 dark:bg-transparent dark:focus:border-accent; outline: none !important; transition: border-color 150ms ease; }
 	@media (hover: hover) { .comments .field:hover:not(:focus) { @apply border-zinc-300 dark:border-night-700; } }
@@ -302,6 +348,9 @@ html[data-font=sans] .entry { font-family: var(--font-sans); }
 	.float-link[hidden] { display: none; }
 	.to-top { @apply invisible w-11 opacity-0 hover:bg-zinc-700 dark:hover:bg-night-200; transition: background-color 150ms ease, opacity 200ms ease, visibility 200ms; }
 	body:has(.action-bar) .float { bottom: 6.5rem; } /* über der Speichern-Leiste */
+	/* Wo der Knopf Felder verdecken würde (kleine Bildschirme, Editor), fehlt er; „Blog ansehen“ steht im Menü. */
+	@media (width < 64rem) { .admin-shell .float-link { display: none; } }
+	.admin-shell:has([data-editor]) .float-link { display: none; }
 	/* Unten bleibt Platz, damit der schwebende Knopf am Seitenende nichts verdeckt. */
 	.admin-main { @apply mx-auto w-full max-w-5xl px-4 pt-6 pb-24 focus:outline-none sm:px-6 sm:pt-8 lg:px-8 lg:pt-10; }
 	/* Die Speichern-Leiste sitzt auf jeder Seite am unteren Rand, auch wenn das Formular kürzer ist als das Fenster. */
@@ -340,11 +389,13 @@ html[data-font=sans] .entry { font-family: var(--font-sans); }
 		html.rail .nav-item { position: relative; }
 		html.rail .nav-count { @apply absolute top-0 right-0 min-w-4.5 px-1 leading-4.5; }
 	}
+	/* Bis das Skript läuft, bleibt alles mit x-cloak versteckt; die Menüs nur dort, wo es den Menüknopf gibt (unten). */
+	html.js [x-cloak]:not(nav) { display: none !important; }
 	.menu-toggle { display: none; }
 	.menu-toggle-lg { display: none; }
 	@media (width < 40rem) {
 		html.js .menu-toggle { display: inline-flex; }
-		html.js [x-cloak] { display: none !important; }
+		html.js nav[x-cloak] { display: none !important; }
 	}
 	@media (width < 64rem) {
 		html.js .menu-toggle-lg { display: inline-flex; }
