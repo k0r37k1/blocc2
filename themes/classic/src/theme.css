@@ -8,11 +8,13 @@
 
 /*
  * Hell/Dunkel: gilt, wenn der Leser gewählt hat (data-theme am <html>, gesetzt von /assets/theme.js)
- * oder, ohne Wahl und ohne Skript, wenn das Gerät Dunkel bevorzugt.
+ * oder, ohne Wahl und ohne Skript, wenn das Gerät Dunkel bevorzugt. Nur am Bildschirm: Gedruckt wird immer dunkel auf hell.
  */
 @custom-variant dark {
-	&:where([data-theme=dark], [data-theme=dark] *) { @slot; }
-	@media (prefers-color-scheme: dark) {
+	@media screen {
+		&:where([data-theme=dark], [data-theme=dark] *) { @slot; }
+	}
+	@media screen and (prefers-color-scheme: dark) {
 		&:where(:root:not([data-theme]), :root:not([data-theme]) *) { @slot; }
 	}
 }
@@ -97,6 +99,9 @@ input:focus-visible, textarea:focus-visible, select:focus-visible { outline-offs
 	@apply prose-pre:rounded-lg prose-pre:border prose-pre:border-zinc-300 prose-pre:text-sm dark:prose-pre:border-night-700;
 	@apply prose-img:rounded-lg prose-hr:my-12;
 }
+/* Breite Tabellen scrollen für sich, statt Wörter mittendrin zu trennen. */
+.entry .table-wrap { overflow-x: auto; }
+.entry .table-wrap :where(th, td) { overflow-wrap: normal; }
 .entry :where(pre code) { background: none; padding: 0; font-weight: inherit; }
 
 /* Phiki liefert Hell-Farben als style-Attribut und die Dunkel-Farben als CSS-Variablen. */
@@ -307,7 +312,6 @@ html[data-font=sans] .entry { font-family: var(--font-sans); }
 	.admin-main .action-bar { margin-top: auto; }
 	.admin-main :has(+ .action-bar) { margin-bottom: 1.5rem; }
 	.to-top.on { visibility: visible; opacity: 1; }
-	@media print { .float { display: none; } }
 	/* Pfeile rücken in ihre Richtung, sobald der Link darum herum berührt wird. */
 	.nudge-left, .nudge-right { transition: transform 200ms var(--ease-out); }
 	@media (hover: hover) {
@@ -391,4 +395,15 @@ html:has(.admin-side)::view-transition-group(*), html:has(.admin-side)::view-tra
 
 @media (prefers-reduced-motion: reduce) {
 	*, ::before, ::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}
+
+/* Drucken: nur der Inhalt. !important, weil Alpine das Menü per style-Attribut zeigt. */
+@media print {
+	html { color-scheme: light !important; }
+	*, ::before, ::after { transition: none !important; } /* sonst druckt der Browser die Farben vom Anfang des Übergangs */
+	.float, .progress, .turn, .admin-side, #site-nav, .page #sidebar, .comments form, button { display: none !important; }
+	.page .page-grid { display: block; }
+	.entry pre { white-space: pre-wrap; }
+	.entry .table-wrap { overflow: visible; }
+	.entry .table-wrap :where(th, td) { overflow-wrap: anywhere; }
 }

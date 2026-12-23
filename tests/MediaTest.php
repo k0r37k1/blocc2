@@ -52,6 +52,14 @@ final class MediaTest extends TestCase
         $this->assertFileDoesNotExist("$this->dir/$name-2000.webp");
     }
 
+    public function testVeryLongFileNamesAreShortened(): void
+    {
+        $name = new Media($this->dir)->store($this->png(300, 200), str_repeat('langer-name-', 20) . '.png');
+
+        $this->assertFileExists("$this->dir/$name-300.webp");
+        $this->assertLessThanOrEqual(100, strlen($name), 'so viel erlauben die Einstellungen für Logo und Avatar');
+    }
+
     public function testSmallImageKeepsItsOwnWidthOnly(): void
     {
         $media = new Media($this->dir);

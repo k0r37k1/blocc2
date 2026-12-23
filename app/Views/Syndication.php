@@ -14,12 +14,12 @@ final class Syndication
     private const FEED_LIMIT = 20;
 
     /** @param list<Post> $posts neueste zuerst; @param \Closure(Post): string $html */
-    public static function atom(array $posts, string $title, string $baseUrl, string $author, \Closure $html): string
+    public static function atom(array $posts, string $title, string $baseUrl, string $author, string $lang, \Closure $html): string
     {
         $posts = array_slice($posts, 0, self::FEED_LIMIT);
-        $updated = $posts ? ($posts[0]->updated ?? $posts[0]->date)->format(DATE_ATOM) : gmdate(DATE_ATOM);
+        $updated = $posts ? max(array_map(fn(Post $p) => $p->updated ?? $p->date, $posts))->format(DATE_ATOM) : gmdate(DATE_ATOM);
         $xml = '<?xml version="1.0" encoding="utf-8"?>' . "\n"
-            . '<feed xmlns="http://www.w3.org/2005/Atom" xml:lang="de">' . "\n"
+            . '<feed xmlns="http://www.w3.org/2005/Atom" xml:lang="' . self::esc($lang) . '">' . "\n"
             . '<title>' . self::esc($title) . "</title>\n"
             . '<link href="' . self::esc("$baseUrl/") . "\"/>\n"
             . '<link rel="self" href="' . self::esc("$baseUrl/feed") . "\"/>\n"

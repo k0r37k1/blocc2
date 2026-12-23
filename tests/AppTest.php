@@ -199,6 +199,15 @@ final class AppTest extends TestCase
         $this->assertSame(404, $app->handle('GET', '/tag/leer')->status);
     }
 
+    public function testTagPageShowsTheTagAsWritten(): void
+    {
+        $this->post('a', "title: A\ndate: 2026-12-01\ntags: [PHP, Küche]");
+        $body = $this->app()->handle('GET', '/tag/kueche')->body;
+
+        $this->assertStringContainsString('Beiträge mit dem Tag „Küche“', $body);
+        $this->assertStringContainsString('<title>Tag: Küche – Kopfsalat</title>', $body);
+    }
+
     public function testPagination(): void
     {
         $this->post('a', "title: Eins\ndate: 2026-12-03");
@@ -281,6 +290,16 @@ final class AppTest extends TestCase
         $this->assertSame('https://example.org/blog/a', (string) $xml->xpath('//a:entry/a:link/@href')[0]);
         $this->assertStringContainsString('<strong>fett</strong>', (string) $xml->xpath('//a:entry/a:content')[0]);
         $this->assertMatchesRegularExpression('/^2026-12-01T10:00:00[+-]\d\d:\d\d$/', (string) $xml->xpath('//a:entry/a:updated')[0]);
+    }
+
+    public function testFeedDateIsTheLatestChangeOfAnyPost(): void
+    {
+        $this->post('neu', "title: Neu\ndate: 2026-12-01");
+        $this->post('alt', "title: Alt\ndate: 2026-01-01\nupdated: 2026-12-20");
+        $xml = simplexml_load_string($this->app(site: ['lang' => 'en'])->handle('GET', '/feed')->body);
+
+        $this->assertStringStartsWith('2026-12-20', (string) $xml->updated);
+        $this->assertSame('en', (string) $xml->attributes('xml', true)['lang']);
     }
 
     public function testFeedUsesAbsoluteAddressesForImagesAndLinks(): void
@@ -750,7 +769,7 @@ final class AppTest extends TestCase
         $this->assertSame(404, $this->app()->handle('GET', '/seite/99')->status, 'Zahlen bleiben Blätterseiten');
     }
 
-    public function testRobotsTxtPointsToTheSitemapAndKeepsAdminAndSearchOut(): void
+    public function testRobotsTxtPointsToTheSitemapAndKeepsAdminOut(): void
     {
         $res = $this->app()->handle('GET', '/robots.txt');
 
@@ -758,7 +777,7 @@ final class AppTest extends TestCase
         $this->assertStringStartsWith('text/plain', $res->headers['Content-Type']);
         $this->assertStringContainsString("User-agent: *\n", $res->body);
         $this->assertStringContainsString("Disallow: /admin\n", $res->body);
-        $this->assertStringContainsString("Disallow: /suche\n", $res->body);
+        $this->assertStringNotContainsString('/suche', $res->body, 'gesperrte Seiten kann Google nicht lesen und sieht das noindex der Suche nie');
         $this->assertStringContainsString("Sitemap: https://example.org/sitemap.xml\n", $res->body);
     }
 

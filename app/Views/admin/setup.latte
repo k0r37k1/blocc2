@@ -31,7 +31,7 @@
 
 <section class="panel mt-6" aria-labelledby="backup-title">
 	<h2 id="backup-title" class="section-title">Backup</h2>
-	<p class="mt-1 text-sm">Lädt alle Beiträge, Seiten, Einstellungen und Bilder als ZIP herunter. Mit dieser Datei lässt sich das Blog auf einem anderen Server wieder aufbauen.</p>
+	<p class="mt-1 text-sm">Lädt alle Beiträge, Seiten, Kommentare, Einstellungen, Bilder und den Custom Code als ZIP herunter. Mit dieser Datei lässt sich das Blog auf einem anderen Server wieder aufbauen.</p>
 	<form method="post" action="/admin/export" class="mt-4">
 		<input type="hidden" name="csrf" value="{$csrf}">
 		<button type="submit" class="btn btn-primary">{icon('download', 'size-4')}ZIP herunterladen</button>
@@ -41,7 +41,7 @@
 		<div>
 			<label for="backup" class="label">Backup wiederherstellen</label>
 			<input type="file" id="backup" name="backup" accept=".zip,application/zip" aria-describedby="backup-hint" class="file">
-			<p id="backup-hint" class="hint">Vorhandene Dateien mit gleichem Namen werden überschrieben, nichts wird gelöscht. Wiederhergestellt werden nur Beiträge, Seiten, Einstellungen, Bilder und Custom Code.</p>
+			<p id="backup-hint" class="hint">Vorhandene Dateien mit gleichem Namen werden überschrieben, nichts wird gelöscht. Wiederhergestellt werden nur Beiträge, Seiten, Kommentare, Einstellungen, Bilder und Custom Code.</p>
 		</div>
 		<label class="check"><input type="checkbox" name="confirm" value="1"> Ich weiß, dass dabei Dateien überschrieben werden.</label>
 		<button type="submit" class="btn btn-secondary">{icon('upload', 'size-4')}Wiederherstellen</button>

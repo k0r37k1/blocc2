@@ -98,7 +98,7 @@ final class PostController extends Controller
         $edit = ($in['edit'] ?? '') === '1';
         $title = trim($in['title'] ?? '');
         $given = trim($in['slug'] ?? '');
-        $slug = $edit || $given !== '' ? $given : Slug::make($title);
+        $slug = $edit || $given !== '' ? $given : Slug::short($title);
         // Beim Bearbeiten sagt „original“, unter welcher Adresse der Beitrag bisher liegt; weicht „slug“ davon ab, zieht er um.
         $original = $edit ? trim($in['original'] ?? $given) : '';
         $existing = $edit ? $this->app->posts->get($original) : null;
@@ -116,6 +116,8 @@ final class PostController extends Controller
         }
         if (!Slug::valid($slug)) {
             $errors[] = 'URL-Slug ungültig – erlaubt sind nur a–z, 0–9 und Bindestrich.';
+        } elseif ((!$edit || $slug !== $original) && strlen($slug) > Slug::MAX) {
+            $errors[] = 'Der URL-Slug ist zu lang (höchstens ' . Slug::MAX . ' Zeichen).';
         } elseif ((!$edit || $slug !== $original) && ($this->app->posts->exists($slug) || $this->app->pages->exists($slug) || !in_array($this->app->posts->findByAlias($slug)?->slug, [null, $original], true))) {
             $errors[] = 'Dieser URL-Slug ist schon vergeben.';
         }

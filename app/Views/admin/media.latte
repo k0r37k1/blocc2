@@ -21,11 +21,11 @@
 	<li class="panel-sm transition-colors hover:border-zinc-500 dark:hover:border-night-400">
 		<img src="{$item['src']}" width="{$item['width']}" height="{$item['height']}" alt="" loading="lazy" class="h-40 w-full rounded-lg object-cover">
 		<p class="mt-2 truncate text-sm font-semibold">{$item['name']}</p>
-		<label for="md-{$item['name']}" class="sr-only">Markdown zum Einfügen</label>
+		<label for="md-{$item['name']}" class="sr-only">Markdown zum Einfügen: {$item['name']}</label>
 		<div class="mt-2 flex items-center gap-1">
 			<input type="text" id="md-{$item['name']}" readonly value="![]({$item['src']})" class="field mt-0 min-w-0 flex-1 font-mono text-[0.8125rem]">
-			<button type="button" x-data="copy" @click="run" data-text="![]({$item['src']})" class="icon-link" title="Markdown kopieren"><span x-show="!done">{icon('copy', 'size-4')}</span><span x-show="done" x-cloak class="text-emerald-700 dark:text-emerald-300">{icon('check', 'size-4')}</span><span class="sr-only">Markdown kopieren</span></button>
-			<a href="/admin/media/delete/{$item['name']}" class="icon-link icon-link-danger" title="Löschen">{icon('trash-2', 'size-4')}<span class="sr-only">Löschen</span></a>
+			<button type="button" x-data="copy" @click="run" data-text="![]({$item['src']})" class="icon-link" title="Markdown kopieren"><span x-show="!done">{icon('copy', 'size-4')}</span><span x-show="done" x-cloak class="text-emerald-700 dark:text-emerald-300">{icon('check', 'size-4')}</span><span class="sr-only">Markdown kopieren: {$item['name']}</span></button>
+			<a href="/admin/media/delete/{$item['name']}" class="icon-link icon-link-danger" title="Löschen">{icon('trash-2', 'size-4')}<span class="sr-only">Löschen: {$item['name']}</span></a>
 		</div>
 	</li>
 	{/foreach}

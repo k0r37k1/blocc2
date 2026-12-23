@@ -158,18 +158,28 @@ final class PostTest extends TestCase
 
     public function testExcerptIsPlainTextFromTheBodyCutAtAWordBoundary(): void
     {
-        $body = "## Titel im Text\n\nDas ist **fett** und [ein Link](https://a.de) mit `code`. ![Bild](/x.webp)\n\n```php\necho 1;\n```\n\n" . str_repeat('Wort ', 80);
+        $body = "## Titel im Text\n\nDas ist **fett** und [ein Link](https://a.de) mit `code`. ![Bild](/x.webp)\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\n```php\necho 1;\n```\n\n" . str_repeat('Wort ', 80);
         $post = Post::parse('x', "---\ntitle: T\ndate: 2026-01-02\n---\n$body");
 
         $excerpt = $post->excerpt();
 
         $this->assertStringStartsWith('Titel im Text Das ist fett und ein Link mit code.', $excerpt);
         $this->assertStringNotContainsString('echo 1', $excerpt);
+        $this->assertStringNotContainsString('|', $excerpt);
         $this->assertStringNotContainsString('**', $excerpt);
         $this->assertStringNotContainsString('](', $excerpt);
         $this->assertStringEndsWith('…', $excerpt);
         $this->assertLessThanOrEqual(161, mb_strlen($excerpt));
         $this->assertDoesNotMatchRegularExpression('/\s…$/u', $excerpt);
+    }
+
+    public function testExcerptDropsTablesButKeepsSentencesWithPipes(): void
+    {
+        $excerpt = fn(string $body): string => Post::parse('x', "---\ntitle: T\ndate: 2026-01-02\n---\n$body")->excerpt();
+
+        $this->assertSame('|Betrag| ist nie negativ.', $excerpt('|Betrag| ist nie negativ.'));
+        $this->assertSame('Davor. Danach.', $excerpt("Davor.\n\na | b\n--- | :-:\n1 | 2\n3 | 4\n\nDanach."));
+        $this->assertSame('Davor. Danach.', $excerpt("Davor.\r\n\r\n| a |\r\n|---|\r\n| 1 |\r\n\r\nDanach."));
     }
 
     public function testShortBodiesAreNotTruncatedAndEmptyOnesGiveNothing(): void

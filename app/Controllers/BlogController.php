@@ -73,9 +73,10 @@ final class BlogController
             'search' => $this->search($query),
             'archive' => $this->archive(),
             'oldpage' => $this->pages->exists($route->params['slug']) ? $this->redirect('/' . $route->params['slug']) : $this->notFound(),
-            'robots' => new Response(200, "User-agent: *\nDisallow: /admin\nDisallow: /suche\n\nSitemap: {$this->site['url']}/sitemap.xml\n", ['Content-Type' => 'text/plain; charset=utf-8']),
+            // Die Suche bleibt lesbar: Nur dann sehen Suchmaschinen ihr noindex.
+            'robots' => new Response(200, "User-agent: *\nDisallow: /admin\n\nSitemap: {$this->site['url']}/sitemap.xml\n", ['Content-Type' => 'text/plain; charset=utf-8']),
             'legacy' => $this->legacy($route->params['slug'], $path),
-            'feed' => $this->xml('application/atom+xml', Syndication::atom($this->posts->all(), $this->site['title'], $this->site['url'], $this->site['author'] !== '' ? $this->site['author'] : $this->site['title'], $this->feedHtml(...))),
+            'feed' => $this->xml('application/atom+xml', Syndication::atom($this->posts->all(), $this->site['title'], $this->site['url'], $this->site['author'] !== '' ? $this->site['author'] : $this->site['title'], $this->site['lang'], $this->feedHtml(...))),
             'sitemap' => $this->xml('application/xml', Syndication::sitemap($this->posts->all(), $this->site['url'], $this->pages->all())),
             default => $this->hooks->respond($path) ?? $this->notFound(),
         };
@@ -147,6 +148,7 @@ final class BlogController
             'html' => $html,
             'after' => $this->hooks->apply('post_after', '', $slug),
             'cover' => $cover,
+            'ogImageAlt' => $post->imageAlt,
             'ogImage' => $cover === null ? null : $this->site['url'] . $cover['src'],
             'outline' => $this->site['toc_min'] > 0 && count(array_filter($outline, fn(array $h) => $h['level'] === 2)) >= $this->site['toc_min'] ? $outline : [],
             'neighbours' => $preview ? ['older' => null, 'newer' => null] : $this->posts->neighbours($post),
@@ -186,9 +188,12 @@ final class BlogController
     {
         $posts = $this->posts->byTag($tag);
 
-        return $posts === []
-            ? $this->notFound()
-            : $this->listPage('tag', "/tag/$tag", $posts, $page, ['tag' => $tag, 'pageTitle' => "Tag: $tag"]);
+        if ($posts === []) {
+            return $this->notFound();
+        }
+        $name = array_find($posts[0]->tags, fn(string $t) => Slug::make($t) === $tag) ?? $tag;
+
+        return $this->listPage('tag', "/tag/$tag", $posts, $page, ['tag' => $name, 'pageTitle' => "Tag: $name"]);
     }
 
     private function category(string $slug, ?int $page): Response

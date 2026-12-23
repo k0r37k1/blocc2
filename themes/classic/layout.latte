@@ -12,7 +12,7 @@
 	<meta property="og:description" content="{$description}">
 	<meta property="og:type" content="{$ogType}">
 	{if $canonical}<meta property="og:url" content="{$canonical}">{/if}
-	{if $ogImage}<meta property="og:image" content="{$ogImage}">{/if}
+	{if $ogImage}<meta property="og:image" content="{$ogImage}"><meta property="og:image:alt" content="{$ogImageAlt}">{/if}
 	<meta name="twitter:card" content="{$ogImage ? 'summary_large_image' : 'summary'}">
 	{if $robots}<meta name="robots" content="{$robots}">{/if}
 	{if $canonical}<link rel="canonical" href="{$canonical}">{/if}

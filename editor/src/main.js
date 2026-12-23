@@ -138,7 +138,7 @@ function el(tag, attrs = {}, text = '') {
 /** Block aus klebender Werkzeugleiste, Schreibfläche und Vorschau; ein Rahmen, ein Fokusring. */
 function shell(view, textarea, media) {
 	const box = el('div', { class: 'rounded-lg border border-zinc-500 bg-white focus-within:outline-3 focus-within:outline-accent dark:border-night-400 dark:bg-night-800' });
-	const bar = el('div', { role: 'toolbar', 'aria-label': 'Formatierung', class: 'sticky top-0 z-10 flex flex-wrap items-center gap-x-0.5 gap-y-1 rounded-t-lg border-b border-zinc-300 bg-zinc-50 px-2 py-1 dark:border-night-700 dark:bg-night-900' });
+	const bar = el('div', { role: 'group', 'aria-label': 'Formatierung', class: 'sticky top-0 z-10 flex flex-wrap items-center gap-x-0.5 gap-y-1 rounded-t-lg border-b border-zinc-300 bg-zinc-50 px-2 py-1 dark:border-night-700 dark:bg-night-900' });
 	const tools = [];
 	const gap = () => bar.append(el('span', { class: 'mx-1.5 h-5 w-px bg-zinc-300 dark:bg-night-700', 'aria-hidden': 'true' }));
 	const add = (name, label, run) => {
@@ -179,13 +179,15 @@ function shell(view, textarea, media) {
 	modes.append(write, preview);
 	bar.append(modes);
 
-	const panel = el('div', { class: 'entry min-h-[30rem] px-6 py-6', role: 'region', 'aria-label': 'Vorschau', 'aria-live': 'polite', hidden: '' });
+	const panel = el('div', { class: 'entry min-h-[30rem] px-6 py-6', role: 'region', 'aria-label': 'Vorschau', hidden: '' });
+	const state = el('div', { class: 'sr-only', 'aria-live': 'polite', 'data-preview-state': '' }); // sagt nur den Zustand an, nicht den ganzen Beitrag
 	const show = async (on) => {
 		write.setAttribute('aria-pressed', String(!on));
 		preview.setAttribute('aria-pressed', String(on));
 		view.dom.hidden = on;
 		panel.hidden = !on;
 		for (const control of tools) control.disabled = on;
+		state.textContent = on ? 'Vorschau lädt' : '';
 		if (!on) return view.focus();
 		panel.textContent = 'Lädt …';
 		try {
@@ -193,14 +195,16 @@ function shell(view, textarea, media) {
 			const response = await fetch(textarea.dataset.preview, { method: 'POST', body, credentials: 'same-origin' });
 			if (!response.ok || response.redirected) throw new Error(String(response.status));
 			panel.innerHTML = await response.text();
+			state.textContent = panel.hidden ? '' : 'Vorschau geladen';
 		} catch {
-			panel.textContent = 'Die Vorschau konnte nicht geladen werden. Vielleicht ist die Sitzung abgelaufen. Der Text ist unverändert.';
+			state.textContent = '';
+			panel.replaceChildren(el('p', { role: 'alert' }, 'Die Vorschau konnte nicht geladen werden. Vielleicht ist die Sitzung abgelaufen. Der Text ist unverändert.'));
 		}
 	};
 	write.addEventListener('click', () => show(false));
 	preview.addEventListener('click', () => show(true));
 
-	box.append(bar, view.dom, panel);
+	box.append(bar, view.dom, panel, state);
 	return box;
 }
 

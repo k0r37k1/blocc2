@@ -21,6 +21,7 @@ Options -Indexes
 # Dateien unter /assets: mit ?v=<Hash> ändert sich die Adresse bei jeder Änderung, also ein Jahr lang cachen;
 # ohne ?v= nur einen Tag, damit Änderungen ankommen.
 <IfModule mod_headers.c>
+	Header set X-Content-Type-Options "nosniff"
 	<FilesMatch "\.(css|js|svg)$">
 		Header set Cache-Control "public, max-age=86400"
 	</FilesMatch>
