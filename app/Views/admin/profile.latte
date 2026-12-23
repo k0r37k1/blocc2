@@ -1,7 +1,7 @@
 {layout 'layout.latte'}
 {import '_components.latte'}
 {block content}
-<div class="mx-auto max-w-2xl">
+<div class="form-page">
 <h1 class="page-title">Profil</h1>
 <p class="page-lead">Erscheint als Block „Über mich“ in der Seitenleiste des Blogs. Bleiben alle Felder leer, gibt es den Block nicht.</p>
 {if $saved}{include saved text: 'Profil gespeichert.'}{/if}
@@ -9,19 +9,7 @@
 <form method="post" action="/admin/profile" x-data="dirty" n:attr="data-unsaved: $errors !== [] ? '1' : null" enctype="multipart/form-data" class="mt-6 space-y-6">
 	<input type="hidden" name="csrf" value="{$csrf}">
 	<div class="panel space-y-6">
-		<div>
-			<span class="label" id="avatar-label">Profilbild</span>
-			<div class="mt-2 flex items-center gap-4">
-				{if $avatar}<img src="{$avatar['src']}" srcset="{$avatar['srcset']}" sizes="72px" width="72" height="72" alt="" class="size-18 shrink-0 rounded-full object-cover">
-				{else}<span class="flex size-18 shrink-0 items-center justify-center rounded-full bg-zinc-200 text-zinc-600 dark:bg-night-700 dark:text-night-200">{icon('user', 'size-8')}</span>{/if}
-				<div class="min-w-0 flex-1">
-					<input type="file" id="avatar_file" name="avatar_file" accept="image/jpeg,image/png,image/gif,image/webp" aria-labelledby="avatar-label" aria-describedby="avatar-hint{isset($errors['avatar_file']) ? ' avatar-error'}" class="file">
-					{if $avatar}<label class="check mt-2"><input type="checkbox" name="avatar_remove" value="1">Profilbild entfernen</label>{/if}
-				</div>
-			</div>
-			<p id="avatar-hint" class="hint">JPEG, PNG, GIF oder WebP. Quadratische Bilder sehen am besten aus; es wird rund zugeschnitten.</p>
-			{if isset($errors['avatar_file'])}<p id="avatar-error" class="error">{$errors['avatar_file']}</p>{/if}
-		</div>
+		{include image id: 'avatar', label: 'Profilbild', src: $avatar['src'] ?? null, shape: 'picker-avatar', icon: 'user', hint: 'Klicken oder Bild hierher ziehen. JPEG, PNG, GIF oder WebP bis 10 MB, am besten quadratisch.', error: $errors['avatar_file'] ?? null}
 		{include field id: 'author', label: 'Name', value: $s['author'], error: $errors['author'] ?? null, attrs: ['maxlength' => 80]}
 		{include area id: 'bio', label: 'Bio', value: $s['bio'], hint: 'Höchstens 400 Zeichen.', error: $errors['bio'] ?? null, attrs: ['rows' => 4, 'maxlength' => 400]}
 	</div>

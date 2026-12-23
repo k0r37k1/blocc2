@@ -1,7 +1,7 @@
 {layout 'layout.latte'}
 {import '_components.latte'}
 {block content}
-<div class="mx-auto max-w-2xl">
+<div class="form-page">
 <h1 class="page-title">Änderung bestätigen</h1>
 <p class="page-lead">Wir haben dir einen Code an {$email} geschickt. Er gilt 15 Minuten. Nichts angekommen? Schau im Spam-Ordner nach.</p>
 {if $errors !== []}{include errors $errors}{/if}

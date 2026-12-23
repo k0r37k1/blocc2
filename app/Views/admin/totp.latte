@@ -1,7 +1,7 @@
 {layout 'layout.latte'}
 {import '_components.latte'}
 {block content}
-<div class="mx-auto max-w-2xl">
+<div class="form-page">
 <h1 class="page-title">Zwei-Faktor-Authentifizierung</h1>
 <p class="page-lead">Zusätzlich zum Passwort fragt die Anmeldung einen Code ab, den eine App auf deinem Handy alle 30 Sekunden neu erzeugt. Ein gestohlenes Passwort allein reicht dann nicht.</p>
 {if $saved}{include saved text: 'Die Zwei-Faktor-Authentifizierung ist ' . ($enabled ? 'eingeschaltet' : 'ausgeschaltet') . '.'}{/if}

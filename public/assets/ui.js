@@ -125,6 +125,124 @@ document.addEventListener('alpine:init', function () {
 		};
 	});
 
+	// Bild ablegen: Die Datei landet im Dateifeld, danach läuft alles wie bei der Auswahl.
+	function dropzone(component) {
+		component.over = false;
+		component.dragging = function () { this.over = true; };
+		component.leave = function (event) { this.over = this.$root.contains(event.relatedTarget); };
+		component.drop = function (event) {
+			this.over = false;
+			if (!event.dataTransfer.files.length) { return; }
+			var one = new DataTransfer(); // das Feld nimmt nur eine Datei
+			one.items.add(event.dataTransfer.files[0]);
+			this.$refs.file.files = one.files;
+			this.$refs.file.dispatchEvent(new Event('change', { bubbles: true }));
+		};
+		return component;
+	}
+
+	// Dieselben Grenzen wie auf dem Server (Models/Media), nur sofort. Der Server prüft trotzdem.
+	function rejected(input) {
+		var file = input.files[0];
+		// Ohne bekannte Endung ist der Typ leer: Dann entscheidet der Server am Inhalt.
+		if (file.type && input.accept.split(',').indexOf(file.type) < 0) { return 'Das ist kein unterstütztes Bild (JPEG, PNG, GIF oder WebP).'; }
+		return file.size > 10000000 ? 'Das Bild ist zu groß (höchstens 10 MB).' : '';
+	}
+
+	// Bildauswahl mit Vorschau. Geändert wird erst mit dem Speichern, das sagt auch der Text darunter.
+	Alpine.data('image', function () {
+		return dropzone({
+			saved: '',
+			preview: '',
+			name: '',
+			removed: false,
+			problem: '',
+			init: function () { this.saved = this.$el.dataset.src || ''; },
+			get shown() { return this.preview || (this.removed ? null : this.saved) || null; },
+			get filled() { return this.shown !== null; },
+			get empty() { return !this.filled; },
+			get kept() { return !this.removed; },
+			get removable() { return !this.name && !this.removed; },
+			get undoable() { return this.name !== '' || this.removed; },
+			get undoLabel() { return this.removed ? 'Doch behalten' : 'Auswahl verwerfen'; },
+			get label() { return this.filled ? 'Bild ändern' : 'Bild auswählen'; },
+			get status() {
+				if (this.problem) { return this.problem; }
+				if (this.name) { return 'Ausgewählt: ' + this.name + '. Wird mit „Speichern“ übernommen.'; }
+				return this.removed ? 'Wird mit „Speichern“ entfernt.' : '';
+			},
+			pick: function () {
+				var self = this;
+				var file = this.$refs.file.files[0];
+				this.reset();
+				if (!file) { return; }
+				var problem = rejected(this.$refs.file);
+				if (problem) {
+					this.undo();
+					this.problem = problem;
+					return;
+				}
+				this.name = file.name;
+				var reader = new FileReader(); // data: statt blob:, das erlaubt die Content-Security-Policy
+				reader.onload = function () { if (self.$refs.file.files[0] === file) { self.preview = reader.result; } };
+				reader.readAsDataURL(file);
+			},
+			reset: function () {
+				this.name = this.preview = this.problem = '';
+				this.removed = false;
+			},
+			undo: function () {
+				this.reset();
+				this.$refs.file.value = '';
+				this.$refs.file.focus(); // der Knopf verschwindet, der Fokus soll es nicht
+			},
+			remove: function () {
+				this.removed = true;
+				this.$root.dispatchEvent(new Event('input', { bubbles: true })); // „Ungespeicherte Änderungen“
+			},
+			broken: function () {
+				if (!this.preview) { return; }
+				this.undo();
+				this.problem = 'Das Bild lässt sich nicht lesen.';
+			}
+		});
+	});
+
+	// Medien: Das Formular hat nur dieses eine Feld, der Upload startet deshalb mit der Auswahl.
+	Alpine.data('uploader', function () {
+		return dropzone({
+			busy: false,
+			problem: '',
+			get label() { return this.busy ? 'Wird hochgeladen …' : 'Bild hochladen'; },
+			get status() { return this.busy ? 'Bild wird hochgeladen' : this.problem; },
+			send: function (event) {
+				if (this.busy || !event.target.files[0]) { return; }
+				this.problem = rejected(event.target);
+				if (this.problem) {
+					event.target.value = '';
+					return;
+				}
+				this.busy = true;
+				event.target.form.submit();
+			}
+		});
+	});
+
+	// ZIP für Backup und Update: Dateiname neben dem Knopf, andere Dateien fallen gleich auf. Geprüft wird das Paket auf dem Server.
+	Alpine.data('zip', function () {
+		return dropzone({
+			status: 'oder ZIP hierher ziehen',
+			pick: function () {
+				var file = this.$refs.file.files[0];
+				this.status = file ? file.name : 'oder ZIP hierher ziehen';
+				if (file && !/\.zip$/i.test(file.name)) {
+					this.$refs.file.value = '';
+					this.status = 'Das ist keine ZIP-Datei.';
+				}
+			}
+		});
+	});
+
 	// Passwort-Feld: Klartext auf Wunsch anzeigen.
 	Alpine.data('reveal', function () {
 		return {

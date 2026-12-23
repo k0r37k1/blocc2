@@ -22,16 +22,18 @@ final class Hooks
     private const FILTERS = ['head', 'footer', 'post_html', 'post_after', 'sidebar'];
     private const EVENTS = ['post_saved', 'post_moved', 'post_deleted'];
 
-    /** @var array<string, list<callable>> */
+    /** Das Modul, das gerade lädt; seine Anmeldungen merken sich den Namen, damit ein Fehler später zuzuordnen ist. */
+    public string $module = '';
+    /** @var array<string, list<array{string, callable}>> */
     private array $handlers = [];
-    /** @var array<string, callable> */
+    /** @var array<string, array{string, callable}> */
     private array $routes = [];
-    /** @var array<string, callable(Request): Response> */
+    /** @var array<string, array{string, callable(Request): Response}> */
     private array $forms = [];
-    /** @var array<string, array{label: string, icon: string, handler: callable(Request, string): (string|Response), count: (callable(): int)|null}> */
+    /** @var array<string, array{module: string, label: string, icon: string, handler: callable(Request, string): (string|Response), count: (callable(): int)|null}> */
     private array $pages = [];
 
-    /** @param \Closure(string): void|null $report nimmt Fehlermeldungen entgegen; ohne Angabe geht es ins PHP-Log */
+    /** @param \Closure(string, string): void|null $report nimmt Fehlermeldung und Modulname entgegen; ohne Angabe geht es ins PHP-Log */
     public function __construct(private readonly ?\Closure $report = null) {}
 
     public function on(string $event, callable $handler): void
@@ -39,13 +41,13 @@ final class Hooks
         if (!in_array($event, [...self::FILTERS, ...self::EVENTS], true)) {
             throw new \InvalidArgumentException("Unbekannte Erweiterungsstelle \"$event\" (erlaubt: " . implode(', ', [...self::FILTERS, ...self::EVENTS]) . ')');
         }
-        $this->handlers[$event][] = $handler;
+        $this->handlers[$event][] = [$this->module, $handler];
     }
 
     /** Eine fehlerhafte Erweiterung wird übersprungen und gemeldet; sie darf nie die Seite für alle Besucher kaputtmachen. */
     public function apply(string $event, string $value, mixed ...$context): string
     {
-        foreach ($this->handlers[$event] ?? [] as $handler) {
+        foreach ($this->handlers[$event] ?? [] as [$module, $handler]) {
             try {
                 $result = $handler($value, ...$context);
                 if (!is_string($result)) {
@@ -53,7 +55,7 @@ final class Hooks
                 }
                 $value = $result;
             } catch (\Throwable $e) {
-                $this->fail($event, $e);
+                $this->fail($module, $event, $e);
             }
         }
 
@@ -63,11 +65,11 @@ final class Hooks
     /** Meldet ein Ereignis an alle Erweiterungen; eine fehlerhafte wird gemeldet, die übrigen laufen trotzdem. */
     public function emit(string $event, mixed ...$context): void
     {
-        foreach ($this->handlers[$event] ?? [] as $handler) {
+        foreach ($this->handlers[$event] ?? [] as [$module, $handler]) {
             try {
                 $handler(...$context);
             } catch (\Throwable $e) {
-                $this->fail($event, $e);
+                $this->fail($module, $event, $e);
             }
         }
     }
@@ -80,7 +82,7 @@ final class Hooks
      */
     public function route(string $path, callable $handler): void
     {
-        $this->routes[self::address($path)] = $handler;
+        $this->routes[self::address($path)] = [$this->module, $handler];
     }
 
     /**
@@ -90,7 +92,7 @@ final class Hooks
      */
     public function form(string $path, callable $handler): void
     {
-        $this->forms[self::address($path)] = $handler;
+        $this->forms[self::address($path)] = [$this->module, $handler];
     }
 
     /**
@@ -106,7 +108,7 @@ final class Hooks
         if (preg_match('/^[a-z0-9-]+\z/', $name) !== 1) {
             throw new \InvalidArgumentException("Ungültiger Name für eine Modul-Seite: \"$name\"");
         }
-        $this->pages[$name] = ['label' => $label, 'icon' => $icon, 'handler' => $handler, 'count' => $count];
+        $this->pages[$name] = ['module' => $this->module, 'label' => $label, 'icon' => $icon, 'handler' => $handler, 'count' => $count];
     }
 
     /** @return array<string, array{label: string, icon: string, count: int}> Menüpunkte der Module */
@@ -116,7 +118,7 @@ final class Hooks
             try {
                 $count = $page['count'] === null ? 0 : ($page['count'])();
             } catch (\Throwable $e) {
-                $this->fail($page['label'], $e);
+                $this->fail($page['module'], $page['label'], $e);
                 $count = 0;
             }
 
@@ -126,7 +128,15 @@ final class Hooks
 
     public function page(string $name, Request $request, string $csrf): string|Response|null
     {
-        return isset($this->pages[$name]) ? ($this->pages[$name]['handler'])($request, $csrf) : null;
+        if (!isset($this->pages[$name])) {
+            return null;
+        }
+        try {
+            return ($this->pages[$name]['handler'])($request, $csrf);
+        } catch (\Throwable $e) {
+            $this->fail($this->pages[$name]['module'], $this->pages[$name]['label'], $e);
+            throw $e;
+        }
     }
 
     /** Anders als bei respond() wird ein Fehler zur 500: Wer etwas abschickt, muss merken, dass es nicht ankam. */
@@ -135,10 +145,11 @@ final class Hooks
         if (!isset($this->forms[$path])) {
             return null;
         }
+        [$module, $handler] = $this->forms[$path];
         try {
-            return ($this->forms[$path])($request);
+            return $handler($request);
         } catch (\Throwable $e) {
-            $this->fail("form $path", $e);
+            $this->fail($module, "form $path", $e);
 
             return new Response(500, 'Das hat nicht geklappt. Bitte versuche es später noch einmal.', ['Content-Type' => 'text/plain; charset=utf-8']);
         }
@@ -158,22 +169,24 @@ final class Hooks
         if (!isset($this->routes[$path])) {
             return null;
         }
+        [$module, $handler] = $this->routes[$path];
         try {
-            $response = ($this->routes[$path])();
+            $response = $handler();
             if (!$response instanceof Response) {
                 throw new \UnexpectedValueException('muss eine Response zurückgeben');
             }
 
             return $response;
         } catch (\Throwable $e) {
-            $this->fail("route $path", $e);
+            $this->fail($module, "route $path", $e);
 
             return null;
         }
     }
 
-    private function fail(string $what, \Throwable $e): void
+    private function fail(string $module, string $what, \Throwable $e): void
     {
-        ($this->report ?? error_log(...))("Erweiterung für \"$what\": {$e->getMessage()}");
+        $message = "Erweiterung für \"$what\": {$e->getMessage()} (" . basename($e->getFile()) . ":{$e->getLine()})";
+        $this->report === null ? error_log($message) : ($this->report)($message, $module);
     }
 }

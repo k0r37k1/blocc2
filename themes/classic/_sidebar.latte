@@ -3,7 +3,7 @@
 	{* Beiträge stellen den Autor schon unter dem Text vor. *}
 	{if !($ogType === 'article' && $site['author'] !== '') && ($site['author'] !== '' || $site['bio'] !== '' || $sidebar['avatar'])}
 	<section aria-labelledby="author-title">
-		{if $sidebar['avatar']}<img src="{$sidebar['avatar']['src']}" srcset="{$sidebar['avatar']['srcset']}" sizes="72px" width="72" height="72" alt="" class="mb-3 size-18 rounded-full object-cover">{/if}
+		{if $sidebar['avatar']}<img src="{$sidebar['avatar']['src']}" srcset="{$sidebar['avatar']['srcset']}" sizes="96px" width="96" height="96" alt="" class="mb-4 size-24 rounded-full object-cover">{/if}
 		<h2 id="author-title" class="side-title">{icon('user', 'size-4')}{$site['author'] !== '' ? $site['author'] : 'Über mich'}</h2>
 		{if $site['bio'] !== ''}<p>{$site['bio']}</p>{/if}
 		<ul class="mt-2">

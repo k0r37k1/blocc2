@@ -36,7 +36,7 @@
 </article>
 {if $site['author'] !== ''}
 <section id="autor" aria-labelledby="autor-name" class="mt-10 flex max-w-(--measure) scroll-mt-8 items-start gap-4 border-t border-zinc-200 pt-8 dark:border-night-800">
-	{if $sidebar['avatar']}<img src="{$sidebar['avatar']['src']}" srcset="{$sidebar['avatar']['srcset']}" sizes="56px" width="56" height="56" alt="" loading="lazy" class="size-14 shrink-0 rounded-full object-cover">{/if}
+	{if $sidebar['avatar']}<img src="{$sidebar['avatar']['src']}" srcset="{$sidebar['avatar']['srcset']}" sizes="64px" width="64" height="64" alt="" loading="lazy" class="size-16 shrink-0 rounded-full object-cover">{/if}
 	<div class="min-w-0">
 		<h2 id="autor-name" class="font-bold">{$site['author']}</h2>
 		{if $site['bio'] !== ''}<p class="mt-1 text-zinc-600 dark:text-night-400">{$site['bio']}</p>{/if}

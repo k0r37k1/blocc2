@@ -13,7 +13,7 @@ import { tags } from '@lezer/highlight';
 // Farben kommen aus CSS-Variablen (themes/classic/src/theme.css), damit Hell und Dunkel stimmen.
 // Den Rahmen trägt der umgebende Block (Werkzeugleiste + Fläche), nicht die Fläche selbst.
 const theme = (writing) => EditorView.theme({
-	'&': { color: 'var(--editor-fg)', backgroundColor: 'transparent' },
+	'&': { color: 'var(--editor-fg)' },
 	'&.cm-focused': { outline: 'none' },
 	'.cm-scroller': writing ? { minHeight: 'max(30rem, 55vh)', overflow: 'visible' } : { minHeight: '18rem', maxHeight: '70vh', overflow: 'auto' },
 	'.cm-content': {
@@ -126,7 +126,7 @@ const icon = (name, size = 'size-5') =>
 	`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="${size}">${ICONS[name]}</svg>`;
 
 const TOOL = 'inline-flex size-10 items-center justify-center rounded text-zinc-700 hover:bg-zinc-200 focus-visible:outline-2 focus-visible:outline-offset-[-2px] disabled:opacity-35 disabled:hover:bg-transparent dark:text-night-200 dark:hover:bg-night-700';
-const TAB = 'rounded px-2.5 py-1.5 text-sm font-semibold text-zinc-700 hover:bg-zinc-200 focus-visible:outline-2 focus-visible:outline-offset-[-2px] aria-pressed:bg-accent aria-pressed:text-on-accent dark:text-night-200 dark:hover:bg-night-700 dark:aria-pressed:hover:bg-accent';
+const TAB = 'rounded px-2.5 py-1.5 text-sm font-semibold text-zinc-700 hover:bg-zinc-200 focus-visible:outline-2 focus-visible:outline-offset-[-2px] aria-pressed:bg-zinc-200 aria-pressed:text-zinc-900 dark:text-night-200 dark:hover:bg-night-700 dark:aria-pressed:bg-night-700 dark:aria-pressed:text-night-100';
 
 function el(tag, attrs = {}, text = '') {
 	const node = document.createElement(tag);
@@ -137,8 +137,8 @@ function el(tag, attrs = {}, text = '') {
 
 /** Block aus klebender Werkzeugleiste, Schreibfläche und Vorschau; ein Rahmen, ein Fokusring. */
 function shell(view, textarea, media) {
-	const box = el('div', { class: 'rounded-lg border border-zinc-500 bg-white focus-within:outline-3 focus-within:outline-accent dark:border-night-400 dark:bg-night-800' });
-	const bar = el('div', { role: 'group', 'aria-label': 'Formatierung', class: 'sticky top-0 z-10 flex flex-wrap items-center gap-x-0.5 gap-y-1 rounded-t-lg border-b border-zinc-300 bg-zinc-50 px-2 py-1 dark:border-night-700 dark:bg-night-900' });
+	const box = el('div', { class: 'mt-1 rounded-lg border-[0.5px] border-zinc-500 bg-white focus-within:outline-3 focus-within:outline-accent dark:border-night-500 dark:bg-night-900' });
+	const bar = el('div', { role: 'group', 'aria-label': 'Formatierung', class: 'sticky top-0 z-10 flex flex-wrap items-center gap-x-0.5 gap-y-1 rounded-t-lg border-b border-zinc-300 bg-zinc-50 px-2 py-1 dark:border-night-700 dark:bg-night-800' });
 	const tools = [];
 	const gap = () => bar.append(el('span', { class: 'mx-1.5 h-5 w-px bg-zinc-300 dark:bg-night-700', 'aria-hidden': 'true' }));
 	const add = (name, label, run) => {
@@ -303,7 +303,7 @@ function enhance(textarea) {
 		const box = shell(view, textarea, JSON.parse(textarea.dataset.media || '[]'));
 		textarea.after(box);
 	} else {
-		view.dom.className += ' rounded-lg border border-zinc-500 bg-white focus-within:outline-3 focus-within:outline-accent dark:border-night-400 dark:bg-night-800';
+		view.dom.className += ' mt-1 rounded-lg border-[0.5px] border-zinc-500 bg-white focus-within:outline-3 focus-within:outline-accent dark:border-night-500 dark:bg-night-900';
 		textarea.after(view.dom);
 	}
 	label?.addEventListener('click', () => view.focus());

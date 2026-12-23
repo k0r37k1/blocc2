@@ -20,6 +20,9 @@ fi
 cp -R modules/_beispiel "$site/modules/beispiel" # die Vorlage muss als echtes Modul laufen
 mkdir "$site/modules/kaputt"
 echo '<?php return 42;' > "$site/modules/kaputt/module.php"
+mkdir "$site/modules/_pause" "$site/modules/stolpert"
+echo '<?php return fn () => null;' > "$site/modules/_pause/module.php"
+echo '<?php return fn ($hooks) => $hooks->on("footer", fn () => throw new RuntimeException("Absicht"));' > "$site/modules/stolpert/module.php"
 mkdir "$site/bin"
 cp bin/dev-router.php "$site/bin/"
 cp -R e2e/content/. "$site/content/"

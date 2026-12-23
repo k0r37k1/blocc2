@@ -12,11 +12,14 @@
 			<tr><th scope="col">Name</th><th scope="col">Status</th></tr>
 		</thead>
 		<tbody>
-			{foreach $modules as $name => $error}
+			{foreach $modules as $name => $module}
 			<tr>
-				<td class="font-semibold">{$name|firstUpper}</td>
+				<td class="font-semibold wrap-normal">{((string) $name)|firstUpper}</td>
 				<td>
-					{if $error === null}Aktiv{else}<span class="badge badge-error">{icon('triangle-alert', 'size-3.5')}Fehler</span> <span class="break-words">{$error}</span>{/if}
+					{if $module['state'] === 'active'}Aktiv
+					{elseif $module['state'] === 'inactive'}<span class="text-zinc-600 dark:text-night-400">Inaktiv</span>
+					{elseif $module['state'] === 'error'}<span class="badge badge-error">{icon('triangle-alert', 'size-3.5')}Fehler</span> Läuft nicht: {$module['note']}
+					{else}Aktiv <span class="badge badge-error">{icon('triangle-alert', 'size-3.5')}Fehler</span> <time datetime="{$module['time']|date:'c'}">{$module['time']|date:'d.m.Y, H:i'}</time>: {$module['note']}{/if}
 				</td>
 			</tr>
 			{/foreach}

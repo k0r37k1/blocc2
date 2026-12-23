@@ -1,7 +1,7 @@
 {layout 'layout.latte'}
 {import '_components.latte'}
 {block content}
-<div class="mx-auto max-w-2xl">
+<div class="form-page">
 <h1 class="page-title">Mailversand</h1>
 <p class="page-lead">{if $active}Mails gehen über dein Postfach bei {$v['host']}.{else}Gerade verschickt dein Webhoster die Mails. Über dein eigenes Postfach kommen sie zuverlässiger an.{/if} Das Blog schickt nur dir Mails: Codes zum Bestätigen und für ein vergessenes Passwort.</p>
 {if $saved}{include saved text: $active ? "Gespeichert. Die Testmail ist unterwegs an $email." : 'Mails verschickt jetzt wieder dein Webhoster.'}{/if}

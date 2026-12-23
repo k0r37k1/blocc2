@@ -5,20 +5,23 @@
 {if $saved}{include saved text: 'Bild hochgeladen.'}{/if}
 {if $deleted}{include saved text: 'Bild gelöscht.'}{/if}
 {if $errors !== []}{include errors $errors}{/if}
-<form method="post" action="/admin/media/upload" enctype="multipart/form-data" class="panel mt-6 flex flex-wrap items-end gap-4">
+<form method="post" action="/admin/media/upload" enctype="multipart/form-data" x-data="uploader" @dragover.prevent="dragging" @dragleave="leave" @drop.prevent="drop" :data-over="over" class="mt-6">
 	<input type="hidden" name="csrf" value="{$csrf}">
-	<div>
-		<label for="file" class="label">Bild hochladen</label>
-		<input type="file" id="file" name="file" accept="image/jpeg,image/png,image/gif,image/webp" required class="file">
-	</div>
-	<button type="submit" class="btn btn-primary">{icon('upload', 'size-4')}Hochladen</button>
+	<label class="upload-area">
+		{icon('upload', 'size-6')}
+		<span class="font-semibold" x-text="label">Bild hochladen</span>
+		<input type="file" x-ref="file" @change="send" id="file" name="file" accept="image/jpeg,image/png,image/gif,image/webp" required aria-describedby="file-hint" class="file-input">
+	</label>
+	<noscript><button type="submit" class="btn btn-secondary mt-2">Hochladen</button></noscript>
+	<p x-text="status" aria-live="polite" class="text-sm break-words not-empty:mt-2"></p>
+	<p id="file-hint" class="hint">Klicken oder Bild hierher ziehen, der Upload startet sofort. JPEG, PNG, GIF oder WebP bis 10 MB.</p>
 </form>
 {if $items === []}
 <p class="empty mt-6">{icon('image', 'size-6')}<span>Noch keine Bilder. Hochgeladene Bilder werden verkleinert und als WebP gespeichert.</span></p>
 {else}
 <ul class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
 	{foreach $items as $item}
-	<li class="panel-sm transition-colors hover:border-zinc-500 dark:hover:border-night-400">
+	<li class="panel-sm transition-colors hover:border-zinc-500 dark:hover:border-night-500">
 		<img src="{$item['src']}" width="{$item['width']}" height="{$item['height']}" alt="" loading="lazy" class="h-40 w-full rounded-lg object-cover">
 		<p class="mt-2 truncate text-sm font-semibold">{$item['name']}</p>
 		<label for="md-{$item['name']}" class="sr-only">Markdown zum Einfügen: {$item['name']}</label>

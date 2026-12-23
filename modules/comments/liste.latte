@@ -2,11 +2,11 @@
 {define comment $c, $replies, $avatar}
 <li id="comment-{$c['id']}" class="comment" data-comment="{$c['id']}">
 	{if isset($c['deleted'])}<span class="avatar" aria-hidden="true"></span>
-	{elseif $c['author'] && $avatar}<img src="{$avatar['src']}" width="36" height="36" alt="" loading="lazy" class="avatar avatar-author">
+	{elseif $c['author'] && $avatar}<img src="{$avatar['src']}" srcset="{$avatar['srcset']}" sizes="40px" width="40" height="40" alt="" loading="lazy" class="avatar avatar-author">
 	{else}<span class="avatar{if $c['author']} avatar-author{/if}" aria-hidden="true">{mb_strtoupper(mb_substr($c['name'], 0, 1))}</span>{/if}
 	<div class="min-w-0 flex-1">
 		{if isset($c['deleted'])}
-		<p class="meta min-h-9">Kommentar gelöscht</p>
+		<p class="meta flex min-h-10 items-center">Kommentar gelöscht</p>
 		{else}
 		<p class="flex flex-wrap items-center gap-x-2 gap-y-1"><span class="min-w-0 font-semibold break-words" data-name>{if !empty($c['website'])}<a href="{$c['website']}" rel="nofollow ugc noopener" class="line-link">{$c['name']}</a>{else}{$c['name']}{/if}</span>{if $c['author']}<span class="cat-link hover:no-underline">Autor</span>{/if}<time datetime="{$c['time']|date:'c'}" class="meta">{$c['time']|date:'d.m.Y, H:i'}</time></p>
 		<p class="comment-text" data-text>{$c['text']}</p>

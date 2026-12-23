@@ -73,6 +73,95 @@ final class ModulesTest extends TestCase
         $this->assertSame('ok', $hooks->apply('head', ''));
     }
 
+    public function testTheOverviewShowsInactiveModulesButNotTheTemplate(): void
+    {
+        $this->module('an', '<?php return fn () => null;');
+        $this->module('_aus', "<?php throw new \\RuntimeException('wird nie ausgeführt');");
+        $this->module('_beispiel', '<?php return fn () => null;');
+        $this->module('kaputt', '<?php return 42;');
+        $modules = new Modules($this->dir);
+        $modules->load(new Hooks());
+
+        $this->assertSame(['an' => 'active', 'aus' => 'inactive', 'kaputt' => 'error'], array_map(fn(array $m): string => $m['state'], $modules->overview()));
+        $this->assertStringContainsString('Funktion zurückgeben', $modules->overview()['kaputt']['note']);
+    }
+
+    public function testAFailureWhileRunningIsRememberedUntilTheModuleChanges(): void
+    {
+        $this->module('stolpert', "<?php return function (\\Blocc\\Core\\Hooks \$h): void { \$h->on('footer', fn (string \$html) => throw new \\RuntimeException('boom')); };");
+        $this->module('gut', "<?php return function (\\Blocc\\Core\\Hooks \$h): void { \$h->on('footer', fn (string \$html) => \$html . 'G'); };");
+        $file = $this->dir . '/module.json';
+        $load = function (int $now) use ($file): array {
+            clearstatcache();
+            $modules = new Modules($this->dir, $file, fn(): int => $now, fn(string $m) => null);
+            $hooks = new Hooks($modules->report(...));
+            $modules->load($hooks);
+
+            return [$modules, $hooks];
+        };
+        [$modules, $hooks] = $load(1000);
+        $this->assertSame('G', $hooks->apply('footer', ''));
+
+        [$modules] = $load(2000); // die nächste Anfrage
+        $this->assertSame('failed', $modules->overview()['stolpert']['state']);
+        $this->assertStringContainsString('boom', $modules->overview()['stolpert']['note']);
+        $this->assertSame(1000, $modules->overview()['stolpert']['time']);
+        $this->assertSame('active', $modules->overview()['gut']['state']);
+        $this->assertSame('active', $load(1000 + 8 * 86400)[0]->overview()['stolpert']['state'], 'nach einer Woche ohne neuen Fehler erledigt');
+
+        touch("$this->dir/stolpert/module.php", 1_000_000_000);
+        $this->assertSame('active', $load(2000)[0]->overview()['stolpert']['state'], 'eine neue Fassung fängt sauber an');
+        array_map(unlink(...), glob("$file*") ?: []);
+    }
+
+    public function testTheSameFailureIsWrittenOncePerMinuteAndAnUnwritableFileDoesNoHarm(): void
+    {
+        $this->module('stolpert', '<?php return fn () => null;');
+        $file = $this->dir . '/module.json';
+        $now = 1000;
+        $log = [];
+        $modules = new Modules($this->dir, $file, function () use (&$now): int {
+            return $now;
+        }, function (string $m) use (&$log): void {
+            $log[] = $m;
+        });
+        $modules->load(new Hooks());
+        $time = fn(): int => $modules->overview()['stolpert']['time'];
+
+        $modules->report('boom', 'stolpert');
+        $now = 1059;
+        $modules->report('boom', 'stolpert');
+        $this->assertSame(1000, $time(), 'derselbe Fehler innerhalb einer Minute');
+        $modules->report('anders', 'stolpert');
+        $this->assertSame(1059, $time(), 'ein anderer Fehler zählt sofort');
+        $now = 1119;
+        $modules->report('anders', 'stolpert');
+        $this->assertSame(1119, $time());
+        $this->assertCount(4, $log, 'ins Log kommt jeder');
+
+        // Der Zielordner ist eine Datei: Merken scheitert, die Seite läuft weiter.
+        $blocked = new Modules($this->dir, "$file/x.json", null, function (string $m) use (&$log): void {
+            $log[] = $m;
+        });
+        $blocked->load(new Hooks());
+        @$blocked->report('boom', 'stolpert');
+        $this->assertSame('active', $blocked->overview()['stolpert']['state']);
+        $this->assertCount(5, $log);
+        array_map(unlink(...), glob("$file*") ?: []);
+    }
+
+    public function testAFolderNamedWithDigitsOnlyDoesNotBreakTheOverview(): void
+    {
+        $this->module('123', '<?php return fn () => null;'); // PHP macht aus dem Schlüssel eine Zahl
+        $file = $this->dir . '/module.json';
+        $modules = new Modules($this->dir, $file, null, fn(string $m) => null);
+        $modules->load(new Hooks());
+        $modules->report('boom', '123');
+
+        $this->assertSame('failed', $modules->overview()['123']['state']);
+        array_map(unlink(...), glob("$file*") ?: []);
+    }
+
     public function testMissingFolderMeansNoModules(): void
     {
         $modules = new Modules($this->dir . '/gibt-es-nicht');

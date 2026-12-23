@@ -36,6 +36,56 @@
 	</div>
 {/define}
 
+{*
+	Bild auswählen: Vorschau, Klickfläche und Ablage in einem; gespeichert wird mit dem Formular ({$id}_file, {$id}_remove).
+	$src: gespeichertes Bild; $shape: picker-avatar, picker-logo oder picker-cover; $ground: Untergrund. Ohne Skript bleiben Dateifeld und Häkchen.
+*}
+{define image $id, $label, $src = null, $shape = 'picker-cover', $ground = '', $icon = 'image', $removable = true, $hint = null, $error = null}
+	{var $described = trim(($hint ? $id . '-hint ' : '') . ($error ? $id . '-error' : ''))}
+	<div x-data="image" @dragover.prevent="dragging" @dragleave="leave" @drop.prevent="drop" :data-over="over" data-src="{$src}" role="group" aria-labelledby="{$id}-label">
+		<span class="label" id="{$id}-label">{$label}</span>
+		<div class="picker {$shape}">
+			<label class="picker-label">
+				<span class="picker-preview {$ground}" :data-filled="filled" n:attr="data-filled: $src !== null">
+					<img n:attr="src: $src, x-cloak: $src === null" :src="shown" x-show="filled" @error="broken" alt="">
+					<span x-show="empty" n:attr="x-cloak: $src !== null">{icon($icon, 'size-7')}</span>
+					<span class="picker-veil">{icon('pencil', 'size-5')}</span>
+				</span>
+				<span class="btn btn-secondary btn-sm picker-button" x-text="label">{$src ? 'Bild ändern' : 'Bild auswählen'}</span>
+				<input type="file" x-ref="file" @change="pick" id="{$id}_file" name="{$id}_file" accept="image/jpeg,image/png,image/gif,image/webp" n:attr="aria-describedby: $described !== '' ? $described : null, aria-invalid: $error ? 'true' : null" class="file-input">
+			</label>
+			<div class="picker-more">
+				<button type="button" x-show="undoable" x-cloak @click="undo" class="btn-text" x-text="undoLabel"></button>
+				{if $src && $removable}
+				<button type="button" x-show="removable" @click="remove" class="btn-text js-only">Entfernen</button>
+				<input type="hidden" name="{$id}_remove" value="1" disabled :disabled="kept">
+				<noscript><label class="check"><input type="checkbox" name="{$id}_remove" value="1">Entfernen</label></noscript>
+				{/if}
+			</div>
+			<div class="picker-notes">
+				<p x-text="status" aria-live="polite" class="text-sm break-words"></p>
+				{if $hint}<p id="{$id}-hint" x-show="!status" class="hint mt-0">{$hint}</p>{/if}
+				{if $error}<p id="{$id}-error" class="error">{$error}</p>{/if}
+			</div>
+		</div>
+	</div>
+{/define}
+
+{* ZIP-Datei auswählen oder ablegen; der Name steht daneben. *}
+{define zip $id, $label, $hint, $attrs = []}
+	<div x-data="zip" @dragover.prevent="dragging" @dragleave="leave" @drop.prevent="drop" :data-over="over">
+		<label class="zip">
+			<span class="label">{$label}</span>
+			<span class="zip-area">
+				<span class="btn btn-secondary btn-sm">Datei auswählen</span>
+				<span x-text="status" aria-live="polite" class="min-w-0 text-sm break-words">oder ZIP hierher ziehen</span>
+			</span>
+			<input type="file" x-ref="file" @change="pick" id="{$id}" name="{$id}" accept=".zip,application/zip" n:attr="$attrs" aria-describedby="{$id}-hint" class="file-input">
+		</label>
+		<p id="{$id}-hint" class="hint">{$hint}</p>
+	</div>
+{/define}
+
 {* Passwortfeld mit Anzeigen-Knopf. $model: Name im umgebenden x-data (x-model), nur beim Prüfen während der Eingabe nötig. Ohne Skript bleibt es ein gewöhnliches Passwortfeld. *}
 {define passwordField $id, $label, $autocomplete, $model = null, $hint = null, $error = null, $attrs = []}
 	{var $described = trim(($hint ? $id . '-hint ' : '') . ($error ? $id . '-error' : ''))}

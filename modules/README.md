@@ -13,7 +13,7 @@ Ein Modul ist ein Ordner mit einer `module.php`, die eine Funktion zurückgibt. 
        module.php
    ```
 
-3. Im Dashboard unter „Module“ nachsehen: „Aktiv“ heißt, es läuft. Bei „Fehler“ steht der Grund daneben.
+3. Im Dashboard unter „Module“ nachsehen: „Aktiv“ heißt, es läuft, „Inaktiv“, dass es abgeschaltet ist. Bei „Fehler“ steht der Grund daneben.
 
 Abschalten: einen Unterstrich vor den Ordnernamen setzen (`_comments`). Entfernen: Ordner löschen. Module laufen mit vollem Zugriff auf das Blog, also nur aus Quellen einbauen, denen du vertraust.
 
@@ -58,11 +58,11 @@ Eine Vorlage mit allen Möglichkeiten liegt in `modules/_beispiel`: Ordner kopie
 ## Regeln
 
 - Die Funktionen laufen in der Reihenfolge der Ordnernamen, jede bekommt das Ergebnis der vorigen.
-- Rückgabe muss ein Text sein. Wirft eine Funktion oder gibt sie etwas anderes zurück, wird sie übersprungen, der Fehler steht im PHP-Log, und die Seite erscheint ohne ihre Änderung.
+- Rückgabe muss ein Text sein. Wirft eine Funktion oder gibt sie etwas anderes zurück, wird sie übersprungen, und die Seite erscheint ohne ihre Änderung. Der Fehler steht im PHP-Log und mit Zeitpunkt im Dashboard unter „Module“, bis sich die `module.php` ändert oder eine Woche lang keiner mehr auftritt.
 - Das HTML wird nicht maskiert. Module sind Code des Betreibers.
 - Die Sicherheitsrichtlinie (CSP) erlaubt nur eigene Dateien: `<script src="/assets/…">` ja, Inline-`<script>`/`<style>` nein.
 - Ein Modul, das beim Laden fehlschlägt, wird übersprungen; die anderen laufen weiter. Der Fehler steht im Dashboard unter „Module“.
-- Ordner mit `_` am Anfang (`_beispiel`) sind Vorlagen und werden nicht geladen.
+- Ordner mit `_` am Anfang sind abgeschaltet und werden nicht geladen. Im Dashboard stehen sie als „Inaktiv“, nur die Vorlage `_beispiel` fehlt dort.
 - Seiten kommen aus dem Cache. Kommt ein Modul dazu, fällt es weg oder ändert sich seine `module.php`, entstehen sie von selbst neu. Nach Änderungen an weiteren Dateien eines Moduls `bin/clear-cache` ausführen oder im Dashboard etwas speichern.
 
 ## Mitgeliefert: Kommentare

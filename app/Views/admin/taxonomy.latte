@@ -1,7 +1,7 @@
 {layout 'layout.latte'}
 {import '_components.latte'}
 {block content}
-<div class="mx-auto max-w-2xl">
+<div class="form-page">
 <h1 class="page-title">Kategorien und Tags</h1>
 <p class="page-lead">Änderungen gelten für alle Beiträge.</p>
 {if $saved}{include saved}{/if}
@@ -15,9 +15,9 @@
 	<ul class="mt-3 divide-y divide-zinc-200 dark:divide-night-700">
 		{foreach $items as $i => $item}
 		<li class="py-2" x-data="rename" @keydown.escape="back">
-			<div x-show="viewing" class="flex items-center gap-x-3">
-				<span class="min-w-0 flex-1 truncate font-medium">{$item['name']}</span>
-				<span class="shrink-0 text-sm text-zinc-700 dark:text-night-200">{$item['count']} {$item['count'] === 1 ? 'Beitrag' : 'Beiträge'}</span>
+			<div x-show="viewing" class="flex flex-wrap items-center gap-x-3">
+				<span class="min-w-0 grow basis-full text-sm font-semibold sm:basis-0">{$item['name']}</span>
+				<span class="grow text-sm text-zinc-700 sm:grow-0 dark:text-night-200">{$item['count']} {$item['count'] === 1 ? 'Beitrag' : 'Beiträge'}</span>
 				<span class="actions shrink-0">
 					<a href="/{$path}/{$item['slug']}" class="icon-link" title="Ansehen">{icon('external-link', 'size-4')}<span class="sr-only">Ansehen: {$item['name']}</span></a>
 					<button type="button" @click="edit" class="icon-link" title="Umbenennen">{icon('pencil', 'size-4')}<span class="sr-only">Umbenennen: {$item['name']}</span></button>

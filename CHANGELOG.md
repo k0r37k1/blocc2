@@ -2,6 +2,29 @@
 
 Alle wichtigen Änderungen an Blocc 2. Aufbau nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen nach [Semantic Versioning](https://semver.org/lang/de/).
 
+## [1.1.4] – 2026-12-23
+
+### Geändert
+- Bilder für Profil, Logo und Beitrag sind sofort nach der Auswahl zu sehen, mit Hinweis, dass noch gespeichert werden muss. Entfernen ist ein Knopf statt eines Häkchens und lässt sich zurücknehmen
+- Bilder lassen sich per Drag & Drop ablegen; falsches Format und zu große Dateien fallen sofort auf
+- In den Medien startet der Upload direkt nach der Auswahl
+- Das Profilbild hat überall eine passende Größe: 96 Pixel in der Seitenleiste, 64 unter Beiträgen, 40 bei Kommentaren, 32 bei Antworten
+- Dashboard einheitlicher: Titel stehen auf jeder Seite an derselben Stelle, Karten heben sich im Dark Mode vom Hintergrund ab, Aktionen im Setup sind Knöpfe, und „Speichern“ ist im Editor die einzige kräftige Schaltfläche
+- Backup und Update zeigen den Namen der gewählten Datei und nehmen sie auch per Drag & Drop
+- Auf dem Handy und im Editor verdeckt der Knopf „Blog“ keine Felder mehr; der Weg zum Blog steht im Menü
+- Feinere Rahmen um Felder und Knöpfe, im Dark Mode in ruhigem, warmem Grau statt fast Weiß
+- Code in Beiträgen hat Farben, die zur Palette passen und auch bei Kommentaren gut lesbar sind
+- Kommentare im Dashboard: Die Einstellungen sind eingeklappt, wartende Kommentare stehen oben
+- Unter „Module“ stehen auch abgeschaltete Module („Inaktiv“) und Fehler, die erst im Betrieb auftreten, mit Zeitpunkt und Grund
+- Beitrag bearbeiten: Kategorie, Tags und Teaser stehen vor Datum und URL-Slug
+
+### Behoben
+- Überlange Wörter in Titeln, Kategorien und Tags machen die Seite nicht mehr breiter als den Bildschirm. Sie werden mit Trennstrich umbrochen, bei Tags bleibt die Raute frei davor
+- Geänderte Zeilen in Diff-Blöcken sind im Dark Mode lesbar
+- Namen von Kategorien und Tags sind auf dem Handy vollständig zu sehen
+- Unter „Kategorien & Tags“ blitzen beim Laden keine Formulare mehr auf
+- Veraltet-Hinweise aus Bibliotheken füllen unter PHP 8.6 nicht mehr das Fehlerprotokoll
+
 ## [1.1.3] – 2026-12-23
 
 ### Behoben

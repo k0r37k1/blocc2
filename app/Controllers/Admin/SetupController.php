@@ -85,8 +85,6 @@ final class SetupController extends Controller
         try {
             $page = $this->app->hooks->page($name, $r, Csrf::token($r->session->data));
         } catch (\Throwable $e) {
-            error_log("Modul-Seite \"$name\": {$e->getMessage()} @ {$e->getFile()}:{$e->getLine()}");
-
             return $this->message(500, "Fehler im Modul „{$this->app->hooks->pages()[$name]['label']}“: {$e->getMessage()}", $r);
         }
         if ($page instanceof Response) {
