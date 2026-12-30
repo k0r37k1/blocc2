@@ -126,11 +126,11 @@ document.addEventListener('alpine:init', function () {
 					return fetch(path, { cache: 'no-store' }).then(function (response) {
 						if (response.status >= 500) { throw new Error('Serverfehler'); }
 						return response.text();
-					}).then(function (body) { return body.indexOf(text) >= 0 ? path.split('/')[1] : ''; });
-				})).then(function (folders) {
+					}).then(function (body) { return body.indexOf(text) >= 0 ? path.split('/')[1] : ''; }, function () { return null; });
+				})).then(function (folders) { // null = keine Antwort; ein offener Ordner geht trotzdem vor
 					self.found = folders.filter(Boolean).join(', ');
-					self.result = self.found ? 'exposed' : 'safe';
-				}, function () { self.result = 'unknown'; });
+					self.result = self.found ? 'exposed' : (folders.indexOf(null) >= 0 ? 'unknown' : 'safe');
+				});
 			},
 			get waiting() { return this.result === ''; },
 			get safe() { return this.result === 'safe'; },

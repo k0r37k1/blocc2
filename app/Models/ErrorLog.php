@@ -26,14 +26,15 @@ final class ErrorLog
 
     /**
      * @param 'php'|'js'|'module' $source
+     * @param Entry|null $entry bekommt den gespeicherten Eintrag
      * @return 'new'|'back'|'known' back = war erledigt und ist wieder da
      */
-    public function add(string $source, string $type, string $message, string $file, int $line, string $where, int $now): string
+    public function add(string $source, string $type, string $message, string $file, int $line, string $where, int $now, ?array &$entry = null): string
     {
         $file = $this->clean($file);
         $id = substr(hash('sha256', "$source|$type|$file|$line"), 0, 12);
         $old = null;
-        $this->file->update(function (array $all) use (&$old, $id, $source, $type, $message, $file, $line, $where, $now): array {
+        $this->file->update(function (array $all) use (&$old, &$entry, $id, $source, $type, $message, $file, $line, $where, $now): array {
             $old = $all[$id] ?? null;
             $entry = [
                 'id' => $id, 'source' => $source, 'type' => $this->clean($type), 'message' => $this->clean($message), 'file' => $file, 'line' => $line, 'where' => $this->clean($where),
@@ -43,7 +44,8 @@ final class ErrorLog
             uasort($all, fn(array $a, array $b): int => $b['last'] <=> $a['last']);
             $js = array_filter($all, fn(array $e): bool => $e['source'] === 'js');
 
-            return array_slice(array_diff_key($all, array_slice($js, self::MAX_JS)), 0, self::MAX);
+            // Kennungen nur aus Ziffern sind für PHP Zahlen: ohne preserve_keys gingen sie verloren.
+            return array_slice(array_diff_key($all, $js), 0, self::MAX, true) + array_slice($js, 0, self::MAX_JS, true);
         });
 
         return $old === null ? 'new' : ($old['resolved'] ? 'back' : 'known');

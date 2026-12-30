@@ -15,8 +15,9 @@ Wer es trotzdem benoetigt: composer.phar, composer.json und composer.lock liegen
 (Aufruf: php composer.phar).
 
 UPDATE (blocc2_update.zip)
-Das Paket enthaelt nur die Dateien, die sich seit der Version davor geaendert
-haben. Spiele Updates deshalb der Reihe nach ein und lass keine Version aus.
+Das Paket enthaelt nur die Dateien, die sich seit der zuletzt veroeffentlichten
+Version geaendert haben. Spiele Updates deshalb der Reihe nach ein und lass keine
+veroeffentlichte Version aus. Fuer 1.3.1 brauchst du 1.1.3 oder neuer.
 Vorher im Dashboard unter Setup ein Backup herunterladen.
 
 Weg 1, im Dashboard: Setup > Update, ZIP auswaehlen, Passwort eingeben.
@@ -43,9 +44,12 @@ Ordner "modules" nie an. Mehr dazu, auch fuer eigene Module: modules/README.md.
 
 MAILS (Passwort vergessen, Aenderungen bestaetigen)
 Ohne weitere Angaben verschickt der Webspace die Mails selbst. Zuverlaessiger ist
-dein eigenes Postfach: Dashboard > Setup > Mailversand.
+dein eigenes Postfach: Dashboard > Setup > Mailversand. Beim Speichern kommt eine
+Testmail. Nimm am besten ein Postfach nur fuer das Blog.
 
 SICHERHEIT (Dashboard > Sicherheit)
+Einstellungen, Custom Code, Backup und andere wichtige Aenderungen brauchen dein
+Passwort.
 Blocc 2 prueft einmal am Tag seine Dateien und meldet Auffaelliges per Mail.
 Hast du selbst etwas per FTP geaendert, bestaetige es dort mit "Ist von mir".
 storage/zugangsdaten.txt ist ein Koeder und oeffnet nichts, bitte liegen lassen.

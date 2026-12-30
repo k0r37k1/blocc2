@@ -49,8 +49,13 @@ final class Security
     private readonly JsonFile $state;
     private readonly LoginThrottle $blocks;
 
-    /** @param bool $blocking false, wenn sich Besucher eine Adresse teilen (Proxy vor dem Server): Eine Sperre träfe dann alle */
-    public function __construct(private readonly string $root, string $publicKey = Update::PUBLIC_KEY, private readonly bool $blocking = true)
+    /**
+     * Teilen sich Besucher hinter einem Proxy eine Adresse, träfe eine Sperre alle.
+     *
+     * @param bool $blocking false, wenn die Adresse sicher keinem einzelnen Besucher gehört (privates Netz)
+     * @param bool $forwarded Kopf eines Proxys in dieser Anfrage. Jeder kann ihn erfinden, deshalb zählt der Stand vom letzten Login des Betreibers
+     */
+    public function __construct(private readonly string $root, string $publicKey = Update::PUBLIC_KEY, private readonly bool $blocking = true, private readonly bool $forwarded = false)
     {
         $this->errors = new ErrorLog($root);
         $this->integrity = new Integrity($root, $publicKey);
@@ -72,23 +77,39 @@ final class Security
      */
     public function guard(string $uri, string $ip, int $now, bool $foreign, \Closure $handle): Response
     {
-        if ($this->blocking && $this->quiet(fn(): bool => $this->blocks->isBlocked($ip, $now), false)) {
+        if ($this->quiet(fn(): bool => $this->blocks->isBlocked($ip, $now) && $this->blocking(), false)) {
             return self::refuse(403, 'Zugriff vorübergehend gesperrt.');
         }
         $attack = Shield::attack($uri, 200);
         $response = $attack === null ? $handle() : self::refuse(400, 'Ungültige Anfrage.');
         $attack ??= Shield::attack($uri, $response->status);
-        if ($attack !== null && !$foreign) {
-            $this->quiet(function () use ($attack, $uri, $ip, $now): void {
+        if ($attack !== null) {
+            $this->quiet(function () use ($attack, $uri, $ip, $now, $foreign): void {
                 $this->log($attack, $uri, $ip, $now);
-                if ($this->blocking) {
-                    $this->blocks->recordFailure($ip, $now);
-                    $this->blocks->isBlocked($ip, $now) && $this->log('blocked', 'Drei Angriffe in einer Stunde', $ip, $now);
+                if ($foreign || !$this->blocking()) {
+                    return;
+                }
+                $this->blocks->recordFailure($ip, $now);
+                if ($this->blocks->isBlocked($ip, $now)) {
+                    $this->block($ip, $now); // die Stunde zählt ab jetzt, nicht ab dem ersten Angriff
+                    $this->log('blocked', 'Drei Angriffe in einer Stunde', $ip, $now);
                 }
             });
         }
 
         return $response;
+    }
+
+    private function blocking(): bool
+    {
+        return $this->blocking && !($this->state->read()['forwarded'] ?? $this->forwarded);
+    }
+
+    private function block(string $ip, int $now): void
+    {
+        for ($i = 0; $i < 3; $i++) {
+            $this->blocks->recordFailure($ip, $now);
+        }
     }
 
     private static function refuse(int $status, string $text): Response
@@ -155,11 +176,10 @@ final class Security
     public function report(string $source, string $type, string $message, string $file, int $line, string $where, int $now): void
     {
         $this->quiet(function () use ($source, $type, $message, $file, $line, $where, $now): void {
-            $state = $this->errors->add($source, $type, $message, $file, $line, $where, $now);
-            if ($state === 'known' || !$this->mails()['errors']) {
+            $state = $this->errors->add($source, $type, $message, $file, $line, $where, $now, $entry);
+            if ($entry === null || $state === 'known' || !$this->mails()['errors']) {
                 return;
             }
-            $entry = $this->errors->all()[0];
             $this->alert(
                 'Fehler im Blog',
                 ($state === 'back' ? 'Ein erledigter Fehler ist wieder da' : 'Im Blog ist ein neuer Fehler aufgetreten') . ":\n\n{$entry['type']}: {$entry['message']}\n{$entry['file']}, Zeile {$entry['line']}\nBei: {$entry['where']}\n\nWeitere gleiche Fehler zählt das Dashboard unter „Sicherheit“, ohne neue Mail.",
@@ -234,7 +254,12 @@ final class Security
                 if ($mail === null) {
                     return;
                 }
-                if ($send($mail['subject'], $mail['text']) !== null) {
+                try {
+                    $error = $send($mail['subject'], $mail['text']);
+                } catch (\Throwable $e) {
+                    $error = $e->getMessage();
+                }
+                if ($error !== null) {
                     $this->state->update(fn(array $s): array => ['outbox' => [$mail, ...$s['outbox'] ?? []], 'retry' => $now + 3600, 'sent' => array_slice($s['sent'] ?? [], 0, -1)] + $s);
 
                     return;
@@ -254,7 +279,7 @@ final class Security
                 $known = array_filter($s['devices'] ?? [], fn(int $t): bool => $t > $now - 180 * self::DAY);
                 $unknown = $known !== [] && array_diff($marks, array_keys($known)) !== [];
 
-                return ['devices' => array_fill_keys($marks, $now) + $known] + $s;
+                return ['devices' => array_fill_keys($marks, $now) + $known, 'forwarded' => $this->forwarded] + $s;
             });
             $this->log('login', $unknown ? 'Neues Gerät oder neues Netz' : '', $ip, $now);
             if ($unknown) {
@@ -270,12 +295,19 @@ final class Security
         if (!is_string($secret) || mb_strtolower(trim($user)) !== self::DECOY_USER || !hash_equals($secret, $password)) {
             return false;
         }
-        $this->quiet(function () use ($ip, $now): void {
-            for ($i = 0; $this->blocking && $i < 3; $i++) {
-                $this->blocks->recordFailure($ip, $now);
-            }
+        $first = false;
+        $this->quiet(function () use ($ip, $now, &$first): void {
+            $this->blocking() && $this->block($ip, $now);
+            $this->state->update(function (array $s) use ($now, &$first): array {
+                $first = ($s['decoyed'] ?? 0) <= $now - self::DAY;
+
+                return $first ? ['decoyed' => $now] + $s : $s;
+            });
         });
         $this->log('decoy', 'Köder-Login benutzt: Jemand hat Dateien vom Server gelesen', $ip, $now);
+        if (!$first) { // eine Mail am Tag reicht, sonst verbrauchte er die Mails für andere Warnungen
+            return true;
+        }
         $this->alert('ALARM: Jemand hat Dateien deines Blogs gelesen', 'Eben wurde das Köder-Login benutzt (IP-Adresse ' . self::shorten($ip) . ").\n\nEs steht nur in der Datei storage/zugangsdaten.txt auf deinem Webspace und öffnet nichts. Wer es kennt, hat Dateien von dort gelesen, über eine Lücke, einen FTP-Zugang oder ein Backup.\n\nWas du jetzt tun solltest:\n1. Passwörter ändern: Webhoster, FTP, Dashboard und das Postfach für den Mailversand.\n2. Im Dashboard unter „Sicherheit“ nach veränderten Dateien sehen.\n3. Den Webhoster nach den Zugriffsprotokollen fragen.", $now, urgent: true);
 
         return true;
@@ -289,11 +321,13 @@ final class Security
         }
         $due = false;
         $this->quiet(function () use ($now, &$due): void {
-            $this->state->update(function (array $s) use ($now, &$due): array {
-                $due = ($s['daily'] ?? 0) <= $now - self::DAY;
+            $claimed = false;
+            $this->state->update(function (array $s) use ($now, &$claimed): array {
+                $claimed = ($s['daily'] ?? 0) <= $now - self::DAY;
 
-                return $due ? ['daily' => $now] + $s : $s;
+                return $claimed ? ['daily' => $now] + $s : $s;
             });
+            $due = $claimed; // erst wenn es gespeichert ist, sonst liefe die Prüfung bei jedem Besuch
         });
         if (!$due) {
             return false;

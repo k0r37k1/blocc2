@@ -2,6 +2,18 @@
 
 Alle wichtigen Änderungen an Blocc 2. Aufbau nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen nach [Semantic Versioning](https://semver.org/lang/de/).
 
+## [1.3.1] – 2026-12-31
+
+### Behoben
+- „Passwort vergessen“ klappt auch, wenn der Login nach zu vielen Fehlversuchen gesperrt ist. Vorher wurde dann bis zu 15 Minuten lang auch der richtige Code abgelehnt. Mit dem neuen Passwort ist der Login sofort wieder frei
+- Die Mail mit dem Code geht erst nach der Antwort raus. Vorher ließ sich an der Dauer erkennen, ob es einen Benutzernamen gibt
+- Eine Sperre nach drei Angriffen dauert wirklich eine Stunde ab dem dritten Angriff und lässt sich nicht mehr mit einem erfundenen Proxy-Kopf umgehen
+- Nach „Original zurückholen“ und „In Quarantäne“ wird der Zwischenspeicher geleert, damit nichts vom veränderten Stand übrig bleibt
+- Das Köder-Login schickt höchstens eine Mail am Tag und verdrängt keine anderen Warnungen
+- Erfundene Fehlermeldungen aus Browsern verdrängen keine echten Fehler mehr, und jeder Fehler wird nur einmal gemeldet
+- Warnmails gehen nicht mehr verloren, wenn der Versand abstürzt
+- Die Suche mit `/suche/` am Ende gilt nicht mehr als Angriff
+
 ## [1.3.0] – 2026-12-31
 
 ### Neu
@@ -16,7 +28,7 @@ Alle wichtigen Änderungen an Blocc 2. Aufbau nach [Keep a Changelog](https://ke
 - Seite „Sicherheit“ im Dashboard: Zustand, auffällige Dateien, Fehler und Protokoll. Alles läuft auf dem eigenen Webspace, ohne fremden Dienst
 - Tägliche Dateiprüfung: Geänderte, fehlende und fremde Dateien fallen auf, auch eingeschleuste PHP-Dateien in Uploads und Inhalten. Programmdateien lassen sich vergleichen und im Original zurückholen, fremde in Quarantäne verschieben
 - Fehlerübersicht: PHP-, Modul- und JavaScript-Fehler, zusammengefasst nach Codestelle. Neue und wiedergekehrte PHP- und Modulfehler kommen per Mail
-- Angriffe über die Adresse werden abgewiesen. Drei in einer Stunde sperren die IP-Adresse für eine Stunde
+- Angriffe über die Adresse werden abgewiesen. Drei in einer Stunde sperren die IP-Adresse für eine Stunde. Steht ein Proxy wie Cloudflare vor dem Blog, wird nur protokolliert, weil eine Sperre sonst alle Besucher träfe
 - Mails bei Login mit neuem Gerät, Download eines Backups und veränderten Dateien; Sperren höchstens einmal pro Woche zusammengefasst
 - Köder-Login in `storage/zugangsdaten.txt`: Es öffnet nichts. Wer es benutzt, hat Dateien vom Server gelesen, und du bekommst sofort eine Mail
 - Prüfung, ob Ordner wie `content` oder `storage` von außen abrufbar sind, und ein Hinweis auf veraltetes PHP

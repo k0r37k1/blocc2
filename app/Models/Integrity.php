@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Blocc\Models;
 
 use Blocc\Core\AtomicFile;
+use Blocc\Core\Folder;
 use Blocc\Core\JsonFile;
 
 /**
@@ -90,7 +91,14 @@ final class Integrity
         $path = $this->finding($id)['path'];
         $bytes = $this->original($path) ?? throw new \InvalidArgumentException("Für $path gibt es kein geprüftes Original. Hole die Datei aus blocc2_full.zip deiner Version.");
         AtomicFile::write("$this->root/$path", $bytes);
-        function_exists('opcache_invalidate') && @opcache_invalidate("$this->root/$path", true);
+        $this->forget();
+    }
+
+    /** Übersetzte Templates und fertige Seiten können noch vom veränderten Stand stammen. */
+    private function forget(): void
+    {
+        Folder::remove($this->root . '/storage/cache');
+        function_exists('opcache_reset') && @opcache_reset();
     }
 
     /** Verschiebt eine fremde Datei dorthin, wo sie niemand mehr aufrufen kann. Gelöscht wird nichts. */
@@ -107,6 +115,7 @@ final class Integrity
             throw new \InvalidArgumentException("{$finding['path']} lässt sich nicht verschieben (Schreibrechte?).");
         }
         @chmod($target, 0o600);
+        $this->forget();
     }
 
     /** @return list<array{'='|'-'|'+', string}> Unterschied zum Original; leer, wenn es keines gibt */

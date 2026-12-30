@@ -64,11 +64,37 @@ final class SecurityTest extends TestCase
         $this->assertSame(200, $this->visit('/', 200)->status);
     }
 
+    public function testTheBlockLastsAnHourFromTheThirdAttackOn(): void
+    {
+        $this->visit('/.env');
+        $this->visit('/.env', now: self::NOW + 1800);
+        $this->visit('/.env', now: self::NOW + 3599);
+        $this->assertSame(403, $this->visit('/', 200, now: self::NOW + 7100)->status);
+        $this->assertSame(200, $this->visit('/', 200, now: self::NOW + 7200)->status);
+    }
+
+    public function testAForgedProxyHeaderDoesNotLiftTheBlock(): void
+    {
+        $guard = fn(bool $forwarded, string $uri): int => new Security($this->root, TestKey::public(), forwarded: $forwarded)->guard($uri, '203.0.113.77', self::NOW, false, fn(): Response => new Response(404, ''))->status;
+        $login = fn(bool $forwarded) => new Security($this->root, TestKey::public(), forwarded: $forwarded)->loggedIn('198.51.100.1', 'Firefox', self::NOW);
+
+        $login(false); // der Betreiber kam ohne Proxy: Der Kopf eines Besuchers ist erfunden
+        for ($i = 0; $i < 3; $i++) {
+            $guard(true, '/.env');
+        }
+        $this->assertSame(403, $guard(true, '/'));
+
+        $login(true); // jetzt steht wirklich ein Proxy davor
+        $this->assertSame(404, $guard(true, '/'));
+        $this->assertSame(404, $guard(false, '/'));
+    }
+
     public function testForeignWebsitesCannotLockVisitorsOut(): void
     {
         for ($i = 0; $i < 5; $i++) {
             $this->visit('/.env', foreign: true);
         }
+        $this->assertSame(5, $this->security()->events()[0]['count'], 'im Protokoll steht es trotzdem');
         $this->assertSame(200, $this->visit('/', 200)->status);
     }
 
@@ -187,6 +213,30 @@ final class SecurityTest extends TestCase
         $this->assertSame(403, $this->visit('/', 200, '203.0.113.1')->status, 'sofort gesperrt');
     }
 
+    public function testTheDecoyMailsOnceADaySoOtherWarningsStillFit(): void
+    {
+        $this->security()->protect();
+        preg_match('/Passwort: (\S+)/', (string) file_get_contents($this->root . '/storage/zugangsdaten.txt'), $m);
+        for ($i = 0; $i < 30; $i++) {
+            $this->assertTrue($this->security()->decoy('redaktion', $m[1], '203.0.113.' . $i, self::NOW + $i));
+        }
+        $this->security()->backupTaken('203.0.113.1', self::NOW + 40);
+        $this->deliver(self::NOW + 50);
+        $this->assertCount(2, $this->mails);
+
+        $this->security()->decoy('redaktion', $m[1], '203.0.113.1', self::NOW + 86500);
+        $this->deliver(self::NOW + 86500);
+        $this->assertCount(3, $this->mails);
+    }
+
+    public function testAMailIsKeptWhenSendingCrashes(): void
+    {
+        $this->security()->alert('Wichtig', 'Text', self::NOW);
+        $this->security()->deliver(fn(): ?string => throw new \RuntimeException('kaputt'), self::NOW);
+        $this->deliver(self::NOW + 3601);
+        $this->assertCount(1, $this->mails);
+    }
+
     public function testFoldersAreLockedButPagesWithTheSameNameStillWork(): void
     {
         file_put_contents($this->root . '/storage/.htaccess', 'eigene Regel');
@@ -293,5 +343,12 @@ final class SecurityTest extends TestCase
         $this->security()->backupTaken('203.0.113.1', self::NOW);
         $this->deliver();
         $this->assertCount(1, $this->mails);
+    }
+
+    public function testTheDailyRunWaitsWhenItCannotRememberThatItRan(): void
+    {
+        mkdir($this->root . '/storage/security/state.json', 0o755, true); // Schreiben scheitert
+        $this->assertFalse($this->security()->daily(self::NOW));
+        $this->assertFileDoesNotExist($this->root . '/content/probe.txt');
     }
 }

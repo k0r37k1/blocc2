@@ -43,6 +43,8 @@ final class AdminTest extends TestCase
     private PageCache $cache;
     /** @var list<array{string, string, string, string}> [an, Betreff, Text, SMTP-Server] */
     private array $mails = [];
+    /** @var list<\Closure> was erst nach der Antwort läuft */
+    private array $later = [];
     private bool $mailWorks = true;
 
     protected function setUp(): void
@@ -104,6 +106,9 @@ final class AdminTest extends TestCase
             $tools ? new \Blocc\Models\MailSettings($this->tmp . '/mail.json') : null,
             $modules,
             $tools ? $this->security() : null,
+            function (\Closure $do): void {
+                $this->later[] = $do;
+            },
         ));
     }
 
@@ -966,6 +971,8 @@ final class AdminTest extends TestCase
         $body = $this->admin()->handle($this->req('GET', '/admin/security', session: $session))->body;
         $this->assertStringContainsString('public/uploads/a.php', $body);
         $this->assertStringNotContainsString('Ist von mir<span class="sr-only">: app/dateien.txt', $body);
+        $list = array_column($this->security()->findings(), 'id', 'path')['app/dateien.txt'];
+        $this->assertStringNotContainsString($list, $body, 'auch nicht in „Alle sind von mir“');
         $ids = array_column($this->security()->findings(), 'id', 'path');
         $this->assertMatchesRegularExpression('#nav-count">\d+#', $this->admin()->handle($this->req('GET', '/admin', session: $session))->body);
 
@@ -2147,8 +2154,10 @@ final class AdminTest extends TestCase
         $this->assertSame(403, $send('/admin/forgot', ['csrf' => 'x', 'user' => 'alex'])->status);
 
         $this->assertSame('/admin/reset', $send('/admin/forgot', ['user' => 'sam'])->headers['Location'] ?? '');
-        $this->assertSame([], $this->mails);
+        $this->assertSame([], $this->later);
         $this->assertSame('/admin/reset', $send('/admin/forgot', ['user' => 'alex'])->headers['Location'] ?? '', 'gleiche Antwort, ob es den Namen gibt oder nicht');
+        $this->assertSame([], $this->mails, 'die Mail geht erst nach der Antwort raus, sonst verriete die Dauer den Namen');
+        array_map(fn(\Closure $do) => $do(), $this->later);
         $this->assertSame('alex@example.org', $this->mails[0][0]);
         $this->assertStringNotContainsString('alex@example.org', $get('/admin/reset')->body, 'verrät die Adresse nicht');
 

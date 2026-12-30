@@ -47,5 +47,7 @@ final readonly class Context
         /** @var array<string, array{state: string, note: string, time: int}> aus Modules::overview() */
         public array $modules = [],
         public ?Security $security = null,
+        /** @var (\Closure(\Closure): void)|null merkt etwas vor, das erst nach der Antwort läuft; null = sofort */
+        public ?\Closure $later = null,
     ) {}
 }

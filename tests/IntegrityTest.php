@@ -101,7 +101,9 @@ final class IntegrityTest extends TestCase
         $ids = array_column($this->integrity()->check(), 'id', 'path');
 
         $this->assertSame([['=', 'eins'], ['-', 'zwei'], ['+', 'boese'], ['=', 'drei']], $this->integrity()->diff('app/A.php'));
+        $this->put(['storage/cache/latte/alt.php' => 'vom veränderten Stand']);
         $this->integrity()->restore($ids['app/A.php']);
+        $this->assertFileDoesNotExist($this->root . '/storage/cache/latte/alt.php');
         $this->integrity()->restore($ids['app/B.php']);
         $this->assertSame([], $this->findings());
         $this->assertSame(self::PROGRAM['app/A.php'], file_get_contents($this->root . '/app/A.php'));

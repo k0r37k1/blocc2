@@ -87,4 +87,33 @@ final class ErrorLogTest extends TestCase
         $this->log->prune(100 + 91 * 86400);
         $this->assertSame([], $this->log->all());
     }
+
+    public function testInventedErrorsNeverPushOutEvenOneServerError(): void
+    {
+        for ($i = 1; $i <= 100; $i++) {
+            $this->add(line: $i, now: 100 + $i);
+        }
+        $this->add(line: 1, source: 'js', file: '/assets/x.js', now: 900);
+        $this->assertCount(100, array_filter($this->log->all(), fn(array $e): bool => $e['source'] === 'php'));
+    }
+
+    public function testAnErrorWhoseIdHasOnlyDigitsIsStillOneError(): void
+    {
+        $line = 1;
+        while (!ctype_digit(substr(hash('sha256', "php|RuntimeException|app/x.php|$line"), 0, 12))) {
+            $line++;
+        }
+        $this->add(line: $line, file: '/app/x.php');
+        $this->assertSame('known', $this->add(line: $line, file: '/app/x.php', now: 200));
+        $id = $this->log->all()[0]['id'];
+        $this->log->resolve($id);
+        $this->assertSame(0, $this->log->open());
+    }
+
+    public function testAddHandsBackTheErrorItJustStored(): void
+    {
+        $this->add(line: 1, now: 500);
+        $this->log->add('php', 'RuntimeException', 'der andere', $this->root . '/app/y.php', 2, 'GET /', 400, $entry);
+        $this->assertSame('der andere', $entry['message'] ?? null);
+    }
 }

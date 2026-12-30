@@ -49,3 +49,11 @@ test('Einstellungen, Custom Code und Mails lassen sich mit Passwort speichern', 
 		await expect(page, path).toHaveURL(/saved=1/);
 	}
 });
+
+test('ein offener Ordner fällt auf, auch wenn ein anderer Abruf scheitert', async ({ page }) => {
+	await page.route('**/content/probe.txt', (route) => route.fulfill({ status: 503 }));
+	await page.route('**/storage/probe.txt', (route) => route.fulfill({ body: 'Diese Datei darf im Browser nicht zu sehen sein.' }));
+	await page.goto('/admin/security');
+	await expect(page.locator('[x-data="reach"]')).toContainText('storage');
+	await expect(page.getByText('Nicht abrufbar')).toBeHidden();
+});

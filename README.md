@@ -60,7 +60,7 @@ Newsletter und ein Plugin-System gibt es bewusst nicht.
    | `admin` | `password` |
 
 4. Sofort den eigenen Login festlegen. Bis dahin kann sich jeder mit diesen Daten anmelden.
-5. Unter **Setup** den Mailversand einrichten, damit „Passwort vergessen?“ zuverlässig ankommt. Dort lässt sich auch die Zwei-Faktor-Authentifizierung einschalten.
+5. Unter **Setup → Mailversand** dein Postfach eintragen, damit „Passwort vergessen?“ und Warnungen zuverlässig ankommen. Beim Speichern kommt eine Testmail. Dort lässt sich auch die Zwei-Faktor-Authentifizierung einschalten.
 
 ## Konfiguration
 
@@ -71,7 +71,7 @@ Newsletter und ein Plugin-System gibt es bewusst nicht.
 | **Einstellungen** | Name, Tagline, Logo, Beiträge pro Seite, Farbschema, Akzentfarben, Footer-Text, Kontakt-E-Mail |
 | **Profil** | Name, Kurztext, Bild und Social Links |
 | **Custom Code** | eigenes CSS und JavaScript |
-| **Sicherheit** | Zustand, auffällige Dateien, Fehler, Protokoll |
+| **Sicherheit** | Zustand, auffällige Dateien, Fehler, Protokoll, Auswahl der Mails |
 | **Setup** | Login und Sicherheit, Mailversand, Backup, Update |
 
 ### In `config/local.php`
@@ -124,7 +124,7 @@ Eigene Module sind wenige Zeilen PHP: [Anleitung mit Beispiel](modules/README.md
 ## Backup und Update
 
 - **Backup:** Setup → Backup lädt Beiträge, Seiten, Bilder, Kommentare, Einstellungen und Custom Code als ZIP, nur mit Passwort. Der Login ist nicht enthalten.
-- **Update:** Setup → Update nimmt `blocc2_update.zip`. Darin sind nur geänderte Dateien, deshalb Versionen der Reihe nach einspielen. Unechte oder unpassende Pakete werden abgelehnt.
+- **Update:** Setup → Update nimmt `blocc2_update.zip`. Darin sind nur geänderte Dateien, deshalb keine veröffentlichte Version auslassen. Unechte oder unpassende Pakete werden abgelehnt.
 - **Von Hand:** Der Weg per FTP steht in [LIESMICH.txt](release/LIESMICH.txt).
 
 **Passwort weg und keine Mail?** Per FTP `storage/auth/admin.json` löschen. Dann gilt wieder `admin` / `password`, also gleich einen neuen Login festlegen.
@@ -135,6 +135,8 @@ Die tägliche Prüfung startet mit dem ersten Besuch nach 24 Stunden, ein Cronjo
 
 - **Datei selbst geändert?** Im Dashboard unter „Sicherheit“ mit „Ist von mir“ bestätigen, zum Beispiel nach dem Einbau eines Moduls.
 - **`storage/zugangsdaten.txt`** ist ein Köder und öffnet nichts. Benutzt jemand das Login darin, bekommst du sofort eine Mail.
+- **Mails:** Warnungen zu Login, Backup, veränderten Dateien und Köder kommen immer. Mails zu neuen Fehlern und die Wochenübersicht der Angriffe lassen sich abschalten.
+- **Sperren:** Drei Angriffe in einer Stunde sperren die IP-Adresse für eine Stunde. Hinter einem Proxy wie Cloudflare wird nur protokolliert.
 - **Datenschutz:** IP-Adressen werden gekürzt gespeichert und nach 7 Tagen gelöscht. Erwähne das Protokoll in deiner Datenschutzerklärung.
 - **Grenzen:** Wer schon beliebigen Code auf dem Webspace ausführen kann, kann auch die Prüfung verändern. Das Passwort für den Mailversand muss Blocc 2 lesen können: Nimm dafür ein eigenes Postfach nur für das Blog.
 
@@ -174,7 +176,7 @@ content/          Beiträge, Seiten, Einstellungen
 public/           Webverzeichnis
 ```
 
-Jede Änderung am Blog bekommt eine neue Version: das [Changelog](CHANGELOG.md) ergänzen, `version.json` hochzählen und `bin/release` starten. Ohne neue Nummer bricht der Bau ab. Zum Unterschreiben braucht es den geheimen Schlüssel in `~/.config/blocc2/signing.key`. Er gehört nie ins Projekt. Der Ordner `release/versions` muss aufgehoben werden, daraus entsteht das nächste Update.
+Jede Änderung am Blog bekommt eine neue Version: das [Changelog](CHANGELOG.md) ergänzen, `version.json` hochzählen und `bin/release` starten. Ohne neue Nummer bricht der Bau ab. Zum Unterschreiben braucht es den geheimen Schlüssel in `~/.config/blocc2/signing.key`. Er gehört nie ins Projekt. Der Ordner `release/versions` muss aufgehoben werden, daraus entsteht das nächste Update. Wurden Versionen dazwischen nicht veröffentlicht, nennt `SEIT` die letzte veröffentlichte: `SEIT=1.1.3 bin/release`.
 
 ## Lizenz
 

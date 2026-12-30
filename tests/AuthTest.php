@@ -473,6 +473,21 @@ final class AuthTest extends TestCase
         $this->assertNotSame([], $this->auth()->resetPassword('AAAA-AAAA-AAAA', 'ein-neues-passwort-456', '1.1.1.1', self::NOW));
     }
 
+    public function testALockedLoginDoesNotBlockTheResetAndIsOpenAgainAfterwards(): void
+    {
+        $this->auth()->setup(self::USER, self::MAIL, self::PASSWORD);
+        for ($i = 0; $i < 3; $i++) {
+            $this->auth()->attempt(self::USER, 'vergessen-' . $i, '', '1.1.1.1', self::NOW);
+        }
+        $this->assertSame(Login::Blocked, $this->auth()->attempt(self::USER, self::PASSWORD, '', '1.1.1.1', self::NOW));
+
+        $code = (string) $this->auth()->requestReset(self::USER, '1.1.1.1', self::NOW);
+        $before = $this->auth()->stamp();
+        $this->assertSame([], $this->auth()->resetPassword($code, 'ein-neues-passwort-456', '1.1.1.1', self::NOW));
+        $this->assertNotSame($before, $this->auth()->stamp(), 'alte Sitzungen enden');
+        $this->assertSame(Login::Ok, $this->auth()->attempt(self::USER, 'ein-neues-passwort-456', '', '1.1.1.1', self::NOW));
+    }
+
     public function testGuessingResetCodesIsThrottled(): void
     {
         $this->auth()->setup(self::USER, self::MAIL, self::PASSWORD);

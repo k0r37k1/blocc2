@@ -38,7 +38,9 @@ if [ -f "$versions/$version.txt" ] && ! cmp -s <(tail -n +2 "$versions/$version.
 	exit 1
 fi
 # Update = Unterschied zur Version davor. Deren Dateiliste liegt in release/versions und muss aufgehoben werden.
-previous=$(php -r '$v = array_filter(array_map(fn ($f) => basename($f, ".txt"), glob("$argv[1]/*.txt")), fn ($v) => version_compare($v, $argv[2], "<")); usort($v, "version_compare"); echo end($v) ?: "";' "$versions" "$version")
+# Wurde die Version davor nie veröffentlicht: SEIT=1.1.3 bin/release
+previous=${SEIT:-}
+[ -n "$previous" ] || previous=$(php -r '$v = array_filter(array_map(fn ($f) => basename($f, ".txt"), glob("$argv[1]/*.txt")), fn ($v) => version_compare($v, $argv[2], "<")); usort($v, "version_compare"); echo end($v) ?: "";' "$versions" "$version")
 if [ -n "$previous" ]; then
 	bin/pack-update "$full" "$versions/$previous.txt" "$tmp/blocc2_update.zip"
 	php -r 'require $argv[1] . "/vendor/autoload.php"; echo "Update $argv[2] -> ", (new Blocc\Models\Update($argv[1]))->check($argv[3]), ", Signatur ok\n";' "$root" "$previous" "$tmp/blocc2_update.zip"

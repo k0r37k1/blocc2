@@ -21,7 +21,7 @@ final class Shield
         [$path, $query] = explode('?', $uri, 2) + ['', ''];
         $path = self::decode($path);
         // Im Suchfeld darf alles stehen.
-        $text = $path . "\n" . ($path === '/suche' ? '' : self::decode(str_replace('+', ' ', $query)));
+        $text = $path . "\n" . (rtrim($path, '/') === '/suche' ? '' : self::decode(str_replace('+', ' ', $query)));
 
         return match (true) {
             preg_match(self::TRAVERSAL, str_replace("\n", '=', $text)) === 1 => 'traversal',

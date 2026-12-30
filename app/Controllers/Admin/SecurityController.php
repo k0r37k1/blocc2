@@ -22,6 +22,7 @@ final class SecurityController extends Controller
             return $this->message(404, 'Nicht gefunden', $r);
         }
         $findings = $security->findings();
+        $own = array_filter($findings, fn(array $f): bool => $f['path'] !== Integrity::LIST); // die Liste selbst lässt sich nicht bestätigen
 
         return $this->render('security', $r, [
             'errors' => $errors,
@@ -29,7 +30,7 @@ final class SecurityController extends Controller
             'total' => count($findings),
             'mails' => isset($errors['mail_password']) ? ['errors' => isset($r->post['errors']), 'digest' => isset($r->post['digest'])] : $security->mails(),
             'list' => Integrity::LIST,
-            'ids' => implode(',', array_column($findings, 'id')),
+            'ids' => array_column($own, 'id'),
             'findings' => array_map(fn(array $f): array => $f + ['diff' => $f['status'] === 'changed' && $f['program'] ? $security->integrity->diff($f['path']) : []], array_slice($findings, 0, self::MAX_FILES)),
             'problems' => array_map(fn(array $e): array => $e + ['code' => $security->errors->code($e['file'], $e['line'])], $security->errors->all()),
             'events' => $security->events(),

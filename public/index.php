@@ -59,10 +59,8 @@ ini_set('display_errors', '0');
 ini_set('log_errors', '1');
 error_reporting($config['debug'] ? E_ALL : E_ALL & ~E_DEPRECATED);
 // Veraltet-Hinweise aus Bibliotheken fluten sonst das Protokoll (Phiki unter PHP 8.6: tausende je Beitrag mit Code); die aus eigenem Code bleiben.
-// Teilen sich Besucher hinter einem Proxy eine Adresse, wird nur protokolliert: Eine Sperre träfe alle.
-$ownAddress = !isset($_SERVER['HTTP_X_FORWARDED_FOR']) && !isset($_SERVER['HTTP_CF_CONNECTING_IP'])
-    && filter_var($_SERVER['REMOTE_ADDR'] ?? '', FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) !== false;
-$security = new Security($root, blocking: $ownAddress);
+$ownAddress = filter_var($_SERVER['REMOTE_ADDR'] ?? '', FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) !== false;
+$security = new Security($root, blocking: $ownAddress, forwarded: isset($_SERVER['HTTP_X_FORWARDED_FOR']) || isset($_SERVER['HTTP_CF_CONNECTING_IP']));
 $where = ($_SERVER['REQUEST_METHOD'] ?? 'GET') . ' ' . parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
 set_error_handler(static function (int $level, string $message, string $file, int $line) use ($security, $where): bool {
     if (str_contains($file, '/vendor/')) {
@@ -115,6 +113,8 @@ $app = fn(): BlogController => new BlogController(
     custom: $custom,
 );
 
+/** @var ArrayObject<int, Closure> $later läuft nach der Antwort */
+$later = new ArrayObject();
 $kernel = new Kernel(
     $pageCache,
     $app,
@@ -147,6 +147,7 @@ $kernel = new Kernel(
         mailbox: $mailbox,
         modules: $modules->overview(),
         security: $security,
+        later: $later->append(...),
     )),
     report: fn(Throwable $e) => $security->error($e, $where, time()),
 );
@@ -243,6 +244,9 @@ match (true) {
     function_exists('litespeed_finish_request') => litespeed_finish_request(),
     default => flush(),
 };
+foreach ($later as $do) {
+    $do();
+}
 foreach (array_filter($modules->all(), is_string(...)) as $name => $error) {
     $security->report('module', "Modul $name lädt nicht", $error, "modules/$name/module.php", 0, 'Laden der Module', time());
 }

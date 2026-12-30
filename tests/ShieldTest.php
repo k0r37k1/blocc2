@@ -50,6 +50,7 @@ final class ShieldTest extends TestCase
         yield ['/', 200];
         yield ['/cabin/arts', 404];
         yield ['/suche?q=../../etc/passwd', 200];
+        yield ['/suche/?q=%3Cscript%3E', 301];
         yield ['/suche?q=%3C?php+echo+php://input', 200];
         yield ['/blog/die-env-datei', 200];
         yield ['/blog/tippfehler', 404];
