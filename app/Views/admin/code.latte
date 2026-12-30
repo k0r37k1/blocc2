@@ -10,6 +10,7 @@
 	{foreach ['css' => ['CSS', 'css'], 'js' => ['JavaScript', 'javascript']] as $key => [$label, $language]}
 	{include area id: $key, label: $label, value: $v[$key], error: $errors[$key] ?? null, attrs: ['data-editor' => $language, 'rows' => 14, 'spellcheck' => 'false', 'autocomplete' => 'off'], class: 'font-mono text-sm'}
 	{/foreach}
+	<div class="max-w-md">{include passwordField id: 'password', label: 'Aktuelles Passwort', autocomplete: 'current-password', hint: 'Custom Code läuft bei jedem Besucher, deshalb die Bestätigung.', error: $errors['password'] ?? null}</div>
 	{include actions cancel: '/admin'}
 </form>
 {/block}

@@ -2,6 +2,14 @@
 
 Alle wichtigen Änderungen an Blocc 2. Aufbau nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen nach [Semantic Versioning](https://semver.org/lang/de/).
 
+## [1.3.0] – 2026-12-31
+
+### Neu
+- Unter „Sicherheit“ lassen sich die Mails zu neuen Fehlern und die Wochenübersicht der Angriffe abschalten. Warnungen zu Login, Backup, veränderten Dateien und Köder kommen immer
+
+### Geändert
+- Wichtige Änderungen brauchen das Passwort: Einstellungen und Custom Code speichern, Backup wiederherstellen, auffällige Dateien bestätigen, zurückholen oder in Quarantäne schieben und die Auswahl der Mails
+
 ## [1.2.0] – 2026-12-30
 
 ### Neu

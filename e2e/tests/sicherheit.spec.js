@@ -39,3 +39,13 @@ test('Ein frisches Paket hat keine auffälligen Dateien', async ({ page }) => {
 	await page.goto('/admin/security');
 	await expect(page.getByText('Unverändert', { exact: true })).toBeVisible();
 });
+
+test('Einstellungen, Custom Code und Mails lassen sich mit Passwort speichern', async ({ page }) => {
+	for (const [path, label] of [['/admin/settings', 'Aktuelles Passwort'], ['/admin/code', 'Aktuelles Passwort'], ['/admin/security', 'Passwort für diese Änderung']]) {
+		await page.goto(path);
+		await page.getByLabel(label).fill('nur-fuer-das-testblog');
+		await page.getByRole('button', { name: 'Speichern' }).click();
+		await expect(page.getByRole('main').getByRole('status').first(), path).toBeVisible();
+		await expect(page, path).toHaveURL(/saved=1/);
+	}
+});

@@ -277,4 +277,21 @@ final class SecurityTest extends TestCase
         $this->assertSame(200, $security->guard('/', '10.0.0.1', self::NOW, false, fn(): Response => new Response(200, ''))->status);
         $this->assertSame(4, $security->events()[0]['count']);
     }
+
+    public function testSwitchedOffMailsStayAwayButImportantOnesAlwaysCome(): void
+    {
+        $this->security()->setMails(errors: false, digest: false);
+        $this->security()->error(new \RuntimeException('Kaputt'), 'GET /', self::NOW);
+        foreach (['/.env', '/.git/config', '/wp-login.php'] as $uri) {
+            $this->visit($uri);
+        }
+        $this->security()->daily(self::NOW + 10);
+        $this->deliver();
+        $this->assertSame([], $this->mails);
+        $this->assertSame(1, $this->security()->errors->open(), 'im Dashboard steht der Fehler trotzdem');
+
+        $this->security()->backupTaken('203.0.113.1', self::NOW);
+        $this->deliver();
+        $this->assertCount(1, $this->mails);
+    }
 }

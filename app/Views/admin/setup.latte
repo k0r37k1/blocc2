@@ -37,6 +37,7 @@
 		<input type="hidden" name="csrf" value="{$csrf}">
 		{include zip id: 'backup', label: 'Backup wiederherstellen', hint: 'Vorhandene Dateien mit gleichem Namen werden überschrieben, nichts wird gelöscht. Wiederhergestellt werden nur Beiträge, Seiten, Kommentare, Einstellungen, Bilder und Custom Code.'}
 		<label class="check"><input type="checkbox" name="confirm" value="1"> Ich weiß, dass dabei Dateien überschrieben werden.</label>
+		{include passwordField id: 'backup_password', label: 'Aktuelles Passwort', autocomplete: 'current-password', error: $errors['backup_password'] ?? null}
 		<button type="submit" class="btn btn-secondary">{icon('upload', 'size-4')}Wiederherstellen</button>
 	</form>
 </section>

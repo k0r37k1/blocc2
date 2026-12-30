@@ -14,7 +14,7 @@ final class SecurityController extends Controller
 {
     private const MAX_FILES = 50;
 
-    /** @param list<string> $errors */
+    /** @param array<string> $errors */
     public function page(Request $r, array $errors = [], int $status = 200): Response
     {
         $security = $this->app->security;
@@ -27,6 +27,7 @@ final class SecurityController extends Controller
             'errors' => $errors,
             'development' => $this->app->update?->isDevelopment() ?? true,
             'total' => count($findings),
+            'mails' => isset($errors['mail_password']) ? ['errors' => isset($r->post['errors']), 'digest' => isset($r->post['digest'])] : $security->mails(),
             'list' => Integrity::LIST,
             'ids' => implode(',', array_column($findings, 'id')),
             'findings' => array_map(fn(array $f): array => $f + ['diff' => $f['status'] === 'changed' && $f['program'] ? $security->integrity->diff($f['path']) : []], array_slice($findings, 0, self::MAX_FILES)),
@@ -49,13 +50,19 @@ final class SecurityController extends Controller
         if ($security === null) {
             return $this->message(404, 'Nicht gefunden', $r);
         }
-        $id = $r->post['id'] ?? '';
+        [$do, $id] = explode(':', $r->post['do'] ?? '', 2) + ['', '']; // „confirm:<id>“: ein Formular mit einem Passwort für viele Knöpfe
+        $field = ['confirm' => 'password', 'restore' => 'password', 'quarantine' => 'password', 'mails' => 'mail_password'][$do] ?? null;
+        $error = $field === null ? null : $this->app->auth->checkPassword($r->post[$field] ?? '', $r->ip, $r->now);
+        if ($error !== null) {
+            return $this->page($r, [$field => $error], 422);
+        }
         try {
-            match ($r->post['do'] ?? '') {
+            match ($do) {
                 'confirm' => $security->integrity->confirm(explode(',', $id)),
                 'restore' => $security->integrity->restore($id),
                 'quarantine' => $security->integrity->quarantine($id),
                 'resolve' => $security->errors->resolve($id),
+                'mails' => $security->setMails(isset($r->post['errors']), isset($r->post['digest'])),
                 'unblock' => $security->unblock(),
                 default => throw new \InvalidArgumentException('Unbekannte Aktion.'),
             };

@@ -3,10 +3,13 @@
 
 {define good $text}<span class="inline-flex items-center gap-1.5">{icon('circle-check', 'size-4')}{$text}</span>{/define}
 {define bad $text}<span class="badge badge-error">{icon('triangle-alert', 'size-3.5')}{$text}</span>{/define}
-{define act $do, $id, $label, $what, $class = 'btn-secondary'}
+{define button $do, $id, $label, $what}
+<button type="submit" name="do" value="{$do}:{$id}" class="btn btn-sm btn-secondary">{$label}{if $what}<span class="sr-only">: {$what}</span>{/if}</button>
+{/define}
+{define act $do, $id, $label, $what}
 <form method="post" action="/admin/security">
-	<input type="hidden" name="csrf" value="{$csrf}"><input type="hidden" name="id" value="{$id}">
-	<button type="submit" name="do" value="{$do}" class="btn btn-sm {$class}">{$label}{if $what}<span class="sr-only">: {$what}</span>{/if}</button>
+	<input type="hidden" name="csrf" value="{$csrf}">
+	{include button $do, $id, $label, $what}
 </form>
 {/define}
 
@@ -46,6 +49,10 @@
 <section class="mt-8" aria-labelledby="sec-files">
 	<h2 id="sec-files" class="section-title">Auffällige Dateien</h2>
 	<p class="mt-1 max-w-prose text-sm">Hast du sie selbst geändert oder hochgeladen, bestätige sie. Wenn nicht, war vielleicht jemand auf deinem Webspace: Ändere dann auch die Passwörter für FTP und Webhoster.</p>
+	<form method="post" action="/admin/security">
+	<input type="hidden" name="csrf" value="{$csrf}">
+	<button type="submit" disabled hidden></button>{* Enter im Passwortfeld soll nicht den ersten Knopf der Liste auslösen *}
+	<div class="mt-4 max-w-md">{include passwordField id: 'password', label: 'Aktuelles Passwort', autocomplete: 'current-password', hint: 'Zuerst eingeben, dann unten den passenden Knopf wählen.', error: $errors['password'] ?? null}</div>
 	<ul class="panel-flush mt-4 divide-y divide-zinc-200 dark:divide-night-700">
 		{foreach $findings as $f}
 		<li class="p-4 sm:px-6">
@@ -61,16 +68,17 @@
 			<p class="mt-2 max-w-prose text-sm">Das ist die unterschriebene Liste aller Programmdateien. Ohne sie lässt sich das Programm nicht prüfen. Kopiere den Ordner <code>app</code> aus <code>blocc2_full.zip</code> deiner Version per FTP neu auf den Webspace.</p>
 			{else}
 			<div class="mt-3 flex flex-wrap gap-2">
-				{if $f['program']}{include act do: 'restore', id: $f['id'], label: 'Original zurückholen', what: $f['path']}
-				{elseif $f['status'] === 'foreign'}{include act do: 'quarantine', id: $f['id'], label: 'In Quarantäne', what: $f['path']}{/if}
-				{include act do: 'confirm', id: $f['id'], label: 'Ist von mir', what: $f['path']}
+				{if $f['program']}{include button do: 'restore', id: $f['id'], label: 'Original zurückholen', what: $f['path']}
+				{elseif $f['status'] === 'foreign'}{include button do: 'quarantine', id: $f['id'], label: 'In Quarantäne', what: $f['path']}{/if}
+				{include button do: 'confirm', id: $f['id'], label: 'Ist von mir', what: $f['path']}
 			</div>
 			{/if}
 		</li>
 		{/foreach}
 	</ul>
 	{if $total > count($findings)}<p class="mt-3 text-sm">Gezeigt werden {count($findings)} von {$total}.</p>{/if}
-	{if $total > 1}<div class="mt-4">{include act do: 'confirm', id: $ids, label: "Alle $total sind von mir", what: ''}</div>{/if}
+	{if $total > 1}<div class="mt-4">{include button do: 'confirm', id: $ids, label: "Alle $total sind von mir", what: ''}</div>{/if}
+	</form>
 	<p class="hint">Quarantäne verschiebt die Datei nach <code>storage/security/quarantine</code>. Dort kann sie nichts mehr anrichten, gelöscht wird nichts.</p>
 </section>
 {/if}
@@ -97,6 +105,18 @@
 		{/foreach}
 	</ul>
 	{/if}
+</section>
+
+<section class="panel mt-8" aria-labelledby="sec-mails">
+	<h2 id="sec-mails" class="section-title">Mails</h2>
+	<p class="mt-1 max-w-prose text-sm">Warnungen zu Login, Backup, veränderten Dateien und Köder kommen immer. Den Absender stellst du unter <a href="/admin/mail" class="link-text">Mailversand</a> ein.</p>
+	<form method="post" action="/admin/security" class="mt-4 space-y-4">
+		<input type="hidden" name="csrf" value="{$csrf}">
+		<label class="check"><input type="checkbox" name="errors" value="1" n:attr="checked: $mails['errors']"> Neue Fehler im Blog</label>
+		<label class="check"><input type="checkbox" name="digest" value="1" n:attr="checked: $mails['digest']"> Abgewehrte Angriffe, höchstens einmal pro Woche</label>
+		<div class="max-w-md">{include passwordField id: 'mail_password', label: 'Passwort für diese Änderung', autocomplete: 'current-password', error: $errors['mail_password'] ?? null}</div>
+		<button type="submit" name="do" value="mails" class="btn btn-secondary">{icon('save', 'size-4')}Speichern</button>
+	</form>
 </section>
 
 <section class="mt-8" aria-labelledby="sec-log">

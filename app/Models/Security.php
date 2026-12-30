@@ -156,7 +156,7 @@ final class Security
     {
         $this->quiet(function () use ($source, $type, $message, $file, $line, $where, $now): void {
             $state = $this->errors->add($source, $type, $message, $file, $line, $where, $now);
-            if ($state === 'known') {
+            if ($state === 'known' || !$this->mails()['errors']) {
                 return;
             }
             $entry = $this->errors->all()[0];
@@ -178,6 +178,24 @@ final class Security
                 $this->errors->add('js', 'JavaScript', $message, (string) parse_url($file, PHP_URL_PATH), $line, (string) parse_url($page, PHP_URL_PATH), $now);
             }
         });
+    }
+
+    /**
+     * Nur diese beiden lassen sich abschalten. Warnungen zu Login, Backup, Dateien und Köder kommen immer.
+     *
+     * @return array{errors: bool, digest: bool}
+     */
+    public function mails(): array
+    {
+        $off = $this->state->read()['off'] ?? [];
+
+        return ['errors' => !in_array('errors', $off, true), 'digest' => !in_array('digest', $off, true)];
+    }
+
+    public function setMails(bool $errors, bool $digest): void
+    {
+        $off = array_keys(array_filter(['errors' => !$errors, 'digest' => !$digest]));
+        $this->state->update(fn(array $s): array => ['off' => $off] + $s);
     }
 
     /** Merkt eine Mail vor; verschickt wird sie nach der Antwort von deliver(). $urgent geht vor. */
@@ -376,7 +394,7 @@ final class Security
     {
         $since = max((int) ($this->state->read()['digest'] ?? 0), $now - 7 * self::DAY);
         $count = array_sum(array_column(array_filter($this->events(), fn(array $e): bool => $e['kind'] === 'blocked' && $e['time'] > $since), 'count'));
-        if ($count > 0 && ($this->state->read()['digest'] ?? 0) <= $now - 7 * self::DAY) {
+        if ($this->mails()['digest'] && $count > 0 && ($this->state->read()['digest'] ?? 0) <= $now - 7 * self::DAY) {
             $this->state->update(fn(array $s): array => ['digest' => $now] + $s);
             $this->alert('Angriffe abgewehrt', ($count === 1 ? 'Eine Adresse wurde gesperrt' : "$count Sperren gab es") . ", weil von dort Angriffe kamen. Du musst nichts tun.\n\nWas genau versucht wurde, steht im Dashboard unter „Sicherheit“. Diese Mail kommt höchstens einmal pro Woche.", $now);
         }

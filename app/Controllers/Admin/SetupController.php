@@ -135,6 +135,10 @@ final class SetupController extends Controller
         if ($file['tmp_name'] === '') {
             return $this->setupPage($r, ['backup' => Upload::failed()], 422);
         }
+        $error = $this->app->auth->checkPassword($r->post['backup_password'] ?? '', $r->ip, $r->now);
+        if ($error !== null) {
+            return $this->setupPage($r, ['backup_password' => $error], 422);
+        }
         try {
             $result = $this->app->backup->restore($file['tmp_name']);
         } catch (\InvalidArgumentException|\RuntimeException $e) {

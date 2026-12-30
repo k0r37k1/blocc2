@@ -473,7 +473,7 @@ final class AdminTest extends TestCase
     private function settingsForm(Session $s, array $override = []): array
     {
         return $override + [
-            'csrf' => $this->csrf($s), 'title' => 'Neuer Titel', 'tagline' => 'Neue Zeile', 'per_page' => '7', 'theme' => 'dark',
+            'csrf' => $this->csrf($s), 'password' => self::PASSWORD, 'title' => 'Neuer Titel', 'tagline' => 'Neue Zeile', 'per_page' => '7', 'theme' => 'dark',
             'accent' => '#9d174d', 'accent_dark' => '#f9a8d4', 'footer_text' => 'Fußtext', 'contact_email' => 'kontakt@example.org',
             'toc_min' => '3', 'related_count' => '3', 'reading_time' => '1', 'sidebar' => 'right', 'reading_width' => '70', 'font_size' => '18', 'body_font' => 'serif', 'show_search' => '1',
         ];
@@ -809,7 +809,7 @@ final class AdminTest extends TestCase
         $store = fn(): Settings => new Settings($this->tmp . '/settings.json', ['title' => 'x', 'tagline' => 'x', 'per_page' => 10]);
         $this->admin()->handle($this->req('POST', '/admin/profile', ['csrf' => $this->csrf($session), 'author' => 'Alex'], $session));
 
-        $post = ['csrf' => $this->csrf($session), 'title' => 'Neu', 'tagline' => '', 'per_page' => '10', 'theme' => 'system', 'accent' => '#93501a', 'accent_dark' => '#d4a278',
+        $post = ['csrf' => $this->csrf($session), 'password' => self::PASSWORD, 'title' => 'Neu', 'tagline' => '', 'per_page' => '10', 'theme' => 'system', 'accent' => '#93501a', 'accent_dark' => '#d4a278',
             'footer_text' => '', 'contact_email' => '', 'toc_min' => '3', 'related_count' => '3', 'reading_time' => '1', 'sidebar' => 'right', 'reading_width' => '70', 'font_size' => '18', 'body_font' => 'serif', 'show_search' => '1'];
         $this->assertSame(302, $this->admin()->handle($this->req('POST', '/admin/settings', $post, $session))->status);
 
@@ -950,7 +950,7 @@ final class AdminTest extends TestCase
         $this->assertStringContainsString('href="/admin/security"', $this->admin()->handle($this->req('GET', '/admin', session: $session))->body);
 
         $id = $this->security()->errors->all()[0]['id'];
-        $res = $this->admin()->handle($this->req('POST', '/admin/security', ['csrf' => $this->csrf($session), 'do' => 'resolve', 'id' => $id], $session));
+        $res = $this->admin()->handle($this->req('POST', '/admin/security', ['csrf' => $this->csrf($session), 'do' => "resolve:$id"], $session));
         $this->assertSame('/admin/security?saved=1', $res->headers['Location']);
         $this->assertSame(0, $this->security()->errors->open());
     }
@@ -969,12 +969,30 @@ final class AdminTest extends TestCase
         $ids = array_column($this->security()->findings(), 'id', 'path');
         $this->assertMatchesRegularExpression('#nav-count">\d+#', $this->admin()->handle($this->req('GET', '/admin', session: $session))->body);
 
-        $this->assertSame(302, $post(['do' => 'quarantine', 'id' => $ids['public/uploads/a.php']])->status);
+        foreach (['quarantine', 'confirm'] as $do) { // der dritte Fehlversuch folgt unten, danach wäre gesperrt
+            $this->assertSame(422, $post(['do' => "$do:{$ids['public/uploads/a.php']}"])->status, 'ohne Passwort');
+        }
+        $this->assertFileExists($this->tmp . '/public/uploads/a.php');
+        $this->assertSame(302, $post(['do' => "quarantine:{$ids['public/uploads/a.php']}", 'password' => self::PASSWORD])->status);
         $this->assertFileDoesNotExist($this->tmp . '/public/uploads/a.php');
-        $this->assertSame(302, $post(['do' => 'confirm', 'id' => $ids['public/uploads/b.php'] . ',' . 'unbekannt'])->status);
+        $this->assertSame(302, $post(['do' => "confirm:{$ids['public/uploads/b.php']},unbekannt", 'password' => self::PASSWORD])->status);
         $this->assertFileExists($this->tmp . '/public/uploads/b.php');
         $this->assertNotContains('public/uploads/b.php', array_column($this->security()->findings(), 'path'));
-        $this->assertSame(422, $post(['do' => 'restore', 'id' => 'gibt-es-nicht'])->status);
+        $this->assertSame(422, $post(['do' => 'restore:gibt-es-nicht', 'password' => self::PASSWORD])->status);
+        $this->assertStringContainsString('Das Passwort stimmt nicht', $post(['do' => 'restore:gibt-es-nicht'])->body);
+    }
+
+    public function testWhichMailsComeIsOnlyChangedWithThePassword(): void
+    {
+        $session = $this->loggedIn();
+        $post = fn(array $fields): int => $this->admin()->handle($this->req('POST', '/admin/security', ['csrf' => $this->csrf($session), 'do' => 'mails'] + $fields, $session))->status;
+
+        $res = $this->admin()->handle($this->req('POST', '/admin/security', ['csrf' => $this->csrf($session), 'do' => 'mails', 'digest' => '1', 'mail_password' => 'falsch'], $session));
+        $this->assertSame(422, $res->status);
+        $this->assertDoesNotMatchRegularExpression('/name="errors"[^>]*checked/', $res->body, 'die Auswahl bleibt stehen');
+        $this->assertSame(['errors' => true, 'digest' => true], $this->security()->mails());
+        $this->assertSame(302, $post(['mail_password' => self::PASSWORD, 'digest' => '1']));
+        $this->assertSame(['errors' => false, 'digest' => true], $this->security()->mails());
     }
 
     public function testWithoutTheSecurityModelThePageDoesNotExist(): void
@@ -1113,6 +1131,19 @@ final class AdminTest extends TestCase
         $this->assertMatchesRegularExpression('/<option value="70" selected/', $form);
     }
 
+    public function testSettingsNeedThePasswordAndKeepWhatWasTyped(): void
+    {
+        $session = $this->loggedIn();
+        $res = $this->admin()->handle($this->req('POST', '/admin/settings', $this->settingsForm($session, ['password' => 'falsch']), $session, files: ['logo_file' => $this->upload('Marke.png')]));
+
+        $this->assertSame(422, $res->status);
+        $this->assertStringContainsString('Das Passwort stimmt nicht', $res->body);
+        $this->assertStringContainsString('Neuer Titel', $res->body);
+        $this->assertStringNotContainsString('falsch', $res->body);
+        $this->assertFileDoesNotExist($this->tmp . '/settings.json');
+        $this->assertSame([], glob($this->tmp . '/uploads/*'), 'auch das Logo wird nicht abgelegt');
+    }
+
     public function testUncheckedBoxesAreSavedAsOff(): void
     {
         $session = $this->loggedIn();
@@ -1159,7 +1190,7 @@ final class AdminTest extends TestCase
         $session = $this->loggedIn();
         $this->cache->write('/', 'alt');
 
-        $res = $this->admin()->handle($this->req('POST', '/admin/code', ['csrf' => $this->csrf($session), 'css' => "a{color:red}\r\n", 'js' => 'console.log(1)'], $session));
+        $res = $this->admin()->handle($this->req('POST', '/admin/code', ['csrf' => $this->csrf($session), 'css' => "a{color:red}\r\n", 'js' => 'console.log(1)', 'password' => self::PASSWORD], $session));
 
         $this->assertSame(302, $res->status);
         $this->assertSame('/admin/code?saved=1', $res->headers['Location']);
@@ -1168,6 +1199,16 @@ final class AdminTest extends TestCase
         $this->assertNull($this->cache->read('/'));
         $this->assertStringContainsString('role="status"', $this->admin()->handle($this->req('GET', '/admin/code', query: ['saved' => '1'], session: $session))->body);
         $this->assertStringContainsString('a{color:red}', $this->admin()->handle($this->req('GET', '/admin/code', session: $session))->body);
+    }
+
+    public function testCustomCodeNeedsThePasswordAndKeepsWhatWasTyped(): void
+    {
+        $session = $this->loggedIn();
+        $res = $this->admin()->handle($this->req('POST', '/admin/code', ['csrf' => $this->csrf($session), 'css' => 'a{color:blue}', 'js' => '', 'password' => 'falsch'], $session));
+
+        $this->assertSame(422, $res->status);
+        $this->assertStringContainsString('a{color:blue}', $res->body);
+        $this->assertSame('', new CustomCode($this->tmp . '/assets')->get('css'));
     }
 
     public function testCodeSaveNeedsAValidCsrfToken(): void
@@ -1756,7 +1797,7 @@ final class AdminTest extends TestCase
     {
         $session = $this->loggedIn();
         $settings = fn(): array => new Settings($this->tmp . '/settings.json', ['title' => 'x', 'tagline' => 'x', 'per_page' => 10])->all();
-        $post = array_map(fn(mixed $v): string => is_bool($v) ? ($v ? '1' : '') : (string) $v, $settings()) + ['csrf' => $this->csrf($session)];
+        $post = array_map(fn(mixed $v): string => is_bool($v) ? ($v ? '1' : '') : (string) $v, $settings()) + ['csrf' => $this->csrf($session), 'password' => self::PASSWORD];
         $page = $this->admin()->handle($this->req('GET', '/admin/settings', session: $session))->body;
         $this->assertMatchesRegularExpression('#<form method="post" action="/admin/settings"[^>]*enctype="multipart/form-data"#', $page);
 
@@ -1781,7 +1822,7 @@ final class AdminTest extends TestCase
     public function testABrokenLogoIsRejectedAndNothingIsSaved(): void
     {
         $session = $this->loggedIn();
-        $res = $this->admin()->handle($this->req('POST', '/admin/settings', ['csrf' => $this->csrf($session), 'title' => 'Neu'], $session, files: ['logo_file' => $this->upload('x.png', false)]));
+        $res = $this->admin()->handle($this->req('POST', '/admin/settings', ['csrf' => $this->csrf($session), 'password' => self::PASSWORD, 'title' => 'Neu'], $session, files: ['logo_file' => $this->upload('x.png', false)]));
 
         $this->assertSame(422, $res->status);
         $this->assertStringContainsString('kein unterstütztes Bild', $res->body);
@@ -1925,10 +1966,11 @@ final class AdminTest extends TestCase
 
         $this->assertSame(403, $send(['csrf' => 'x', 'confirm' => '1'], ['backup' => $file])->status);
         $this->assertSame(422, $send(['csrf' => $this->csrf($session)], ['backup' => $file])->status, 'ohne Bestätigung');
-        $this->assertSame(422, $send(['csrf' => $this->csrf($session), 'confirm' => '1'])->status, 'ohne Datei');
+        $this->assertSame(422, $send(['csrf' => $this->csrf($session), 'confirm' => '1', 'backup_password' => self::PASSWORD])->status, 'ohne Datei');
+        $this->assertSame(422, $send(['csrf' => $this->csrf($session), 'confirm' => '1', 'backup_password' => 'falsch'], ['backup' => $file])->status, 'falsches Passwort');
         $this->assertNull($this->posts->get('zurueck'));
 
-        $res = $send(['csrf' => $this->csrf($session), 'confirm' => '1'], ['backup' => $file]);
+        $res = $send(['csrf' => $this->csrf($session), 'confirm' => '1', 'backup_password' => self::PASSWORD], ['backup' => $file]);
         $this->assertSame('/admin/setup?restored=1', $res->headers['Location']);
         $this->assertSame('Zurück', new PostRepository($this->tmp . '/posts', new \DateTimeImmutable('@' . self::NOW))->get('zurueck')?->title, 'neu gelesen, der Cache der Testinstanz ist alt');
         $this->assertStringContainsString('name="backup"', $this->admin()->handle($this->req('GET', '/admin/setup', session: $session))->body);
@@ -2184,7 +2226,7 @@ final class AdminTest extends TestCase
         $session = $this->loggedIn();
         $page = $this->admin()->handle($this->req('GET', '/admin/setup', session: $session))->body;
         $this->assertStringContainsString('name="update"', $page);
-        $this->assertStringNotContainsString('type="password"', $page);
+        $this->assertStringNotContainsString('id="password"', $page);
 
         $zip = new \ZipArchive();
         $zip->open($this->tmp . '/up.zip', \ZipArchive::CREATE);
@@ -2211,7 +2253,7 @@ final class AdminTest extends TestCase
         $this->assertStringContainsString('kam nicht vollständig an', $res->body);
         $this->assertStringContainsString('Mein langer Text', $res->body);
         $this->assertFalse($this->posts->exists('mit-bild'));
-        foreach ([['/admin/media/upload', [], 'file'], ['/admin/restore', ['confirm' => '1'], 'backup'], ['/admin/update', ['password' => self::PASSWORD], 'update']] as [$path, $post, $field]) {
+        foreach ([['/admin/media/upload', [], 'file'], ['/admin/restore', ['confirm' => '1', 'backup_password' => self::PASSWORD], 'backup'], ['/admin/update', ['password' => self::PASSWORD], 'update']] as [$path, $post, $field]) {
             $this->assertStringContainsString('kam nicht vollständig an', $send($path, $post, $field)->body, $path);
         }
     }
@@ -2316,7 +2358,7 @@ final class AdminTest extends TestCase
 
     public function testEveryPasswordFieldCanBeRevealed(): void
     {
-        foreach (['/admin/password' => 3, '/admin/identity' => 1, '/admin/totp' => 1, '/admin/mail' => 2, '/admin/setup' => 1] as $path => $count) {
+        foreach (['/admin/password' => 3, '/admin/identity' => 1, '/admin/totp' => 1, '/admin/mail' => 2, '/admin/setup' => 2, '/admin/settings' => 1, '/admin/code' => 1] as $path => $count) {
             $body = $this->admin()->handle($this->req('GET', $path, session: $this->loggedIn()))->body;
             $this->assertSame($count, substr_count($body, 'type="password"'), $path);
             $this->assertSame($count, substr_count($body, 'x-data="reveal"'), $path);
@@ -2368,7 +2410,7 @@ final class AdminTest extends TestCase
         $this->blogPost('a');
         $session = $this->loggedIn();
         file_put_contents($this->tmp . '/kaputt.zip', 'kein zip');
-        $res = $this->admin()->handle($this->req('POST', '/admin/restore', ['csrf' => $this->csrf($session), 'confirm' => '1'], $session, files: ['backup' => ['tmp_name' => $this->tmp . '/kaputt.zip', 'name' => 'b.zip']]));
+        $res = $this->admin()->handle($this->req('POST', '/admin/restore', ['csrf' => $this->csrf($session), 'confirm' => '1', 'backup_password' => self::PASSWORD], $session, files: ['backup' => ['tmp_name' => $this->tmp . '/kaputt.zip', 'name' => 'b.zip']]));
         $this->assertSame(422, $res->status);
         $this->assertStringContainsString('keine gültige ZIP-Datei', $res->body);
 

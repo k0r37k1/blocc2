@@ -16,7 +16,7 @@ Blocc 2 ist für alle gedacht, die ein eigenes Blog zu beliebigen Themen führen
 - **Schreiben:** Markdown-Editor mit Vorschau, Entwürfe, geplante Beiträge, Titelbilder, Kategorien und Tags
 - **Lesen:** klassischer Blog-Aufbau, Light und Dark Mode, Archiv, Suche, Atom-Feed, Inhaltsverzeichnis, Code mit Farben
 - **Gestalten:** Name, Logo, Akzentfarben, Profil mit Social Links, eigenes CSS und JavaScript
-- **Absichern:** Zwei-Faktor-Authentifizierung, Änderungen am Zugang nur mit Code per Mail, Sperre nach 5 Fehlversuchen
+- **Absichern:** Zwei-Faktor-Authentifizierung, Änderungen am Zugang nur mit Code per Mail, andere wichtige Änderungen nur mit Passwort, Sperre nach 5 Fehlversuchen
 - **Überwachen:** tägliche Prüfung auf veränderte Dateien, Abwehr von Angriffen, Fehlerübersicht, Mail bei Wichtigem, alles ohne fremden Dienst
 - **Pflegen:** Backup als ZIP, unterschriebene Updates, beides im Dashboard
 - **Erweitern:** [Module](#module) als einfache Ordner, Kommentare mit Moderation sind dabei
