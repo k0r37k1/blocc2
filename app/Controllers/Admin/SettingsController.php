@@ -125,6 +125,7 @@ final class SettingsController extends Controller
         }
         $this->app->custom->save('css', $values['css']);
         $this->app->custom->save('js', $values['js']);
+        $this->app->security?->customCodeChanged();
         $this->invalidateCache();
 
         return $this->redirect('/admin/code?saved=1');

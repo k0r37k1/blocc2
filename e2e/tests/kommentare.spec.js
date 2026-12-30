@@ -11,7 +11,7 @@ test('Kommentar: senden, freigeben, antworten, ändern, löschen', async ({ page
 
 	await visitor.goto(POST);
 	await visitor.getByLabel('Name', { exact: true }).fill('Kim');
-	await visitor.getByLabel('E-Mail (optional)').fill('kim@example.org');
+	await expect(visitor.getByLabel(/E-Mail/)).toHaveCount(0);
 	await visitor.getByLabel('Website (optional)').fill('example.org');
 	await visitor.getByLabel('Kommentar', { exact: true }).fill(text);
 	await visitor.getByRole('button', { name: 'Senden' }).click();
@@ -21,7 +21,6 @@ test('Kommentar: senden, freigeben, antworten, ändern, löschen', async ({ page
 
 	await page.goto('/admin/modules/comments');
 	const row = () => page.getByRole('listitem').filter({ hasText: text });
-	await expect(row().getByRole('link', { name: 'kim@example.org' })).toBeVisible();
 	await row().getByRole('button', { name: /Freigeben/ }).click();
 	await expect(page.getByText('Gespeichert.')).toBeVisible();
 	await row().getByText('Antworten an Kim').click();
@@ -32,7 +31,6 @@ test('Kommentar: senden, freigeben, antworten, ändern, löschen', async ({ page
 	const comment = visitor.locator('.comment-list > li').filter({ hasText: text });
 	await expect(comment.getByText('Autor', { exact: true })).toBeVisible();
 	await expect(comment.getByRole('link', { name: 'Kim' })).toHaveAttribute('href', 'https://example.org');
-	await expect(visitor.getByText('kim@example.org')).toHaveCount(0);
 	await expect(comment.getByRole('button', { name: 'Bearbeiten' })).toHaveCount(1); // nicht an der Antwort des Autors
 	await comment.getByRole('button', { name: 'Antworten' }).click();
 	await expect(visitor.getByText('Antwort an Kim')).toBeVisible();

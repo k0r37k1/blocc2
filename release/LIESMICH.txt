@@ -45,6 +45,13 @@ MAILS (Passwort vergessen, Aenderungen bestaetigen)
 Ohne weitere Angaben verschickt der Webspace die Mails selbst. Zuverlaessiger ist
 dein eigenes Postfach: Dashboard > Setup > Mailversand.
 
+SICHERHEIT (Dashboard > Sicherheit)
+Blocc 2 prueft einmal am Tag seine Dateien und meldet Auffaelliges per Mail.
+Hast du selbst etwas per FTP geaendert, bestaetige es dort mit "Ist von mir".
+storage/zugangsdaten.txt ist ein Koeder und oeffnet nichts, bitte liegen lassen.
+Beim Update von 1.1.x: Ersetze auch den Ordner modules/comments durch den aus
+blocc2_modul_comments.zip. Erst dann fragen Kommentare nicht mehr nach der E-Mail.
+
 PASSWORT WEG UND KEINE MAIL?
 Per FTP die Datei storage/auth/admin.json loeschen. Dann gilt wieder
 admin / password, und du legst sofort einen neuen Login fest.

@@ -14,6 +14,7 @@ use Blocc\Models\MailSettings;
 use Blocc\Models\Media;
 use Blocc\Models\PageRepository;
 use Blocc\Models\PostRepository;
+use Blocc\Models\Security;
 use Blocc\Models\Settings;
 use Blocc\Models\Update;
 use Blocc\Views\Markdown;
@@ -45,5 +46,6 @@ final readonly class Context
         public ?MailSettings $mailbox = null,
         /** @var array<string, array{state: string, note: string, time: int}> aus Modules::overview() */
         public array $modules = [],
+        public ?Security $security = null,
     ) {}
 }

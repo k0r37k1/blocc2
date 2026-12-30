@@ -32,6 +32,12 @@ final class LoginThrottle
         return count(array_filter($times, fn(int $t) => $t > $now - $this->windowSeconds)) >= $this->maxAttempts;
     }
 
+    /** Wie viele Schlüssel gerade gesperrt sind. */
+    public function blocked(int $now): int
+    {
+        return count(array_filter($this->read(), fn(array $times): bool => count(array_filter($times, fn(int $t) => $t > $now - $this->windowSeconds)) >= $this->maxAttempts));
+    }
+
     public function recordFailure(string $key, int $now): void
     {
         $this->update($now, function (array $data) use ($key, $now): array {
@@ -48,6 +54,12 @@ final class LoginThrottle
 
             return $data;
         });
+    }
+
+    /** Wirft Abgelaufenes weg, auch wenn niemand mehr etwas falsch macht. */
+    public function prune(int $now): void
+    {
+        is_file($this->file) && $this->update($now, fn(array $data): array => $data);
     }
 
     private function id(string $key): string

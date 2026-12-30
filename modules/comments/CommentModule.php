@@ -83,12 +83,10 @@ final class CommentModule
 
         $name = trim($this->clean($r->post['name'] ?? ''));
         $text = trim($this->clean($r->post['text'] ?? ''));
-        $email = trim($this->clean($r->post['email'] ?? ''));
         $website = trim($this->clean($r->post['website'] ?? ''));
         $website === '' || str_contains($website, ':') || $website = "https://$website";
         $error = match (true) {
             $do !== 'edit' && ($name === '' || mb_strlen($name) > self::MAX_NAME) => sprintf('Bitte gib einen Namen mit höchstens %d Zeichen an.', self::MAX_NAME),
-            $email !== '' && (strlen($email) > self::MAX_CONTACT || filter_var($email, FILTER_VALIDATE_EMAIL) === false) => 'Die E-Mail-Adresse stimmt so nicht.',
             $website !== '' && (strlen($website) > self::MAX_CONTACT || preg_match('#^https?://[^\s/@]+\.[^\s/@]+(/\S*)?\z#i', $website) !== 1) => 'Die Adresse der Website stimmt so nicht. Beispiel: https://example.org',
             mb_strlen($text) < self::MIN_TEXT || mb_strlen($text) > self::MAX_TEXT => sprintf('Dein Kommentar braucht zwischen %d und %d Zeichen.', self::MIN_TEXT, self::MAX_TEXT),
             preg_match_all('#https?://#i', $text) > self::MAX_LINKS => sprintf('Höchstens %d Links pro Kommentar.', self::MAX_LINKS),
@@ -112,7 +110,7 @@ final class CommentModule
             return $this->answer($r, 429, 'Das waren viele Kommentare in kurzer Zeit. Bitte warte zehn Minuten.');
         }
         $throttle->recordFailure($r->ip, $r->now);
-        $new = $this->store->add($slug, $name, $text, $r->post['parent'] ?? '', !$moderated, false, $r->now, array_filter(['email' => $email, 'website' => $website]));
+        $new = $this->store->add($slug, $name, $text, $r->post['parent'] ?? '', !$moderated, false, $r->now, array_filter(['website' => $website]));
         $moderated || $this->clearCache();
 
         return $this->answer($r, 200, $thanks, ['visible' => !$moderated] + $new);
@@ -140,6 +138,7 @@ final class CommentModule
                 'csrf' => $csrf,
                 'settings' => $this->store->settings(),
                 'rows' => array_map(fn(array $row): array => $row + ['title' => $posts->get($row['slug'])->title ?? $row['slug']], array_slice($this->store->every(), 0, self::ADMIN_LIST)),
+                'emails' => count(array_filter($this->store->every(), fn(array $row): bool => isset($row['comment']['email']))),
                 'max' => self::MAX_TEXT,
             ]);
         }
@@ -150,6 +149,7 @@ final class CommentModule
             'settings' => $this->store->saveSettings(isset($r->post['enabled']), isset($r->post['moderated'])),
             'approve' => $this->store->approve($slug, $id),
             'delete' => $this->store->delete($slug, $id),
+            'forget-emails' => $this->store->forgetEmails(),
             'reply' => $text === '' || $this->store->add($slug, $this->site()['author'] ?: $this->site()['title'], $text, $id, true, true, $r->now),
             default => null,
         };

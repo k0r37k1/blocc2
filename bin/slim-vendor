@@ -17,7 +17,7 @@ foreach (glob("$phiki/grammars/*.json") ?: [] as $file) {
     file_put_contents($file, json_encode($grammar, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
 }
 foreach (glob("$phiki/themes/*.json") ?: [] as $file) {
-    in_array(basename($file), ['github-light.json', 'github-dark.json'], true) || unlink($file);
+    in_array(basename($file), ['github-light-high-contrast.json', 'everforest-dark.json'], true) || unlink($file);
 }
 foreach (glob("$vendor/phpmailer/phpmailer/language/*.php") ?: [] as $file) {
     str_ends_with($file, '-de.php') || unlink($file);

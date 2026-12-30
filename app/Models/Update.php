@@ -21,11 +21,11 @@ final class Update
     public const PUBLIC_KEY = 'WAydUyoYT7LYoPdMeuJz0vYVeWOjF79GKkbM1EJP4Pc=';
     private const FORGED = 'Das Paket ist nicht echt oder wurde verändert. Es wurde nichts eingespielt. Lade blocc2_update.zip neu herunter.';
     private const SIGNATURE = 'signature.txt';
-    private const FOLDERS = ['app', 'vendor', 'themes/classic'];
+    public const FOLDERS = ['app', 'vendor', 'themes/classic'];
     private const FILES = '#^(version\.json|LIESMICH\.txt|LICENSE(-THIRD-PARTY\.txt)?|composer\.(json|lock)|config/(site\.php|local\.php\.example)|public/(index\.php|favicon\.svg)|public/assets/(?!eigen\.)[a-z0-9-]+\.(js|css|svg))\z#';
     private const REQUIRED = ['version.json', 'public/index.php', 'app/Core/Kernel.php', 'vendor/autoload.php'];
     /** Hier stört es nicht, wenn jemand sie gelöscht oder geändert hat. */
-    private const OPTIONAL = ['LIESMICH.txt', 'LICENSE', 'LICENSE-THIRD-PARTY.txt', 'composer.json', 'composer.lock', 'config/local.php.example'];
+    public const OPTIONAL = ['LIESMICH.txt', 'LICENSE', 'LICENSE-THIRD-PARTY.txt', 'composer.json', 'composer.lock', 'config/local.php.example'];
     private const MAX_BYTES = 200_000_000;
 
     public function __construct(private readonly string $root, private readonly string $publicKey = self::PUBLIC_KEY) {}
@@ -191,25 +191,37 @@ final class Update
         if (!function_exists('sodium_crypto_sign_verify_detached')) {
             throw new \InvalidArgumentException('Auf dem Server fehlt die PHP-Erweiterung sodium, die Echtheit lässt sich nicht prüfen. Schalte sie beim Webhoster ein oder kopiere das Update per FTP.');
         }
-        [$signature, $manifest] = explode("\n", (string) $zip->getFromName(self::SIGNATURE), 2) + ['', ''];
+        $target = self::signed((string) $zip->getFromName(self::SIGNATURE), $this->publicKey) ?? throw new \InvalidArgumentException(self::FORGED);
+        foreach ($names as $name) {
+            if (!hash_equals($target[$name] ?? '', hash('sha256', (string) $zip->getFromName($name)))) {
+                throw new \InvalidArgumentException(self::FORGED);
+            }
+        }
+
+        return $target;
+    }
+
+    /**
+     * Liest eine unterschriebene Dateiliste (erste Zeile Signatur, danach je Zeile Prüfsumme und Name).
+     *
+     * @return array<string, string>|null Dateiname => SHA-256; null = nicht echt
+     */
+    public static function signed(string $text, string $publicKey = self::PUBLIC_KEY): ?array
+    {
+        [$signature, $manifest] = explode("\n", $text, 2) + ['', ''];
         $signature = base64_decode($signature, true);
-        $key = (string) base64_decode($this->publicKey, true);
-        if (!is_string($signature) || strlen($signature) !== SODIUM_CRYPTO_SIGN_BYTES || strlen($key) !== SODIUM_CRYPTO_SIGN_PUBLICKEYBYTES
-            || !sodium_crypto_sign_verify_detached($signature, $manifest, $key)) {
-            throw new \InvalidArgumentException(self::FORGED);
+        $key = (string) base64_decode($publicKey, true);
+        if (!function_exists('sodium_crypto_sign_verify_detached') || !is_string($signature) || strlen($signature) !== SODIUM_CRYPTO_SIGN_BYTES
+            || strlen($key) !== SODIUM_CRYPTO_SIGN_PUBLICKEYBYTES || !sodium_crypto_sign_verify_detached($signature, $manifest, $key)) {
+            return null;
         }
         $target = [];
         foreach (explode("\n", trim($manifest)) as $line) {
             [$hash, $name] = explode('  ', $line, 2) + ['', ''];
             if (!self::allowed($name)) {
-                throw new \InvalidArgumentException(self::FORGED);
+                return null;
             }
             $target[$name] = $hash;
-        }
-        foreach ($names as $name) {
-            if (!hash_equals($target[$name] ?? '', hash('sha256', (string) $zip->getFromName($name)))) {
-                throw new \InvalidArgumentException(self::FORGED);
-            }
         }
 
         return $target;

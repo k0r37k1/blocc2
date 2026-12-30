@@ -1,5 +1,5 @@
-# Hochgeladene Dateien sind nur Bilder: nie als Programm ausführen.
-<FilesMatch "\.(php|phtml|phar)$">
+# Hochgeladene Dateien sind Bilder: Programme und HTML liefert der Server hier nie aus, auch nicht mit doppelter Endung wie x.php.webp.
+<FilesMatch "(?i)(\.(php[0-9]?|phtml|pht|phps|phar|cgi|pl|py|sh|shtml|aspx?|jsp|html?)(\.|$)|^\.)">
 	Require all denied
 </FilesMatch>
 

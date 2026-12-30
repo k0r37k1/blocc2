@@ -11,6 +11,17 @@
 </form>
 </details>
 
+{if $emails > 0}
+<section class="panel mt-6" aria-labelledby="emails-title">
+	<h2 id="emails-title" class="section-title">Gespeicherte E-Mail-Adressen</h2>
+	<p class="mt-1 max-w-prose text-sm">Bei {$emails} {$emails === 1 ? 'Kommentar' : 'Kommentaren'} liegt noch eine E-Mail-Adresse. Das Formular fragt nicht mehr danach. Was nicht gespeichert ist, kann niemand stehlen.</p>
+	<form method="post" action="/admin/modules/comments" class="mt-4">
+		<input type="hidden" name="csrf" value="{$csrf}">
+		<button type="submit" name="do" value="forget-emails" class="btn btn-danger">{icon('trash-2', 'size-4')}Adressen endgültig löschen</button>
+	</form>
+</section>
+{/if}
+
 {if $rows === []}
 <p class="empty mt-6">{icon('message-square', 'size-6')}<span>Noch keine Kommentare.</span></p>
 {else}

@@ -1,0 +1,9 @@
+# Hochgeladene Dateien sind nur Bilder: nie als Programm ausführen.
+<FilesMatch "\.(php|phtml|phar)$">
+	Require all denied
+</FilesMatch>
+
+# Bildnamen enthalten die Größe und ändern sich nicht: 30 Tage cachen.
+<IfModule mod_headers.c>
+	Header set Cache-Control "public, max-age=2592000"
+</IfModule>

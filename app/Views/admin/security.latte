@@ -1,0 +1,124 @@
+{layout 'layout.latte'}
+{import '_components.latte'}
+
+{define good $text}<span class="inline-flex items-center gap-1.5">{icon('circle-check', 'size-4')}{$text}</span>{/define}
+{define bad $text}<span class="badge badge-error">{icon('triangle-alert', 'size-3.5')}{$text}</span>{/define}
+{define act $do, $id, $label, $what, $class = 'btn-secondary'}
+<form method="post" action="/admin/security">
+	<input type="hidden" name="csrf" value="{$csrf}"><input type="hidden" name="id" value="{$id}">
+	<button type="submit" name="do" value="{$do}" class="btn btn-sm {$class}">{$label}{if $what}<span class="sr-only">: {$what}</span>{/if}</button>
+</form>
+{/define}
+
+{block content}
+{var $kinds = ['traversal' => 'Zugriff auf fremde Ordner versucht', 'injection' => 'Schadcode in der Adresse', 'probe' => 'Suche nach Lücken', 'blocked' => 'Adresse gesperrt', 'login' => 'Login', 'login-failed' => 'Login fehlgeschlagen', 'login-blocked' => 'Zu viele Login-Versuche', 'decoy' => 'Köder benutzt', 'backup' => 'Backup heruntergeladen', 'files' => 'Dateiprüfung']}
+{var $states = ['changed' => 'Geändert', 'missing' => 'Fehlt', 'foreign' => 'Fremd']}
+{var $openProblems = array_filter($problems, fn($e) => !$e['resolved'])}
+<h1 class="page-title">Sicherheit</h1>
+<p class="page-lead">Blocc 2 prüft einmal am Tag seine Dateien, wehrt Angriffe ab und sammelt Fehler. Bei Wichtigem bekommst du eine Mail.</p>
+{if $saved}{include saved text: 'Erledigt.'}{/if}
+{if $errors !== []}{include errors $errors, lead: 'Das hat nicht geklappt:'}{/if}
+
+<section class="panel mt-6" aria-labelledby="sec-state">
+	<h2 id="sec-state" class="section-title">Zustand</h2>
+	<dl class="mt-4 grid gap-x-6 gap-y-3 text-sm sm:grid-cols-[14rem_1fr]">
+		<dt class="font-semibold">Dateien</dt>
+		<dd>{if $development}Wird im Entwicklungsordner nicht geprüft.{elseif $total === 0}{include good text: 'Unverändert'}{else}{include bad text: $total . ' auffällig'}{/if}</dd>
+		<dt class="font-semibold">Ordner von außen</dt>
+		<dd>{if $probes === []}Nicht prüfbar{else}<span x-data="reach" data-paths="{implode('|', $probes)}" data-text="{$probeText}">
+			<span x-show="waiting">Wird mit JavaScript geprüft …</span>
+			<span x-show="safe" x-cloak>{include good text: 'Nicht abrufbar'}</span>
+			<span x-show="unknown" x-cloak>Nicht prüfbar. Lade die Seite später noch einmal.</span>
+			<span x-show="exposed" x-cloak>{include bad text: 'Abrufbar'} <span class="mt-1 block">Dein Webserver liefert Dateien aus <span x-text="found"></span> an jeden aus. Stelle beim Webhoster das Webverzeichnis der Domain auf den Ordner <code>public</code>.</span></span>
+		</span>{/if}</dd>
+		<dt class="font-semibold">PHP {$php}</dt>
+		<dd>{if $phpOutdated}{include bad text: 'Veraltet'} <span class="mt-1 block">Diese Version hat bekannte Lücken. Stelle beim Webhoster die neueste Version ein. Manche Hoster beheben Lücken, ohne die Nummer zu ändern: Frag im Zweifel nach.</span>{else}{include good text: 'Aktuell genug'}{/if}</dd>
+		<dt class="font-semibold">Verschlüsselte Verbindung</dt>
+		<dd>{if $https}{include good text: 'HTTPS'}{else}{include bad text: 'Ohne HTTPS'}{/if}</dd>
+		<dt class="font-semibold">Zwei-Faktor-Authentifizierung</dt>
+		<dd>{if $totp}{include good text: 'An'}{else}{include bad text: 'Aus'} <a href="/admin/totp" class="link-text">Einrichten</a>{/if}</dd>
+		<dt class="font-semibold">Gesperrte Adressen</dt>
+		<dd>{if $blocked === 0}Keine{else}<div class="flex flex-wrap items-center gap-3"><span>{$blocked}, jeweils für eine Stunde</span>{include act do: 'unblock', id: '', label: 'Alle freigeben', what: ''}</div>{/if}</dd>
+	</dl>
+</section>
+
+{if $findings !== []}
+<section class="mt-8" aria-labelledby="sec-files">
+	<h2 id="sec-files" class="section-title">Auffällige Dateien</h2>
+	<p class="mt-1 max-w-prose text-sm">Hast du sie selbst geändert oder hochgeladen, bestätige sie. Wenn nicht, war vielleicht jemand auf deinem Webspace: Ändere dann auch die Passwörter für FTP und Webhoster.</p>
+	<ul class="panel-flush mt-4 divide-y divide-zinc-200 dark:divide-night-700">
+		{foreach $findings as $f}
+		<li class="p-4 sm:px-6">
+			<p class="flex flex-wrap items-center gap-x-3 gap-y-1"><code class="min-w-0 break-all">{$f['path']}</code><span class="badge badge-error">{$states[$f['status']]}</span></p>
+			{if $f['time'] > 0}<p class="meta mt-1">Zuletzt geändert <time datetime="{$f['time']|date:'c'}">{$f['time']|date:'d.m.Y, H:i'}</time></p>{/if}
+			{if $f['diff'] !== []}
+			<details class="mt-2">
+				<summary class="link min-h-11 cursor-pointer">Was hat sich geändert?<span class="sr-only"> {$f['path']}</span></summary>
+				<pre class="mt-2 overflow-x-auto rounded border border-zinc-200 p-3 text-sm dark:border-night-700" tabindex="0" role="region" aria-label="Änderungen in {$f['path']}">{foreach $f['diff'] as [$sign, $line]}{$sign === '=' ? ' ' : $sign} {$line}{="\n"}{/foreach}</pre>
+			</details>
+			{/if}
+			{if $f['path'] === $list}
+			<p class="mt-2 max-w-prose text-sm">Das ist die unterschriebene Liste aller Programmdateien. Ohne sie lässt sich das Programm nicht prüfen. Kopiere den Ordner <code>app</code> aus <code>blocc2_full.zip</code> deiner Version per FTP neu auf den Webspace.</p>
+			{else}
+			<div class="mt-3 flex flex-wrap gap-2">
+				{if $f['program']}{include act do: 'restore', id: $f['id'], label: 'Original zurückholen', what: $f['path']}
+				{elseif $f['status'] === 'foreign'}{include act do: 'quarantine', id: $f['id'], label: 'In Quarantäne', what: $f['path']}{/if}
+				{include act do: 'confirm', id: $f['id'], label: 'Ist von mir', what: $f['path']}
+			</div>
+			{/if}
+		</li>
+		{/foreach}
+	</ul>
+	{if $total > count($findings)}<p class="mt-3 text-sm">Gezeigt werden {count($findings)} von {$total}.</p>{/if}
+	{if $total > 1}<div class="mt-4">{include act do: 'confirm', id: $ids, label: "Alle $total sind von mir", what: ''}</div>{/if}
+	<p class="hint">Quarantäne verschiebt die Datei nach <code>storage/security/quarantine</code>. Dort kann sie nichts mehr anrichten, gelöscht wird nichts.</p>
+</section>
+{/if}
+
+<section class="mt-8" aria-labelledby="sec-errors">
+	<h2 id="sec-errors" class="section-title">Fehler</h2>
+	{if $problems === []}
+	<p class="empty mt-4">{icon('circle-check', 'size-6')}<span>Keine Fehler aufgetreten.</span></p>
+	{else}
+	<p class="mt-1 text-sm">{count($openProblems)} offen. Gleiche Fehler sind zusammengefasst.</p>
+	<ul class="panel-flush mt-4 divide-y divide-zinc-200 dark:divide-night-700">
+		{foreach [...$openProblems, ...array_filter($problems, fn($e) => $e['resolved'])] as $e}
+		<li class="p-4 sm:px-6">
+			<p class="flex flex-wrap items-center gap-x-3 gap-y-1"><span class="min-w-0 font-semibold break-words">{$e['type']}</span>{if $e['resolved']}<span class="badge badge-plan">Erledigt</span>{/if}{if $e['source'] === 'js'}<span class="meta">im Browser eines Besuchers</span>{/if}</p>
+			<p class="mt-1 break-words">{$e['message']}</p>
+			<p class="meta mt-1"><span>{$e['count']}-mal</span><span>zuletzt <time datetime="{$e['last']|date:'c'}">{$e['last']|date:'d.m.Y, H:i'}</time></span><span>zuerst <time datetime="{$e['first']|date:'c'}">{$e['first']|date:'d.m.Y, H:i'}</time></span></p>
+			<details class="mt-2">
+				<summary class="link min-h-11 cursor-pointer">Codestelle<span class="sr-only"> zu {$e['type']}</span></summary>
+				<p class="mt-2 text-sm break-all"><code>{$e['file']}</code>, Zeile {$e['line']}, bei <code>{$e['where']}</code></p>
+				{if $e['code'] !== []}<pre class="mt-2 overflow-x-auto rounded border border-zinc-200 p-3 text-sm dark:border-night-700" tabindex="0" role="region" aria-label="Code in {$e['file']}">{foreach $e['code'] as $n => $line}{$n === $e['line'] ? '>' : ' '} {$n}  {$line}{="\n"}{/foreach}</pre>{/if}
+			</details>
+			{if !$e['resolved']}<div class="mt-3">{include act do: 'resolve', id: $e['id'], label: 'Erledigt', what: $e['message']}</div>{/if}
+		</li>
+		{/foreach}
+	</ul>
+	{/if}
+</section>
+
+<section class="mt-8" aria-labelledby="sec-log">
+	<h2 id="sec-log" class="section-title">Protokoll</h2>
+	<p class="mt-1 max-w-prose text-sm">IP-Adressen sind gekürzt und verschwinden nach 7 Tagen, Einträge nach 90. Erwähne das Protokoll in deiner Datenschutzerklärung.</p>
+	{if $events === []}
+	<p class="empty mt-4">{icon('list', 'size-6')}<span>Noch nichts passiert.</span></p>
+	{else}
+	<div class="panel-flush relative mt-4 overflow-x-auto" tabindex="0" role="region" aria-labelledby="sec-log">
+		<table class="data-table">
+			<thead><tr><th scope="col">Zeit</th><th scope="col">Ereignis</th><th scope="col">Von</th></tr></thead>
+			<tbody>
+				{foreach $events as $e}
+				<tr>
+					<td class="whitespace-nowrap"><time datetime="{$e['time']|date:'c'}">{$e['time']|date:'d.m.Y, H:i'}</time></td>
+					<td class="min-w-48"><span class="font-semibold">{$kinds[$e['kind']] ?? $e['kind']}</span>{if $e['count'] > 1} ({$e['count']}-mal){/if}{if $e['text'] !== ''}<span class="block text-sm wrap-anywhere">{$e['text']}</span>{/if}</td>
+					<td class="whitespace-nowrap">{$e['ip'] ?: '–'}</td>
+				</tr>
+				{/foreach}
+			</tbody>
+		</table>
+	</div>
+	{/if}
+</section>
+{/block}

@@ -349,4 +349,16 @@ final class KernelTest extends TestCase
             $this->assertMatchesRegularExpression('#^/(?!/)#', $location, $uri);
         }
     }
+
+    public function testErrorsAreReportedAndABrokenReportStillGivesThePlainErrorPage(): void
+    {
+        $seen = [];
+        $kernel = fn(\Closure $report): Kernel => new Kernel(new PageCache($this->tmp . '/pages'), fn() => throw new \LogicException('kaputt'), false, null, $report);
+
+        $this->assertSame(500, $kernel(function (\Throwable $e) use (&$seen): void {
+            $seen[] = $e->getMessage();
+        })->handle('GET', '/')->status);
+        $this->assertSame(['kaputt'], $seen);
+        $this->assertSame(500, $kernel(fn() => throw new \RuntimeException('Melden scheitert'))->handle('GET', '/')->status);
+    }
 }

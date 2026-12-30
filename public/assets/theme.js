@@ -4,6 +4,18 @@
 	var root = document.documentElement;
 	var KEY = 'theme';
 
+	// Skriptfehler an das eigene Blog melden (Dashboard > Sicherheit): nur Text und Codestelle, höchstens drei je Seite, nichts von Browser-Erweiterungen.
+	var reports = 0;
+	function report(message, file, line) {
+		if (!navigator.sendBeacon || String(file).indexOf(location.origin + '/') !== 0 || reports++ >= 3) { return; }
+		navigator.sendBeacon('/fehler', new URLSearchParams({ message: message, file: file, line: line || 0, page: location.pathname }));
+	}
+	window.addEventListener('error', function (event) { if (event.message) { report(event.message, event.filename, event.lineno); } });
+	window.addEventListener('unhandledrejection', function (event) {
+		var place = /(https?:\/\/[^\s)]+?):(\d+):\d+/.exec((event.reason && event.reason.stack) || '');
+		if (place) { report(String(event.reason), place[1], place[2]); }
+	});
+
 	function stored() {
 		try { return localStorage.getItem(KEY); } catch (e) { return null; }
 	}

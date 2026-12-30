@@ -25,6 +25,11 @@ final class AccountController extends Controller
     public function login(Request $r): Response
     {
         $result = $this->app->auth->attempt($r->post['user'] ?? '', $r->post['password'] ?? '', $this->secondFactor($r), $r->ip, $r->now);
+        if ($result === Login::Ok) {
+            $this->app->security?->loggedIn($r->ip, $r->agent, $r->now);
+        } elseif ($this->app->security?->decoy($r->post['user'] ?? '', $r->post['password'] ?? '', $r->ip, $r->now) === false) {
+            $this->app->security->log($result === Login::Blocked ? 'login-blocked' : 'login-failed', '', $r->ip, $r->now); // nie das Eingetippte: Manche tippen ihr Passwort ins falsche Feld
+        }
 
         return match ($result) {
             Login::Ok => $this->loggedIn($r),

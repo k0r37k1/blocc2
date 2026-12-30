@@ -33,7 +33,7 @@ final class Hooks
     /** @var array<string, array{module: string, label: string, icon: string, handler: callable(Request, string): (string|Response), count: (callable(): int)|null}> */
     private array $pages = [];
 
-    /** @param \Closure(string, string): void|null $report nimmt Fehlermeldung und Modulname entgegen; ohne Angabe geht es ins PHP-Log */
+    /** @param \Closure(string, string, \Throwable): void|null $report nimmt Fehlermeldung, Modulname und den Fehler selbst entgegen; ohne Angabe geht es ins PHP-Log */
     public function __construct(private readonly ?\Closure $report = null) {}
 
     public function on(string $event, callable $handler): void
@@ -187,6 +187,6 @@ final class Hooks
     private function fail(string $module, string $what, \Throwable $e): void
     {
         $message = "Erweiterung für \"$what\": {$e->getMessage()} (" . basename($e->getFile()) . ":{$e->getLine()})";
-        $this->report === null ? error_log($message) : ($this->report)($message, $module);
+        $this->report === null ? error_log($message) : ($this->report)($message, $module, $e);
     }
 }
