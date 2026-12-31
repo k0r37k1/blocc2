@@ -78,7 +78,7 @@ final class CommentStore
     /**
      * Es gibt nur eine Ebene Antworten. Verweist $parent nicht auf einen sichtbaren Kommentar der ersten Ebene, steht der neue für sich.
      *
-     * @param array{email?: string, website?: string} $contact freiwillige Angaben
+     * @param array{email?: string, website?: string} $contact freiwillig; nach der E-Mail fragt das Formular seit 1.2.0 nicht mehr
      * @return array{id: string, token: string} mit dem Token kann der Verfasser seinen Kommentar eine Zeit lang ändern
      */
     public function add(string $slug, string $name, string $text, string $parent, bool $approved, bool $author, int $now, array $contact = []): array
@@ -121,6 +121,14 @@ final class CommentStore
 
             return array_filter($all, fn(array $c): bool => !isset($c['deleted']) || in_array($c['id'], $parents, true));
         });
+    }
+
+    /** Löscht die E-Mail-Adressen, die das Formular früher abgefragt hat. Kommentare bleiben. */
+    public function forgetEmails(): void
+    {
+        foreach (array_unique(array_column($this->every(), 'slug')) as $slug) {
+            $this->change($slug, fn(array $all): array => array_map(fn(array $c): array => array_diff_key($c, ['email' => 1]), $all));
+        }
     }
 
     public function move(string $from, string $to): void

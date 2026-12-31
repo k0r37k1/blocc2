@@ -25,6 +25,8 @@ export default defineConfig({
 		{ name: 'anmelden', testMatch: /.*\.setup\.js/, retries: 0, use: { ...devices['Desktop Chrome'], ...browser } },
 		{ name: 'desktop', dependencies: ['anmelden'], use: { ...devices['Desktop Chrome'], ...browser, storageState } },
 		{ name: 'handy', dependencies: ['anmelden'], use: { ...devices['Pixel 7'], ...browser, storageState } },
+		// Zuletzt und nur einmal: Das neue Passwort beendet die Sitzung, die alle anderen Tests benutzen.
+		{ name: 'passwort', testMatch: /.*\.zuletzt\.js/, dependencies: ['desktop', 'handy'], retries: 0, use: { ...devices['Desktop Chrome'], ...browser } },
 	],
 	webServer: {
 		command: './server.sh',

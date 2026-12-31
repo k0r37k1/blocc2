@@ -41,6 +41,7 @@
 				<li><a href="/admin/code" n:attr="aria-current: $navCurrent === 'code' ? 'page'" class="nav-item">{icon('code-xml', 'size-5')}<span class="nav-label">Custom Code</span></a></li>
 				{if $hasModules}<li><a href="/admin/modules" n:attr="aria-current: $navCurrent === 'modules' ? 'page'" class="nav-item">{icon('puzzle', 'size-5')}<span class="nav-label">Module</span></a></li>{/if}
 				<li><a href="/admin/settings" n:attr="aria-current: $navCurrent === 'settings' ? 'page'" class="nav-item">{icon('settings', 'size-5')}<span class="nav-label">Einstellungen</span></a></li>
+				{if $securityCount !== null}<li><a href="/admin/security" n:attr="aria-current: $navCurrent === 'security' ? 'page'" class="nav-item">{icon('shield', 'size-5')}<span class="nav-label">Sicherheit</span>{if $securityCount > 0}<span class="nav-count">{$securityCount}<span class="sr-only"> offen</span></span>{/if}</a></li>{/if}
 				<li><a href="/admin/setup" n:attr="aria-current: $navCurrent === 'setup' ? 'page'" class="nav-item">{icon('wrench', 'size-5')}<span class="nav-label">Setup</span></a></li>
 			</ul>
 			<ul class="mt-4 space-y-0.5 border-t border-night-800 pt-4 lg:mt-auto">

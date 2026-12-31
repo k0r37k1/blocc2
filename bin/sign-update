@@ -1,7 +1,8 @@
 #!/usr/bin/env php
 <?php declare(strict_types=1);
 
-// Unterschreibt einen vollständigen Programmordner: legt signature.txt hinein (erste Zeile Signatur, danach die Liste aller Dateien mit SHA-256). Der geheime Schlüssel liegt außerhalb des Projekts.
+// Unterschreibt einen vollständigen Programmordner: legt signature.txt hinein (erste Zeile Signatur, danach die Liste aller Dateien mit SHA-256) und dieselbe Liste als app/dateien.txt für die tägliche Dateiprüfung. Der geheime Schlüssel liegt außerhalb des Projekts.
+use Blocc\Models\Integrity;
 use Blocc\Models\Update;
 
 require dirname(__DIR__) . '/vendor/autoload.php';
@@ -22,5 +23,12 @@ $hashes = [];
 foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($dir, FilesystemIterator::SKIP_DOTS)) as $file) {
     $hashes[substr($file->getPathname(), strlen($dir) + 1)] = (string) hash_file('sha256', $file->getPathname());
 }
-$manifest = Update::manifest($hashes);
-file_put_contents("$dir/signature.txt", base64_encode(sodium_crypto_sign_detached($manifest, $secret)) . "\n" . $manifest);
+$sign = static function (array $hashes) use ($secret): string {
+    $manifest = Update::manifest($hashes);
+
+    return base64_encode(sodium_crypto_sign_detached($manifest, $secret)) . "\n" . $manifest;
+};
+unset($hashes[Integrity::LIST]); // sich selbst kann die Liste nicht enthalten
+$list = $sign($hashes);
+file_put_contents("$dir/" . Integrity::LIST, $list);
+file_put_contents("$dir/signature.txt", $sign($hashes + [Integrity::LIST => hash('sha256', $list)]));

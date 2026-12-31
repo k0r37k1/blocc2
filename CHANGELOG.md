@@ -2,6 +2,47 @@
 
 Alle wichtigen Änderungen an Blocc 2. Aufbau nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen nach [Semantic Versioning](https://semver.org/lang/de/).
 
+## [1.3.1] – 2026-12-31
+
+### Behoben
+- „Passwort vergessen“ klappt auch, wenn der Login nach zu vielen Fehlversuchen gesperrt ist. Vorher wurde dann bis zu 15 Minuten lang auch der richtige Code abgelehnt. Mit dem neuen Passwort ist der Login sofort wieder frei
+- Die Mail mit dem Code geht erst nach der Antwort raus. Vorher ließ sich an der Dauer erkennen, ob es einen Benutzernamen gibt
+- Eine Sperre nach drei Angriffen dauert wirklich eine Stunde ab dem dritten Angriff und lässt sich nicht mehr mit einem erfundenen Proxy-Kopf umgehen
+- Nach „Original zurückholen“ und „In Quarantäne“ wird der Zwischenspeicher geleert, damit nichts vom veränderten Stand übrig bleibt
+- Das Köder-Login schickt höchstens eine Mail am Tag und verdrängt keine anderen Warnungen
+- Erfundene Fehlermeldungen aus Browsern verdrängen keine echten Fehler mehr, und jeder Fehler wird nur einmal gemeldet
+- Warnmails gehen nicht mehr verloren, wenn der Versand abstürzt
+- Die Suche mit `/suche/` am Ende gilt nicht mehr als Angriff
+
+## [1.3.0] – 2026-12-31
+
+### Neu
+- Unter „Sicherheit“ lassen sich die Mails zu neuen Fehlern und die Wochenübersicht der Angriffe abschalten. Warnungen zu Login, Backup, veränderten Dateien und Köder kommen immer
+
+### Geändert
+- Wichtige Änderungen brauchen das Passwort: Einstellungen und Custom Code speichern, Backup wiederherstellen, auffällige Dateien bestätigen, zurückholen oder in Quarantäne schieben und die Auswahl der Mails
+
+## [1.2.0] – 2026-12-30
+
+### Neu
+- Seite „Sicherheit“ im Dashboard: Zustand, auffällige Dateien, Fehler und Protokoll. Alles läuft auf dem eigenen Webspace, ohne fremden Dienst
+- Tägliche Dateiprüfung: Geänderte, fehlende und fremde Dateien fallen auf, auch eingeschleuste PHP-Dateien in Uploads und Inhalten. Programmdateien lassen sich vergleichen und im Original zurückholen, fremde in Quarantäne verschieben
+- Fehlerübersicht: PHP-, Modul- und JavaScript-Fehler, zusammengefasst nach Codestelle. Neue und wiedergekehrte PHP- und Modulfehler kommen per Mail
+- Angriffe über die Adresse werden abgewiesen. Drei in einer Stunde sperren die IP-Adresse für eine Stunde. Steht ein Proxy wie Cloudflare vor dem Blog, wird nur protokolliert, weil eine Sperre sonst alle Besucher träfe
+- Mails bei Login mit neuem Gerät, Download eines Backups und veränderten Dateien; Sperren höchstens einmal pro Woche zusammengefasst
+- Köder-Login in `storage/zugangsdaten.txt`: Es öffnet nichts. Wer es benutzt, hat Dateien vom Server gelesen, und du bekommst sofort eine Mail
+- Prüfung, ob Ordner wie `content` oder `storage` von außen abrufbar sind, und ein Hinweis auf veraltetes PHP
+
+### Geändert
+- Backup herunterladen geht nur noch mit Passwort und, wenn eingerichtet, dem Code aus der App
+- Kommentare fragen nicht mehr nach der E-Mail-Adresse. Schon gespeicherte lassen sich im Dashboard unter „Kommentare“ mit einem Klick löschen. In bestehenden Blogs dafür den Ordner `modules/comments` durch den aus `blocc2_modul_comments.zip` ersetzen: Updates fassen Module nicht an
+- Alle internen Ordner bekommen eine eigene Sperre für den Webserver, nicht nur `storage`
+- Der Ordner für Uploads sperrt mehr Dateiarten, auch doppelte Endungen wie `x.php.webp`
+
+### Behoben
+- Bekannte Lücken in mitgelieferten Paketen geschlossen: Latte 3.1.12, CommonMark 2.13.1, Nette Utils 4.1.7, PHPMailer 7.5.3
+- Das Paket enthält wieder die Farben für Code: Beiträge mit Code hätten sonst einen internen Fehler ergeben
+
 ## [1.1.4] – 2026-12-23
 
 ### Geändert

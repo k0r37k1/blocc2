@@ -114,6 +114,31 @@ document.addEventListener('alpine:init', function () {
 		};
 	});
 
+	// Sind Dateien außerhalb von public/ abrufbar? Der Browser fragt wie jeder Besucher; der Server selbst darf das bei vielen Hostern nicht.
+	Alpine.data('reach', function () {
+		return {
+			result: '',
+			found: '',
+			init: function () {
+				var self = this;
+				var text = this.$el.dataset.text;
+				Promise.all(this.$el.dataset.paths.split('|').map(function (path) {
+					return fetch(path, { cache: 'no-store' }).then(function (response) {
+						if (response.status >= 500) { throw new Error('Serverfehler'); }
+						return response.text();
+					}).then(function (body) { return body.indexOf(text) >= 0 ? path.split('/')[1] : ''; }, function () { return null; });
+				})).then(function (folders) { // null = keine Antwort; ein offener Ordner geht trotzdem vor
+					self.found = folders.filter(Boolean).join(', ');
+					self.result = self.found ? 'exposed' : (folders.indexOf(null) >= 0 ? 'unknown' : 'safe');
+				});
+			},
+			get waiting() { return this.result === ''; },
+			get safe() { return this.result === 'safe'; },
+			get unknown() { return this.result === 'unknown'; },
+			get exposed() { return this.result === 'exposed'; }
+		};
+	});
+
 	// Text in die Zwischenablage (data-text am Knopf), danach kurz „Kopiert“.
 	Alpine.data('copy', function () {
 		return {

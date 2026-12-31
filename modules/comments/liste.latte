@@ -41,14 +41,10 @@
 		<input type="hidden" name="id" value="">
 		<input type="hidden" name="parent" value="">
 		<p class="flex flex-wrap items-center gap-x-2 text-accent" data-mode hidden><span></span><button type="button" class="btn-text" data-do="cancel">Abbrechen</button></p>
-		<div class="grid gap-4 sm:grid-cols-3" data-person>
+		<div class="grid gap-4 sm:grid-cols-2" data-person>
 			<div>
 				<label for="comment-name" class="label">Name</label>
 				<input type="text" id="comment-name" name="name" required maxlength="{$limits['name']}" autocomplete="nickname" class="field">
-			</div>
-			<div>
-				<label for="comment-email" class="label">E-Mail <span class="font-normal">(optional)</span></label>
-				<input type="email" id="comment-email" name="email" maxlength="{$limits['contact']}" autocomplete="email" aria-describedby="comment-hint" class="field">
 			</div>
 			<div>
 				<label for="comment-website" class="label">Website <span class="font-normal">(optional)</span></label>
@@ -57,11 +53,11 @@
 		</div>
 		<div>
 			<label for="comment-text" class="label">Kommentar</label>
-			<textarea id="comment-text" name="text" required minlength="{$limits['min']}" maxlength="{$limits['max']}" rows="4" class="field"></textarea>
+			<textarea id="comment-text" name="text" required minlength="{$limits['min']}" maxlength="{$limits['max']}" rows="4" aria-describedby="comment-hint" class="field"></textarea>
 		</div>
 		<div hidden><label>Bitte leer lassen <input type="text" name="fax" tabindex="-1" autocomplete="off"></label></div>
 		<div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-			<p id="comment-hint" class="hint mt-0 min-w-0 flex-1 basis-64">Die E-Mail wird nicht veröffentlicht. {if $moderated}Kommentare erscheinen erst nach Freigabe.{else}Alles andere ist sofort für alle sichtbar.{/if}</p>
+			<p id="comment-hint" class="hint mt-0 min-w-0 flex-1 basis-64">{if $moderated}Kommentare erscheinen erst nach Freigabe.{else}Dein Kommentar ist sofort für alle sichtbar.{/if}</p>
 			<button type="submit" class="btn btn-primary">Senden</button>
 		</div>
 		<p id="kommentar-gesendet" class="comment-sent">Danke! {if $moderated}Dein Kommentar erscheint nach Freigabe.{else}Das hat geklappt.{/if}</p>

@@ -96,13 +96,25 @@ final class SetupController extends Controller
             : $this->render('module-page', $r, ['html' => $page, 'pageTitle' => $this->app->hooks->pages()[$name]['label']]);
     }
 
+    /** @param array<string, string> $errors */
+    public function exportPage(Request $r, array $errors = [], int $status = 200): Response
+    {
+        return $this->render('export', $r, ['errors' => $errors, 'totp' => $this->app->auth->totpEnabled(), 'pageTitle' => 'Backup herunterladen'], $status);
+    }
+
+    /** Das Backup enthält alles auf einmal: Passwort und zweiter Faktor, damit eine offene oder gestohlene Sitzung nicht reicht. */
     public function export(Request $r): Response
     {
+        $error = $this->app->auth->checkPassword($r->post['password'] ?? '', $r->ip, $r->now, $this->secondFactor($r));
+        if ($error !== null) {
+            return $this->exportPage($r, ['password' => $error], 422);
+        }
         try {
             $file = $this->app->backup->create();
         } catch (\RuntimeException $e) {
-            return $this->setupPage($r, ['backup' => $e->getMessage()], 500);
+            return $this->exportPage($r, ['password' => $e->getMessage()], 500);
         }
+        $this->app->security?->backupTaken($r->ip, $r->now);
 
         return new Response(200, '', [
             'Content-Type' => 'application/zip',
@@ -123,11 +135,16 @@ final class SetupController extends Controller
         if ($file['tmp_name'] === '') {
             return $this->setupPage($r, ['backup' => Upload::failed()], 422);
         }
+        $error = $this->app->auth->checkPassword($r->post['backup_password'] ?? '', $r->ip, $r->now);
+        if ($error !== null) {
+            return $this->setupPage($r, ['backup_password' => $error], 422);
+        }
         try {
             $result = $this->app->backup->restore($file['tmp_name']);
         } catch (\InvalidArgumentException|\RuntimeException $e) {
             return $this->setupPage($r, ['backup' => $e->getMessage()], 422);
         }
+        $this->app->security?->customCodeChanged();
         $this->invalidateCache();
 
         return $this->redirect('/admin/setup?restored=' . $result['restored']);

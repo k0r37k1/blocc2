@@ -155,7 +155,6 @@ final class CommentsTest extends TestCase
             'Text zu lang' => [['text' => str_repeat('ä', 2001)], 422],
             'kein UTF-8' => [['text' => "abc\xff"], 422],
             'zu viele Links' => [['text' => 'http://a.de https://b.de HTTP://c.de'], 422],
-            'E-Mail ungültig' => [['email' => 'kim@'], 422],
             'Website mit Skript' => [['website' => 'javascript:alert(1)'], 422],
             'Website ohne Domain' => [['website' => 'https://'], 422],
             'Website zu lang' => [['website' => 'https://a.de/' . str_repeat('a', 200)], 422],
@@ -173,15 +172,13 @@ final class CommentsTest extends TestCase
         $this->assertSame([], $this->store->of('hallo'));
     }
 
-    public function testWebsiteLinksTheNameAndTheMailIsOnlyForTheOwner(): void
+    public function testTheWebsiteLinksTheNameAndDeletingRemovesIt(): void
     {
         $this->store->saveSettings(enabled: true, moderated: false);
-        $this->send(['email' => ' kim@example.org ', 'website' => 'kim.example/über?a=1&b="2']);
+        $this->send(['website' => 'kim.example/über?a=1&b="2']);
 
         $html = $this->html();
         $this->assertMatchesRegularExpression('#<a href="https://kim\.example/über\?a=1&amp;b=&quot;2" rel="nofollow ugc noopener"[^>]*>Kim</a>#', $html);
-        $this->assertStringNotContainsString('kim@example.org', $html);
-        $this->assertStringContainsString('href="mailto:kim@example.org"', (string) $this->admin());
 
         $id = $this->store->of('hallo')[0]['id'];
         $this->store->add('hallo', 'B', 'Antwort', $id, true, false, 2);
@@ -189,11 +186,24 @@ final class CommentsTest extends TestCase
         $this->assertStringNotContainsString('kim', (string) file_get_contents($this->root . '/content/comments/hallo.json'));
     }
 
-    public function testMailAndWebsiteAreOptional(): void
+    public function testMailAddressesAreNeitherAskedForNorStored(): void
     {
-        $this->assertSame(200, $this->send(['email' => '', 'website' => ''])->status);
+        $this->assertStringNotContainsString('name="email"', $this->html());
+        $this->assertSame(200, $this->send(['email' => 'kim@example.org', 'website' => ''])->status);
+        $this->assertStringNotContainsString('kim@example.org', (string) file_get_contents($this->root . '/content/comments/hallo.json'));
+        $this->assertStringNotContainsString('forget-emails', (string) $this->admin());
+    }
+
+    public function testStoredMailAddressesStayUntilTheOwnerDeletesThem(): void
+    {
+        $this->store->add('hallo', 'Kim', 'Alter Kommentar', '', true, false, self::NOW, ['email' => 'kim@example.org', 'website' => 'https://kim.example']);
+        $this->assertStringContainsString('mailto:kim@example.org', (string) $this->admin());
+        $this->assertStringContainsString('forget-emails', (string) $this->admin());
+
+        $this->admin(['do' => 'forget-emails']);
         $this->assertArrayNotHasKey('email', $this->store->of('hallo')[0]);
-        $this->assertStringNotContainsString('mailto:', (string) $this->admin());
+        $this->assertSame(['Alter Kommentar', 'https://kim.example'], [$this->store->of('hallo')[0]['text'], $this->store->of('hallo')[0]['website'] ?? '']);
+        $this->assertStringNotContainsString('forget-emails', (string) $this->admin());
     }
 
     public function testThreeCommentsInTenMinutesPerConnection(): void

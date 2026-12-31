@@ -42,7 +42,26 @@ final class DeployTest extends TestCase
 
     public function testUploadsNeverRunCode(): void
     {
-        $this->assertMatchesRegularExpression('#php\|phtml\|phar#', $this->read('public/uploads/.htaccess'));
+        $this->assertSame(1, preg_match('#<FilesMatch "(.+)">#', $this->read('public/uploads/.htaccess'), $m));
+        foreach (['x.php', 'x.PHP', 'x.php5', 'x.pht', 'x.phtml', 'x.phar', 'x.php.webp', 'x.html', '.htaccess', '.user.ini'] as $bad) {
+            $this->assertMatchesRegularExpression("~$m[1]~", $bad);
+        }
+        foreach (['bild-800.webp', 'php.webp', 'mein-html-bild.png'] as $good) {
+            $this->assertDoesNotMatchRegularExpression("~$m[1]~", $good);
+        }
+    }
+
+    public function testTheUploadRulesInTheProgramAreTheShippedOnes(): void
+    {
+        $this->assertSame($this->read('public/uploads/.htaccess'), \Blocc\Models\Security::UPLOADS);
+    }
+
+    public function testEveryPublicRequestPassesTheShieldAndErrorsAreReported(): void
+    {
+        $index = $this->read('public/index.php');
+        foreach (['$security->guard(', '$security->daily(', '$security->deliver(', '$security->error(', 'register_shutdown_function(', 'fastcgi_finish_request'] as $call) {
+            $this->assertStringContainsString($call, $index);
+        }
     }
 
     public function testHostsWithTheProjectFolderAsRootAreForwardedIntoPublic(): void
@@ -63,5 +82,14 @@ final class DeployTest extends TestCase
         $this->assertStringContainsString('max-age=31536000', $htaccess);
         $this->assertMatchesRegularExpression('#max-age=(3600|86400)#', $htaccess, 'ohne ?v= nur kurz, damit Änderungen ankommen');
         $this->assertStringContainsString('max-age=2592000', $this->read('public/uploads/.htaccess'));
+    }
+
+    public function testThePackageKeepsTheColorsForCodeBlocks(): void
+    {
+        $this->assertGreaterThan(0, preg_match_all('#Theme::(\w+)#', $this->read('app/Views/Markdown.php'), $m));
+        foreach ($m[1] as $theme) {
+            $file = constant(\Phiki\Theme\Theme::class . "::$theme")->value . '.json';
+            $this->assertStringContainsString("'$file'", $this->read('bin/slim-vendor'), 'sonst endet im Paket jeder Beitrag mit Code in einem Fehler');
+        }
     }
 }

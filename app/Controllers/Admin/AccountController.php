@@ -25,6 +25,11 @@ final class AccountController extends Controller
     public function login(Request $r): Response
     {
         $result = $this->app->auth->attempt($r->post['user'] ?? '', $r->post['password'] ?? '', $this->secondFactor($r), $r->ip, $r->now);
+        if ($result === Login::Ok) {
+            $this->app->security?->loggedIn($r->ip, $r->agent, $r->now);
+        } elseif ($this->app->security?->decoy($r->post['user'] ?? '', $r->post['password'] ?? '', $r->ip, $r->now) === false) {
+            $this->app->security->log($result === Login::Blocked ? 'login-blocked' : 'login-failed', '', $r->ip, $r->now); // nie das Eingetippte: Manche tippen ihr Passwort ins falsche Feld
+        }
 
         return match ($result) {
             Login::Ok => $this->loggedIn($r),
@@ -86,7 +91,9 @@ final class AccountController extends Controller
         if ($code !== null) {
             $text = "Hallo,\n\nmit diesem Code legst du ein neues Passwort fest:\n\n$code\n\nEr gilt 15 Minuten und nur einmal.\n\n"
                 . 'Hast du das nicht angefordert? Dann ignoriere diese Mail, dein Passwort bleibt, wie es ist.';
-            $this->sendMail('Neues Passwort: ' . $this->app->site['title'], $text); // scheitert sie, steht der Grund im Log des Servers
+            // Erst nach der Antwort, sonst verriete die Dauer, ob es den Namen gibt. Scheitert sie, steht der Grund im Log des Servers.
+            $send = fn(): ?string => $this->sendMail('Neues Passwort: ' . $this->app->site['title'], $text);
+            $this->app->later === null ? $send() : ($this->app->later)($send);
         }
 
         return $this->redirect('/admin/reset'); // immer gleich, sonst ließe sich der Benutzername erraten

@@ -29,12 +29,14 @@ final class Kernel
     /**
      * @param \Closure(): BlogController $appFactory
      * @param (\Closure(): AdminController)|null $adminFactory null = kein Admin
+     * @param (\Closure(\Throwable): void)|null $report erfährt von jedem Fehler, der zur 500 wird
      */
     public function __construct(
         private readonly PageCache $cache,
         private readonly \Closure $appFactory,
         private readonly bool $cacheEnabled,
         private readonly ?\Closure $adminFactory = null,
+        private readonly ?\Closure $report = null,
     ) {}
 
     /** @param Request|null $form abgeschicktes Formular für ein Modul; null, wenn es keines gibt oder es von einer fremden Website kommt */
@@ -73,6 +75,10 @@ final class Kernel
             $response = $work();
         } catch (\Throwable $e) {
             error_log($e::class . ': ' . $e->getMessage() . ' @ ' . $e->getFile() . ':' . $e->getLine());
+            try {
+                $this->report === null || ($this->report)($e);
+            } catch (\Throwable) { // steht schon im Log; die Fehlerseite muss trotzdem kommen
+            }
             $response = new Response(500, 'Interner Fehler', ['Content-Type' => 'text/plain; charset=utf-8'] + $errorHeaders);
         }
 

@@ -22,5 +22,6 @@ final readonly class Request
         public array $query = [],
         public array $files = [],
         public bool $cut = false,
+        public string $agent = '',
     ) {}
 }

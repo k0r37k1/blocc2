@@ -1,0 +1,21 @@
+{layout 'layout.latte'}
+{import '_components.latte'}
+{block content}
+<div class="form-page">
+<h1 class="page-title">Backup herunterladen</h1>
+<p class="page-lead">Die ZIP-Datei enthält alle Beiträge, Seiten, Kommentare, Einstellungen, Bilder und den Custom Code. Bewahre sie an einem sicheren Ort auf.</p>
+{if $errors !== []}{include errors $errors, lead: 'Das hat nicht geklappt:'}{/if}
+<form method="post" action="/admin/export" class="mt-6 space-y-6">
+	<input type="hidden" name="csrf" value="{$csrf}">
+	<section class="panel space-y-6" aria-labelledby="sec-bestaetigen">
+		<div>
+			<h2 id="sec-bestaetigen" class="section-title">Bestätigen</h2>
+			<p class="mt-1 text-sm">So kommt niemand an deine Daten, der nur dein offenes Dashboard vor sich hat. Nach dem Download bekommst du eine Mail.</p>
+		</div>
+		{include passwordField id: 'password', label: 'Aktuelles Passwort', autocomplete: 'current-password', error: $errors['password'] ?? null}
+		{if $totp}{include secondFactor}{/if}
+	</section>
+	{include actions cancel: '/admin/setup', label: 'ZIP herunterladen', icon: 'download'}
+</form>
+</div>
+{/block}

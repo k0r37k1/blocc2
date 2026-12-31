@@ -76,7 +76,8 @@ abstract class Controller
             str_starts_with($path, '/admin/modules') => substr($path, strlen('/admin/')), // „modules“ oder „modules/<name>“
             $path === '/admin/profile' => 'profile',
             $path === '/admin/settings' => 'settings',
-            in_array($path, ['/admin/setup', '/admin/password', '/admin/identity', '/admin/mail', '/admin/confirm', '/admin/totp'], true) => 'setup',
+            $path === '/admin/security' => 'security',
+            in_array($path, ['/admin/setup', '/admin/password', '/admin/identity', '/admin/mail', '/admin/export', '/admin/confirm', '/admin/totp'], true) => 'setup',
             default => 'posts',
         };
     }
@@ -89,6 +90,7 @@ abstract class Controller
             'nonce' => $this->nonce,
             'editorMedia' => in_array($template, ['form', 'page-form'], true) ? json_encode($this->editorMedia(), JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES) : '[]',
             'hasModules' => $this->app->modules !== [],
+            'securityCount' => $this->app->security?->open(), // null = keine solche Seite
             'modulePages' => $this->app->hooks->pages(),
             'navCurrent' => $this->navSection($r->path),
             'saved' => $status === 200 && ($r->query['saved'] ?? '') === '1',

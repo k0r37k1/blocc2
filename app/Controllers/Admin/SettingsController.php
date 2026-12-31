@@ -35,7 +35,9 @@ final class SettingsController extends Controller
 
     public function saveSettings(Request $r): Response
     {
-        [$images, $errors] = $this->imageFields($r, array_keys(Settings::LOGOS));
+        // Zuerst das Passwort: ohne wird auch kein Logo abgelegt.
+        $error = $this->app->auth->checkPassword($r->post['password'] ?? '', $r->ip, $r->now);
+        [$images, $errors] = $error === null ? $this->imageFields($r, array_keys(Settings::LOGOS)) : [[], ['password' => $error]];
         $errors = $errors !== [] ? $errors : $this->app->settings->save($images + $r->post, only: array_values(array_diff(array_keys($this->app->settings->all()), Settings::PROFILE)));
         if ($errors !== []) {
             $keep = array_replace($this->app->settings->all(), $r->post);
@@ -120,11 +122,15 @@ final class SettingsController extends Controller
     {
         $values = ['css' => $r->post['css'] ?? '', 'js' => $r->post['js'] ?? ''];
         $errors = array_filter(['css' => implode(' ', $this->app->custom->check('css', $values['css'])), 'js' => implode(' ', $this->app->custom->check('js', $values['js']))]);
+        // Eigenes JavaScript läuft bei jedem Besucher: nur mit Passwort.
+        $error = $errors === [] ? $this->app->auth->checkPassword($r->post['password'] ?? '', $r->ip, $r->now) : null;
+        $errors += $error === null ? [] : ['password' => $error];
         if ($errors !== []) {
             return $this->codePage($r, $values, $errors, 422);
         }
         $this->app->custom->save('css', $values['css']);
         $this->app->custom->save('js', $values['js']);
+        $this->app->security?->customCodeChanged();
         $this->invalidateCache();
 
         return $this->redirect('/admin/code?saved=1');

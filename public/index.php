@@ -24,6 +24,7 @@ use Blocc\Models\MailSettings;
 use Blocc\Models\Media;
 use Blocc\Models\PageRepository;
 use Blocc\Models\PostRepository;
+use Blocc\Models\Security;
 use Blocc\Models\Settings;
 use Blocc\Models\Update;
 use Blocc\Views\Markdown;
@@ -58,7 +59,26 @@ ini_set('display_errors', '0');
 ini_set('log_errors', '1');
 error_reporting($config['debug'] ? E_ALL : E_ALL & ~E_DEPRECATED);
 // Veraltet-Hinweise aus Bibliotheken fluten sonst das Protokoll (Phiki unter PHP 8.6: tausende je Beitrag mit Code); die aus eigenem Code bleiben.
-set_error_handler(static fn(int $level, string $message, string $file): bool => str_contains($file, '/vendor/'), E_DEPRECATED);
+$ownAddress = filter_var($_SERVER['REMOTE_ADDR'] ?? '', FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) !== false;
+$security = new Security($root, blocking: $ownAddress, forwarded: isset($_SERVER['HTTP_X_FORWARDED_FOR']) || isset($_SERVER['HTTP_CF_CONNECTING_IP']));
+$where = ($_SERVER['REQUEST_METHOD'] ?? 'GET') . ' ' . parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
+set_error_handler(static function (int $level, string $message, string $file, int $line) use ($security, $where): bool {
+    if (str_contains($file, '/vendor/')) {
+        return $level === E_DEPRECATED;
+    }
+    if ($level !== E_DEPRECATED && (error_reporting() & $level) !== 0) { // mit @ unterdrückte zählen nicht
+        $security->report('php', 'Warnung', $message, $file, $line, $where, time());
+    }
+
+    return false;
+}, E_DEPRECATED | E_WARNING | E_USER_WARNING);
+// Speicher voll oder Zeit abgelaufen: Das fängt kein catch.
+register_shutdown_function(static function () use ($security, $where): void {
+    $last = error_get_last();
+    if ($last !== null && ($last['type'] & (E_ERROR | E_PARSE | E_CORE_ERROR | E_COMPILE_ERROR)) !== 0) {
+        $security->report('php', 'Abbruch', explode("\n", $last['message'])[0], $last['file'], $last['line'], $where, time());
+    }
+});
 
 // Zugang abschalten (config/local.php: 'admin_auth' => false) geht nur für localhost; sonst bleibt die Anmeldung Pflicht.
 $isLocal = in_array(parse_url($config['url'], PHP_URL_HOST), ['localhost', '127.0.0.1'], true);
@@ -69,13 +89,18 @@ $media = fn(): Media => new Media(__DIR__ . '/uploads');
 $custom = new CustomCode(__DIR__ . '/assets');
 // Module (modules/<name>/module.php) melden ihre Erweiterungen an; ein kaputtes Modul wird übersprungen und ins Log geschrieben.
 $modules = new Modules($root . '/modules', $root . '/storage/modules.json');
-$hooks = new Hooks($modules->report(...));
+$hooks = new Hooks(static function (string $message, string $module, Throwable $e) use ($modules, $security): void {
+    $modules->report($message, $module);
+    $security->error($e, "Modul $module", time(), 'module');
+});
 $modules->load($hooks);
 foreach (array_filter($modules->all(), is_string(...)) as $name => $error) {
     error_log("Modul $name: $error");
 }
 $pageCache = new PageCache($root . '/storage/cache/pages', version: $modules->version());
 $mailbox = new MailSettings($root . '/storage/auth/mail.json');
+
+$auth = fn(): Auth => new Auth($root . '/storage/auth/admin.json', new LoginThrottle($root . '/storage/auth/throttle.json'));
 
 $app = fn(): BlogController => new BlogController(
     $posts(),
@@ -88,6 +113,8 @@ $app = fn(): BlogController => new BlogController(
     custom: $custom,
 );
 
+/** @var ArrayObject<int, Closure> $later läuft nach der Antwort */
+$later = new ArrayObject();
 $kernel = new Kernel(
     $pageCache,
     $app,
@@ -107,7 +134,7 @@ $kernel = new Kernel(
             'public/uploads' => __DIR__ . '/uploads',
         ]),
         $custom,
-        new Auth($root . '/storage/auth/admin.json', new LoginThrottle($root . '/storage/auth/throttle.json')),
+        $auth(),
         $pageCache,
         $settings,
         Templates::engine($root . '/app/Views/admin', $root . '/storage/cache/admin-latte', autoRefresh: $config['debug']),
@@ -119,7 +146,10 @@ $kernel = new Kernel(
         update: new Update($root),
         mailbox: $mailbox,
         modules: $modules->overview(),
+        security: $security,
+        later: $later->append(...),
     )),
+    report: fn(Throwable $e) => $security->error($e, $where, time()),
 );
 
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
@@ -157,6 +187,7 @@ if ($isAdminRequest) {
         array_filter($_GET, is_string(...)),
         Upload::fromFiles($_FILES, is_uploaded_file(...)),
         cut: $method === 'POST' && $_POST === [] && $_FILES === [] && (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 0,
+        agent: (string) ($_SERVER['HTTP_USER_AGENT'] ?? ''),
     ));
 
     if ($fixedUrl === '' && ($session->data['admin'] ?? false) === true && $requestUrl !== $knownUrl) {
@@ -177,7 +208,18 @@ if ($isAdminRequest) {
     // Formulare für Module nur von der eigenen Seite; Browser nennen die Herkunft im Kopf, den fremde Websites nicht fälschen können.
     $foreign = $method !== 'POST' || !in_array($_SERVER['HTTP_SEC_FETCH_SITE'] ?? 'same-origin', ['same-origin', 'none'], true);
     $form = $foreign ? null : new Request($method, (string) $path, array_filter($_POST, is_string(...)), LoginThrottle::client($_SERVER['REMOTE_ADDR'] ?? ''), time(), new Session());
-    $response = $kernel->handle($method, $uri, $_SERVER['HTTP_IF_NONE_MATCH'] ?? null, $form);
+    if ($method === 'POST' && $path === '/fehler') { // JavaScript-Fehler, geschickt von theme.js
+        $form === null || $security->browserError($form->post['message'] ?? '', $form->post['file'] ?? '', (int) ($form->post['line'] ?? 0), $form->post['page'] ?? '', $form->ip, $form->now);
+        $response = new Response(204, '');
+    } else {
+        $response = $security->guard(
+            $uri,
+            LoginThrottle::client($_SERVER['REMOTE_ADDR'] ?? ''),
+            time(),
+            in_array($_SERVER['HTTP_SEC_FETCH_SITE'] ?? '', ['cross-site', 'same-site'], true),
+            fn(): Response => $kernel->handle($method, $uri, $_SERVER['HTTP_IF_NONE_MATCH'] ?? null, $form),
+        );
+    }
 }
 
 http_response_code($response->status);
@@ -193,4 +235,26 @@ if ($response->file !== null && ($handle = fopen($response->file, 'rb')) !== fal
     fpassthru($handle);
 } else {
     echo $response->body;
+}
+
+// Die Antwort ist fertig. Wo der Server es kann, wartet der Besucher auf das Folgende nicht mehr.
+ignore_user_abort(true);
+match (true) {
+    function_exists('fastcgi_finish_request') => fastcgi_finish_request(),
+    function_exists('litespeed_finish_request') => litespeed_finish_request(),
+    default => flush(),
+};
+foreach ($later as $do) {
+    $do();
+}
+foreach (array_filter($modules->all(), is_string(...)) as $name => $error) {
+    $security->report('module', "Modul $name lädt nicht", $error, "modules/$name/module.php", 0, 'Laden der Module', time());
+}
+if (!is_dir($root . '/tests')) { // nicht im Entwicklungsordner: Der Tageslauf legt Dateien an
+    $security->daily(time());
+}
+$ownUrl = $fixedUrl !== '' ? $fixedUrl : $knownUrl; // nie die Adresse aus dieser Anfrage: Der Host-Kopf ist fälschbar
+$to = $ownUrl === '' ? '' : $auth()->identity()['email'];
+if ($to !== '') { // ohne Adresse warten die Mails, bis der Betreiber seinen Login festgelegt hat
+    $security->deliver(fn(string $subject, string $text): ?string => Mail::send($to, "$subject: {$config['title']}", "Hallo,\n\n" . lcfirst($text) . "\n\nZum Dashboard: $ownUrl/admin/security", $ownUrl, $mailbox->get(), $isLocal ? $root . '/storage/mail.txt' : null), time());
 }

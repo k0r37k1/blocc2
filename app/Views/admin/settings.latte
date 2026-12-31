@@ -61,6 +61,12 @@
 		{include field id: 'contact_email', label: 'Kontakt-E-Mail', value: $s['contact_email'], error: $errors['contact_email'] ?? null, type: 'email', hint: 'Leser sollen wissen, wie sie dich erreichen. Leer lassen, dann gibt es keinen Kontakt-Link.', attrs: ['autocomplete' => 'off']}
 	</section>
 
+	<section class="panel" aria-labelledby="sec-bestaetigen">
+		<h2 id="sec-bestaetigen" class="section-title mb-4">Bestätigen</h2>
+		<input type="text" autocomplete="username" hidden>{* fängt den Namen aus dem Passwortmanager ab, sonst landet er in der Kontakt-E-Mail *}
+		<div class="max-w-md">{include passwordField id: 'password', label: 'Aktuelles Passwort', autocomplete: 'current-password', hint: 'Einstellungen ändern sich nur mit deinem Passwort.', error: $errors['password'] ?? null}</div>
+	</section>
+
 	{include actions cancel: '/admin'}
 </form>
 </div>

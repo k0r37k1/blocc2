@@ -9,6 +9,7 @@ use Blocc\Controllers\Admin\Controller;
 use Blocc\Controllers\Admin\MediaController;
 use Blocc\Controllers\Admin\PageController;
 use Blocc\Controllers\Admin\PostController;
+use Blocc\Controllers\Admin\SecurityController;
 use Blocc\Controllers\Admin\SettingsController;
 use Blocc\Controllers\Admin\SetupController;
 use Blocc\Core\Csrf;
@@ -64,7 +65,8 @@ final class AdminController extends Controller
         '/admin/modules/*' => ['GET' => [SetupController::class, 'modulePage'], 'POST' => [SetupController::class, 'modulePage']],
         '/admin/setup' => ['GET' => [SetupController::class, 'setupPage']],
         '/admin/mail' => ['GET' => [SetupController::class, 'mailPage'], 'POST' => [SetupController::class, 'saveMail']],
-        '/admin/export' => ['POST' => [SetupController::class, 'export']],
+        '/admin/security' => ['GET' => [SecurityController::class, 'page'], 'POST' => [SecurityController::class, 'act']],
+        '/admin/export' => ['GET' => [SetupController::class, 'exportPage'], 'POST' => [SetupController::class, 'export']],
         '/admin/restore' => ['POST' => [SetupController::class, 'restore']],
         '/admin/update' => ['POST' => [SetupController::class, 'applyUpdate']],
     ];

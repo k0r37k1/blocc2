@@ -233,7 +233,8 @@ final class Auth
     public function resetPassword(string $code, string $new, string $ip, int $now): array
     {
         return $this->locked(function () use ($code, $new, $ip, $now): array {
-            if ($this->throttle->isBlocked($ip, $now)) {
+            // Eigener Zähler: Wer sein Passwort vergessen hat, hat sich am Login meist schon ausgesperrt.
+            if ($this->throttle->isBlocked("code $ip", $now)) {
                 return [self::BLOCKED];
             }
             if (mb_strlen($new) < self::MIN_PASSWORD_LENGTH) {
@@ -242,13 +243,14 @@ final class Auth
             $data = $this->load();
             $pending = $this->pending($now, '.reset');
             if ($data === null || $pending === null || !hash_equals($pending['code'], $this->codeHash($code))) {
-                $this->throttle->recordFailure($ip, $now);
+                $this->throttle->recordFailure("code $ip", $now);
 
                 return ['Der Code stimmt nicht oder ist abgelaufen.'];
             }
             $this->store(['hash' => $this->hash($new)] + $data);
             unlink($this->file . '.reset');
             $this->throttle->reset($ip);
+            $this->throttle->reset("code $ip");
 
             return [];
         });
