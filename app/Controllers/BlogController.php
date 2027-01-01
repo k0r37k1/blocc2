@@ -243,7 +243,7 @@ final class BlogController
     private function search(string $query): Response
     {
         parse_str($query, $params);
-        $q = is_string($params['q'] ?? null) ? trim($params['q']) : '';
+        $q = is_string($params['q'] ?? null) ? trim(mb_substr(trim($params['q']), 0, 100)) : ''; // die Suche nach Tippfehlern rechnet lange, je mehr Wörter
         $page = is_string($params['seite'] ?? null) && ctype_digit($params['seite']) ? max(1, (int) $params['seite']) : 1;
         $found = $this->posts->search($q);
         $perPage = $this->site['per_page'];

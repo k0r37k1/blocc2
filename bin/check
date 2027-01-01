@@ -4,6 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 vendor/bin/phpunit
 vendor/bin/phpstan analyse --no-progress --memory-limit=512M
+if command -v phpy >/dev/null; then bin/phpy; else echo "phpy fehlt, übersprungen (npm install -g phpy)"; fi
 vendor/bin/php-cs-fixer check --show-progress=none
 vendor/bin/latte-lint themes
 vendor/bin/latte-lint app/Views/admin

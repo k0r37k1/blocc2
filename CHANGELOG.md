@@ -2,6 +2,22 @@
 
 Alle wichtigen Änderungen an Blocc 2. Aufbau nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen nach [Semantic Versioning](https://semver.org/lang/de/).
 
+## [1.3.3] – 2027-01-01
+
+### Behoben
+- Große Dateien, die nicht in ein Backup gehören, brauchen beim Wiederherstellen nicht mehr doppelt so viel Speicher
+
+## [1.3.2] – 2027-01-01
+
+### Sicherheit
+- Ein frisches Blog lässt sich nicht mehr mit `admin` / `password` übernehmen. Das Passwort für den ersten Login ist zufällig und steht nur auf dem Webspace in `storage/auth/erster-login.txt`
+- Fremde hinter demselben Proxy können dich nicht mehr aussperren: Ein Browser, in dem du schon angemeldet warst, hat seinen eigenen Zähler für Fehlversuche
+- „Passwort vergessen“ lässt sich nicht mehr blockieren: Fordern andere Codes an, gilt deiner trotzdem weiter
+- Sehr lange Suchanfragen bremsen den Server nicht mehr aus, die Suche nimmt höchstens 100 Zeichen
+- Ein Backup kann keine Programme mehr einschleusen, die sich als Bild ausgeben
+- Eine präparierte Adresse mit `\` leitet nicht mehr auf fremde Websites weiter
+- Das Blog verrät seine PHP-Version nicht mehr
+
 ## [1.3.1] – 2026-12-31
 
 ### Behoben

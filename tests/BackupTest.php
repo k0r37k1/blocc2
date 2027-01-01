@@ -114,6 +114,34 @@ final class BackupTest extends TestCase
         $this->assertFileExists($this->dir . '/posts/ok/post.md');
     }
 
+    public function testRestoreTakesOnlyRealImagesAndNoHiddenPrograms(): void
+    {
+        ob_start();
+        imagewebp(imagecreatetruecolor(2, 2));
+        $image = (string) ob_get_clean();
+
+        $result = $this->backup()->restore($this->zip([
+            'content/posts/a/bild-800.webp' => $image,
+            'content/posts/a/urlaub.2026.webp' => $image,
+            'content/posts/a/shell.webp' => '<?php echo 1;',
+            'content/posts/a/shell.php.webp' => $image,
+            'content/posts/a/shell.PHTML.md' => 'x',
+        ]));
+
+        $this->assertSame(['restored' => 2, 'skipped' => 3], $result);
+        $this->assertSame($image, file_get_contents($this->dir . '/posts/a/bild-800.webp'));
+    }
+
+    public function testSkippedFilesAreNotHeldInMemoryTwice(): void
+    {
+        $zip = $this->zip(['fremd/gross.png' => str_repeat('x', 20_000_000)]);
+        memory_reset_peak_usage();
+        $before = memory_get_usage();
+
+        $this->assertSame(['restored' => 0, 'skipped' => 1], $this->backup()->restore($zip));
+        $this->assertLessThan(30_000_000, memory_get_peak_usage() - $before);
+    }
+
     public function testRestoreRejectsNonZipsAndTooLargeArchives(): void
     {
         file_put_contents($this->dir . '/kein.zip', 'kein zip');

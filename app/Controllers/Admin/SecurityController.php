@@ -53,7 +53,7 @@ final class SecurityController extends Controller
         }
         [$do, $id] = explode(':', $r->post['do'] ?? '', 2) + ['', '']; // „confirm:<id>“: ein Formular mit einem Passwort für viele Knöpfe
         $field = ['confirm' => 'password', 'restore' => 'password', 'quarantine' => 'password', 'mails' => 'mail_password'][$do] ?? null;
-        $error = $field === null ? null : $this->app->auth->checkPassword($r->post[$field] ?? '', $r->ip, $r->now);
+        $error = $field === null ? null : $this->app->auth->checkPassword($r->post[$field] ?? '', $this->counter($r), $r->now);
         if ($error !== null) {
             return $this->page($r, [$field => $error], 422);
         }

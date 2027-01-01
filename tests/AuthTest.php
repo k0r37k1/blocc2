@@ -398,16 +398,64 @@ final class AuthTest extends TestCase
 
     // ---------- Auslieferungs-Login ----------
 
-    public function testAFreshCopyAcceptsAdminAndPasswordUntilAnOwnLoginIsSet(): void
+    public function testAFreshCopyOpensOnlyWithThePasswordFromTheServer(): void
     {
         $this->assertTrue($this->auth()->isDefault());
-        $this->assertSame(Login::Failed, $this->auth()->attempt('admin', 'falsch', '', '1.1.1.1', self::NOW));
-        $this->assertSame(Login::Failed, $this->auth()->attempt('alex', 'password', '', '1.1.1.1', self::NOW));
-        $this->assertSame(Login::Ok, $this->auth()->attempt('admin', 'password', '', '1.1.1.1', self::NOW));
+        $this->assertSame(Login::Failed, $this->auth()->attempt('admin', '', '', '1.1.1.1', self::NOW), 'ohne Datei gibt es kein Passwort');
+        $this->assertTrue($this->auth()->prepareStart());
+        $password = (string) file_get_contents($this->dir . '/erster-login.txt');
+        $this->assertMatchesRegularExpression('/^[A-Z2-7]{4}-[A-Z2-7]{4}-[A-Z2-7]{4}$/', $password);
+        $this->assertSame('0600', substr(sprintf('%o', fileperms($this->dir . '/erster-login.txt')), -4));
+        $this->auth()->prepareStart();
+        $this->assertSame($password, file_get_contents($this->dir . '/erster-login.txt'), 'bleibt beim nächsten Aufruf gleich');
+
+        $this->assertSame(Login::Failed, $this->auth()->attempt('admin', 'password', '', '1.1.1.1', self::NOW));
+        $this->assertSame(Login::Failed, $this->auth()->attempt('alex', $password, '', '1.1.1.1', self::NOW));
+        $this->assertSame(Login::Ok, $this->auth()->attempt('admin', $password, '', '1.1.1.1', self::NOW));
 
         $this->auth()->setup(self::USER, self::MAIL, self::PASSWORD);
         $this->assertFalse($this->auth()->isDefault());
-        $this->assertSame(Login::Failed, $this->auth()->attempt('admin', 'password', '', '1.1.1.1', self::NOW));
+        $this->assertFileDoesNotExist($this->dir . '/erster-login.txt');
+        $this->assertFalse($this->auth()->prepareStart());
+        $this->assertFileDoesNotExist($this->dir . '/erster-login.txt');
+        $this->assertSame(Login::Failed, $this->auth()->attempt('admin', $password, '', '1.1.1.1', self::NOW));
+    }
+
+    public function testAnEmptyStartFileOpensNothingAndIsReplaced(): void
+    {
+        mkdir($this->dir);
+        file_put_contents($this->dir . '/erster-login.txt', '');
+        $this->assertSame(Login::Failed, $this->auth()->attempt('admin', '', '', '1.1.1.1', self::NOW));
+        $this->auth()->prepareStart();
+        $this->assertNotSame('', file_get_contents($this->dir . '/erster-login.txt'));
+    }
+
+    public function testStrangersCannotBlockTheFirstLogin(): void
+    {
+        $this->auth()->prepareStart();
+        for ($i = 0; $i < 3; $i++) {
+            $this->auth()->attempt('admin', 'password', '', '1.1.1.1', self::NOW);
+        }
+        $this->assertSame(Login::Blocked, $this->auth()->attempt('admin', 'password', '', '1.1.1.1', self::NOW));
+        $this->assertSame(Login::Ok, $this->auth()->attempt('admin', (string) file_get_contents($this->dir . '/erster-login.txt'), '', '1.1.1.1', self::NOW));
+    }
+
+    // ---------- Bekannter Browser ----------
+
+    public function testAKnownBrowserHasItsOwnCounter(): void
+    {
+        $this->assertNull($this->auth()->newDevice(), 'ohne eigenen Login gibt es keine bekannten Browser');
+        $this->auth()->setup(self::USER, self::MAIL, self::PASSWORD);
+        $device = (string) $this->auth()->newDevice();
+        $key = $this->auth()->counter($device, '1.1.1.1');
+        $this->assertNotSame('1.1.1.1', $key);
+        $this->assertNotSame($key, $this->auth()->counter((string) $this->auth()->newDevice(), '1.1.1.1'));
+        foreach (['', '.', 'abc', $device . '0', '0' . $device, str_repeat('0', 32) . strstr($device, '.')] as $forged) {
+            $this->assertSame('1.1.1.1', $this->auth()->counter($forged, '1.1.1.1'), $forged);
+        }
+
+        $this->auth()->setup(self::USER, self::MAIL, 'ein-neues-passwort-456');
+        $this->assertSame('1.1.1.1', $this->auth()->counter($device, '1.1.1.1'), 'ein neues Passwort vergisst alle Browser');
     }
 
     public function testABrokenLoginFileDoesNotReopenTheDefaultLogin(): void
@@ -465,6 +513,23 @@ final class AuthTest extends TestCase
         }
         $this->assertNull($this->auth()->requestReset(self::USER, '8.8.8.8', self::NOW), 'Grenze gilt über alle Absender');
         $this->assertSame(Login::Ok, $this->auth()->attempt(self::USER, self::PASSWORD, '', '9.9.9.1', self::NOW));
+    }
+
+    public function testCodesRequestedByOthersDoNotCancelTheOwnOne(): void
+    {
+        $this->auth()->setup(self::USER, self::MAIL, self::PASSWORD);
+        $own = (string) $this->auth()->requestReset(self::USER, '1.1.1.1', self::NOW);
+        $other = (string) $this->auth()->requestReset(self::USER, '9.9.9.9', self::NOW + 1);
+        $this->assertSame([], $this->auth()->resetPassword($own, 'ein-neues-passwort-456', '1.1.1.1', self::NOW + 2));
+        $this->assertNotSame([], $this->auth()->resetPassword($other, 'noch-ein-passwort-789', '1.1.1.1', self::NOW + 2), 'danach gilt keiner mehr');
+    }
+
+    public function testOldCodesExpireEvenWhenNewOnesAreRequested(): void
+    {
+        $this->auth()->setup(self::USER, self::MAIL, self::PASSWORD);
+        $old = (string) $this->auth()->requestReset(self::USER, '1.1.1.1', self::NOW);
+        $this->auth()->requestReset(self::USER, '1.1.1.1', self::NOW + 600);
+        $this->assertNotSame([], $this->auth()->resetPassword($old, 'ein-neues-passwort-456', '1.1.1.1', self::NOW + 901));
     }
 
     public function testAFreshCopyHasNothingToReset(): void

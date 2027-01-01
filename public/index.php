@@ -55,6 +55,7 @@ if ($fixedUrl === '') {
 date_default_timezone_set($config['timezone']);
 
 // Nie Fehlertexte in die Antwort (zerstört Header und leakt Pfade); stattdessen ins Log. Deprecations sind zur Laufzeit nicht handlungsrelevant.
+header_remove('X-Powered-By'); // die PHP-Version geht niemanden etwas an
 ini_set('display_errors', '0');
 ini_set('log_errors', '1');
 error_reporting($config['debug'] ? E_ALL : E_ALL & ~E_DEPRECATED);
@@ -188,11 +189,15 @@ if ($isAdminRequest) {
         Upload::fromFiles($_FILES, is_uploaded_file(...)),
         cut: $method === 'POST' && $_POST === [] && $_FILES === [] && (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 0,
         agent: (string) ($_SERVER['HTTP_USER_AGENT'] ?? ''),
+        device: is_string($_COOKIE['blocc2_device'] ?? null) ? $_COOKIE['blocc2_device'] : '',
     ));
 
     if ($fixedUrl === '' && ($session->data['admin'] ?? false) === true && $requestUrl !== $knownUrl) {
         AtomicFile::write($urlFile, $requestUrl);
         $pageCache->clear();
+    }
+    if ($session->device !== null) {
+        setcookie('blocc2_device', $session->device, ['expires' => time() + 180 * 86400, 'path' => '/admin', 'secure' => str_starts_with($config['url'], 'https://'), 'httponly' => true, 'samesite' => 'Strict']);
     }
     if ($session->destroy) {
         $_SESSION = [];

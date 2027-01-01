@@ -139,9 +139,9 @@ final class AdminTest extends TestCase
     }
 
     /** @param array<string, string> $post */
-    private function req(string $method, string $path, array $post = [], ?Session $session = null, int $now = self::NOW, string $ip = '1.1.1.1', array $files = [], array $query = []): Request
+    private function req(string $method, string $path, array $post = [], ?Session $session = null, int $now = self::NOW, string $ip = '1.1.1.1', array $files = [], array $query = [], string $device = ''): Request
     {
-        return new Request($method, $path, $post, $ip, $now, $session ?? new Session(), $query, $files);
+        return new Request($method, $path, $post, $ip, $now, $session ?? new Session(), $query, $files, device: $device);
     }
 
     /** Legt ein PNG an und gibt es als Upload-Eintrag zurück. @return array{tmp_name: string, name: string} */
@@ -277,6 +277,36 @@ final class AdminTest extends TestCase
         $post = ['csrf' => $this->csrf($session), 'user' => 'alex', 'password' => self::PASSWORD, 'code' => Totp::code($this->secret, self::NOW)];
 
         $this->assertSame(429, $this->admin()->handle($this->req('POST', '/admin/login', $post, $session))->status);
+    }
+
+    public function testStrangersBehindTheSameProxyCannotLockAKnownBrowserOut(): void
+    {
+        $login = function (string $password, int $now, string $device = ''): Session {
+            $session = new Session();
+            $this->admin()->handle($this->req('POST', '/admin/login', ['csrf' => $this->csrf($session), 'user' => 'alex', 'password' => $password, 'code' => Totp::code($this->secret, $now)], $session, $now, device: $device));
+
+            return $session;
+        };
+        $device = (string) $login(self::PASSWORD, self::NOW)->device;
+        $this->assertNotSame('', $device);
+        for ($i = 0; $i < 3; $i++) {
+            $this->assertNull($login('falsch-falsch-falsch', self::NOW + 30)->device);
+        }
+
+        $this->assertArrayNotHasKey('admin', $login(self::PASSWORD, self::NOW + 60)->data, 'unbekannter Browser: gesperrt');
+        $known = $login(self::PASSWORD, self::NOW + 60, $device);
+        $this->assertTrue($known->data['admin'] ?? false);
+
+        $post = ['csrf' => $this->csrf($known), 'password' => self::PASSWORD];
+        $this->assertStringNotContainsString('Zu viele Versuche', $this->admin()->handle($this->req('POST', '/admin/export', $post, $known, self::NOW + 90, device: $device))->body, 'auch im Dashboard');
+    }
+
+    public function testAResetPasswordMakesTheBrowserKnown(): void
+    {
+        $code = (string) $this->auth()->requestReset('alex', '1.1.1.1', self::NOW);
+        $session = new Session();
+        $this->admin()->handle($this->req('POST', '/admin/reset', ['csrf' => $this->csrf($session), 'code' => $code, 'new' => 'ein-neues-passwort-456', 'confirm' => 'ein-neues-passwort-456'], $session));
+        $this->assertNotSame('1.1.1.1', $this->auth()->counter((string) $session->device, '1.1.1.1'));
     }
 
     public function testIdleSessionExpires(): void
@@ -2094,7 +2124,8 @@ final class AdminTest extends TestCase
         }
         $this->assertTrue($this->auth()->isDefault());
         $session = new Session();
-        $res = $this->admin()->handle($this->req('POST', '/admin/login', ['csrf' => $this->csrf($session), 'user' => 'admin', 'password' => 'password'], $session));
+        $this->assertStringContainsString('storage/auth/erster-login.txt', $this->admin()->handle($this->req('GET', '/admin/login', session: $session))->body);
+        $res = $this->admin()->handle($this->req('POST', '/admin/login', ['csrf' => $this->csrf($session), 'user' => 'admin', 'password' => (string) file_get_contents($this->tmp . '/erster-login.txt')], $session));
         $this->assertSame('/admin', $res->headers['Location'] ?? '');
 
         return $session;

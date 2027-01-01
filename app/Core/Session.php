@@ -9,6 +9,8 @@ final class Session
 {
     public bool $regenerate = false;
     public bool $destroy = false;
+    /** Neuer Wert für das Cookie, an dem Auth diesen Browser wiedererkennt */
+    public ?string $device = null;
 
     /** @param array<string, mixed> $data */
     public function __construct(public array $data = []) {}

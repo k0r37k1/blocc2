@@ -344,9 +344,9 @@ final class KernelTest extends TestCase
 
     public function testTrailingSlashRedirectCannotLeaveTheSite(): void
     {
-        foreach (['//evil.example//', '/a///', '//evil.example/a/'] as $uri) {
+        foreach (['//evil.example//', '/a///', '//evil.example/a/', '/\\evil.example/', '/\\/evil.example/'] as $uri) {
             $location = $this->kernel()->handle('GET', $uri)->headers['Location'] ?? '/';
-            $this->assertMatchesRegularExpression('#^/(?!/)#', $location, $uri);
+            $this->assertMatchesRegularExpression('#^/(?![/\\\\])#', $location, $uri);
         }
     }
 

@@ -43,6 +43,12 @@ abstract class Controller
         return $this->app->mail === null ? 'Kein Mailversand eingerichtet.' : ($this->app->mail)($this->app->auth->identity()['email'], $subject, $text, $smtp);
     }
 
+    /** Wofür Auth Fehlversuche zählt: der bekannte Browser, sonst die Adresse. */
+    protected function counter(Request $r): string
+    {
+        return $this->app->auth->counter($r->device, $r->ip);
+    }
+
     /** Code aus der App oder, falls ausgefüllt, ein Ersatzcode. */
     protected function secondFactor(Request $r): string
     {
