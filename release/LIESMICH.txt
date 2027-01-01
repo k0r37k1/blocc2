@@ -19,7 +19,7 @@ Wer es trotzdem benoetigt: composer.phar, composer.json und composer.lock liegen
 UPDATE (blocc2_update.zip)
 Das Paket enthaelt nur die Dateien, die sich seit der zuletzt veroeffentlichten
 Version geaendert haben. Spiele Updates deshalb der Reihe nach ein und lass keine
-veroeffentlichte Version aus. Fuer 1.3.2 brauchst du 1.3.1.
+veroeffentlichte Version aus. Fuer 1.3.3 brauchst du 1.3.1 oder neuer.
 Vorher im Dashboard unter Setup ein Backup herunterladen.
 
 Weg 1, im Dashboard: Setup > Update, ZIP auswaehlen, Passwort eingeben.

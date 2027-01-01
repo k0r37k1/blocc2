@@ -2,6 +2,11 @@
 
 Alle wichtigen Änderungen an Blocc 2. Aufbau nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/), Versionen nach [Semantic Versioning](https://semver.org/lang/de/).
 
+## [1.3.3] – 2027-01-01
+
+### Behoben
+- Große Dateien, die nicht in ein Backup gehören, brauchen beim Wiederherstellen nicht mehr doppelt so viel Speicher
+
 ## [1.3.2] – 2027-01-01
 
 ### Sicherheit

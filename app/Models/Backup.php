@@ -82,7 +82,8 @@ final class Backup
                     continue;
                 }
                 $target = $this->target($name);
-                $bytes = (string) $zip->getFromIndex($i);
+                $bytes = ''; // erst freigeben, dann lesen: Sonst liegen zwei große Dateien zugleich im Speicher
+                $bytes = $target === null ? '' : (string) $zip->getFromIndex($i);
                 if ($target === null || (str_ends_with(strtolower($name), '.webp') && preg_match('/^RIFF.{4}WEBP/s', $bytes) !== 1)) {
                     $skipped++;
                     continue;

@@ -132,6 +132,16 @@ final class BackupTest extends TestCase
         $this->assertSame($image, file_get_contents($this->dir . '/posts/a/bild-800.webp'));
     }
 
+    public function testSkippedFilesAreNotHeldInMemoryTwice(): void
+    {
+        $zip = $this->zip(['fremd/gross.png' => str_repeat('x', 20_000_000)]);
+        memory_reset_peak_usage();
+        $before = memory_get_usage();
+
+        $this->assertSame(['restored' => 0, 'skipped' => 1], $this->backup()->restore($zip));
+        $this->assertLessThan(30_000_000, memory_get_peak_usage() - $before);
+    }
+
     public function testRestoreRejectsNonZipsAndTooLargeArchives(): void
     {
         file_put_contents($this->dir . '/kein.zip', 'kein zip');
