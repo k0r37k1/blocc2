@@ -5,8 +5,10 @@ NEU EINRICHTEN (blocc2_full.zip)
    Wichtig: auch die versteckten Dateien, die mit einem Punkt beginnen (.htaccess).
 2. Wenn der Host es erlaubt, das Webverzeichnis auf den Unterordner "public" stellen.
    Sonst leitet die .htaccess alles dorthin weiter (Apache).
-3. Blog im Browser oeffnen, /admin aufrufen, mit admin / password anmelden
-   und gleich den eigenen Login festlegen.
+3. Blog im Browser oeffnen und /admin aufrufen. Dabei entsteht auf dem Webspace die
+   Datei storage/auth/erster-login.txt mit einem zufaelligen Passwort. Per FTP
+   oeffnen, mit Benutzername admin und diesem Passwort anmelden und den eigenen
+   Login festlegen. Danach verschwindet die Datei.
 
 Noetig: PHP 8.5 oder neuer mit mbstring, gd, zip und sodium. Blocc 2 gehoert in das
 Hauptverzeichnis einer Domain oder Subdomain, nicht in einen Unterordner.
@@ -17,7 +19,7 @@ Wer es trotzdem benoetigt: composer.phar, composer.json und composer.lock liegen
 UPDATE (blocc2_update.zip)
 Das Paket enthaelt nur die Dateien, die sich seit der zuletzt veroeffentlichten
 Version geaendert haben. Spiele Updates deshalb der Reihe nach ein und lass keine
-veroeffentlichte Version aus. Fuer 1.3.1 brauchst du 1.1.3 oder neuer.
+veroeffentlichte Version aus. Fuer 1.3.2 brauchst du 1.3.1.
 Vorher im Dashboard unter Setup ein Backup herunterladen.
 
 Weg 1, im Dashboard: Setup > Update, ZIP auswaehlen, Passwort eingeben.
@@ -57,5 +59,6 @@ Beim Update von 1.1.x: Ersetze auch den Ordner modules/comments durch den aus
 blocc2_modul_comments.zip. Erst dann fragen Kommentare nicht mehr nach der E-Mail.
 
 PASSWORT WEG UND KEINE MAIL?
-Per FTP die Datei storage/auth/admin.json loeschen. Dann gilt wieder
-admin / password, und du legst sofort einen neuen Login fest.
+Per FTP die Datei storage/auth/admin.json loeschen. Dann /admin
+aufrufen und wie beim Einrichten mit dem Passwort aus storage/auth/erster-login.txt
+anmelden.

@@ -19,12 +19,12 @@ final class AccountController extends Controller
 
     public function loginForm(Request $r, int $status = 200, string $error = ''): Response
     {
-        return $this->render('login', $r, ['error' => $error, 'needsCode' => $this->app->auth->totpEnabled() === true, 'reset' => ($r->query['reset'] ?? '') === '1', 'expired' => $status === 200 && ($r->query['expired'] ?? '') === '1', 'pageTitle' => 'Login'], $status);
+        return $this->render('login', $r, ['error' => $error, 'first' => $this->app->auth->prepareStart(), 'needsCode' => $this->app->auth->totpEnabled() === true, 'reset' => ($r->query['reset'] ?? '') === '1', 'expired' => $status === 200 && ($r->query['expired'] ?? '') === '1', 'pageTitle' => 'Login'], $status);
     }
 
     public function login(Request $r): Response
     {
-        $result = $this->app->auth->attempt($r->post['user'] ?? '', $r->post['password'] ?? '', $this->secondFactor($r), $r->ip, $r->now);
+        $result = $this->app->auth->attempt($r->post['user'] ?? '', $r->post['password'] ?? '', $this->secondFactor($r), $this->counter($r), $r->now);
         if ($result === Login::Ok) {
             $this->app->security?->loggedIn($r->ip, $r->agent, $r->now);
         } elseif ($this->app->security?->decoy($r->post['user'] ?? '', $r->post['password'] ?? '', $r->ip, $r->now) === false) {
@@ -42,6 +42,7 @@ final class AccountController extends Controller
     {
         $r->session->data = ['admin' => true, 'since' => $r->now, 'seen' => $r->now, 'stamp' => $this->app->auth->stamp()];
         $r->session->regenerate = true;
+        $r->session->device = $this->app->auth->newDevice();
 
         return $this->redirect('/admin');
     }
@@ -87,7 +88,7 @@ final class AccountController extends Controller
 
     public function requestReset(Request $r): Response
     {
-        $code = $this->app->auth->requestReset($r->post['user'] ?? '', $r->ip, $r->now);
+        $code = $this->app->auth->requestReset($r->post['user'] ?? '', $this->counter($r), $r->now);
         if ($code !== null) {
             $text = "Hallo,\n\nmit diesem Code legst du ein neues Passwort fest:\n\n$code\n\nEr gilt 15 Minuten und nur einmal.\n\n"
                 . 'Hast du das nicht angefordert? Dann ignoriere diese Mail, dein Passwort bleibt, wie es ist.';
@@ -108,11 +109,12 @@ final class AccountController extends Controller
     public function resetPassword(Request $r): Response
     {
         $new = $r->post['new'] ?? '';
-        $errors = $new === ($r->post['confirm'] ?? '') ? $this->app->auth->resetPassword($r->post['code'] ?? '', $new, $r->ip, $r->now) : [self::MISMATCH];
+        $errors = $new === ($r->post['confirm'] ?? '') ? $this->app->auth->resetPassword($r->post['code'] ?? '', $new, $this->counter($r), $r->now) : [self::MISMATCH];
 
         if ($errors !== []) {
             return $this->resetPage($r, $errors, 422);
         }
+        $r->session->device = $this->app->auth->newDevice();
         $this->sendMail('Passwort geändert: ' . $this->app->site['title'], "Hallo,\n\nüber „Passwort vergessen“ wurde eben ein neues Passwort festgelegt.\n\n" . self::NOT_YOU);
 
         return $this->redirect('/admin/login?reset=1');
@@ -130,7 +132,7 @@ final class AccountController extends Controller
         if ($new !== ($r->post['confirm'] ?? '')) {
             return $this->passwordPage($r, [self::MISMATCH], 422);
         }
-        [$errors, $code] = $this->app->auth->requestPasswordChange($r->post['current'] ?? '', $new, $r->ip, $r->now);
+        [$errors, $code] = $this->app->auth->requestPasswordChange($r->post['current'] ?? '', $new, $this->counter($r), $r->now);
         if ($errors !== []) {
             return $this->passwordPage($r, $errors, 422);
         }
@@ -150,7 +152,7 @@ final class AccountController extends Controller
     public function changeIdentity(Request $r): Response
     {
         $values = ['user' => trim($r->post['user'] ?? ''), 'email' => trim($r->post['email'] ?? '')];
-        [$errors, $code] = $this->app->auth->requestIdentityChange($r->post['password'] ?? '', $values['user'], $values['email'], $r->ip, $r->now);
+        [$errors, $code] = $this->app->auth->requestIdentityChange($r->post['password'] ?? '', $values['user'], $values['email'], $this->counter($r), $r->now);
         if ($errors !== []) {
             return $this->identityPage($r, $values, $errors, 422);
         }
@@ -184,7 +186,7 @@ final class AccountController extends Controller
     public function confirmChange(Request $r): Response
     {
         $kind = $this->app->auth->pendingChange($r->now);
-        $errors = $this->app->auth->confirmChange($r->post['code'] ?? '', $r->ip, $r->now);
+        $errors = $this->app->auth->confirmChange($r->post['code'] ?? '', $this->counter($r), $r->now);
         if ($errors !== []) {
             return $this->confirmPage($r, $errors, 422);
         }
@@ -220,7 +222,7 @@ final class AccountController extends Controller
     {
         $password = $r->post['password'] ?? '';
         if ($this->app->auth->totpEnabled() !== false) {
-            $errors = $this->app->auth->disableTotp($password, $this->secondFactor($r), $r->ip, $r->now);
+            $errors = $this->app->auth->disableTotp($password, $this->secondFactor($r), $this->counter($r), $r->now);
             if ($errors !== []) {
                 return $this->totpPage($r, $errors, 422);
             }
@@ -231,7 +233,7 @@ final class AccountController extends Controller
         }
         $secret = $r->session->data['totp_new'] ?? null;
         [$errors, $codes] = is_string($secret)
-            ? $this->app->auth->enableTotp($password, $secret, $this->secondFactor($r), $r->ip, $r->now)
+            ? $this->app->auth->enableTotp($password, $secret, $this->secondFactor($r), $this->counter($r), $r->now)
             : [['Die Sitzung ist abgelaufen. Bitte den neuen Code scannen.'], []];
         if ($errors !== []) {
             return $this->totpPage($r, $errors, 422);
@@ -247,6 +249,7 @@ final class AccountController extends Controller
     {
         $r->session->data['stamp'] = $this->app->auth->stamp();
         $r->session->regenerate = true;
+        $r->session->device = $this->app->auth->newDevice();
     }
 
     public function forgotPage(Request $r): Response

@@ -48,7 +48,7 @@ final class Backup
     /**
      * Spielt eine Sicherung zurück: Dateien werden an ihren Platz geschrieben und überschreiben Vorhandenes; nichts wird gelöscht.
      * Eingespielt wird nur, was unter einem bekannten Pfad liegt und die Endung md, json, webp, css oder js trägt. Alles andere
-     * (Pfade mit „..“, Programmdateien, Punktdateien) wird übersprungen, damit eine fremde ZIP nichts ausführbares ablegen kann.
+     * (Pfade mit „..“, Programmdateien, Punktdateien, Bilder, die keine sind) wird übersprungen, damit eine fremde ZIP nichts ausführbares ablegen kann.
      *
      * @return array{restored: int, skipped: int}
      */
@@ -82,11 +82,12 @@ final class Backup
                     continue;
                 }
                 $target = $this->target($name);
-                if ($target === null) {
+                $bytes = (string) $zip->getFromIndex($i);
+                if ($target === null || (str_ends_with(strtolower($name), '.webp') && preg_match('/^RIFF.{4}WEBP/s', $bytes) !== 1)) {
                     $skipped++;
                     continue;
                 }
-                AtomicFile::write($target, (string) $zip->getFromIndex($i));
+                AtomicFile::write($target, $bytes);
                 $restored++;
             }
         } finally {
@@ -106,6 +107,10 @@ final class Backup
     private function target(string $name): ?string
     {
         if ($name === '' || str_contains($name, "\0") || str_contains($name, '\\') || str_starts_with($name, '/') || preg_match('#(^|/)\.\.?(/|$)#', $name) === 1) {
+            return null;
+        }
+        // Doppelte Endung wie x.php.webp: Manche Server führen auch das als Programm aus.
+        if (preg_match('/\.(php\d?|phtml|pht|phps|phar|cgi|pl|py|sh|shtml|aspx?|jsp|html?)\./i', basename($name)) === 1) {
             return null;
         }
         if (str_starts_with(basename($name), '.') || !in_array(strtolower(pathinfo($name, PATHINFO_EXTENSION)), ['md', 'json', 'webp', 'css', 'js'], true)) {

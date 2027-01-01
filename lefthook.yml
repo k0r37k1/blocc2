@@ -22,6 +22,8 @@ pre-push:
       run: vendor/bin/phpunit --no-progress
     - name: PHPStan
       run: vendor/bin/phpstan analyse --no-progress --memory-limit=512M
+    - name: phpy
+      run: if command -v phpy >/dev/null; then bin/phpy; else echo "phpy fehlt, übersprungen"; fi
     - name: Code-Stil
       run: vendor/bin/php-cs-fixer check --show-progress=none
     - name: Templates

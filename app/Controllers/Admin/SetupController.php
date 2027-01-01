@@ -59,7 +59,7 @@ final class SetupController extends Controller
         if ($errors !== []) {
             return $this->mailPage($r, $input, $errors, 422);
         }
-        $error = $this->app->auth->checkPassword($r->post['current'] ?? '', $r->ip, $r->now, $this->secondFactor($r));
+        $error = $this->app->auth->checkPassword($r->post['current'] ?? '', $this->counter($r), $r->now, $this->secondFactor($r));
         if ($error !== null) {
             return $this->mailPage($r, $input, ['current' => $error], 422);
         }
@@ -105,7 +105,7 @@ final class SetupController extends Controller
     /** Das Backup enthält alles auf einmal: Passwort und zweiter Faktor, damit eine offene oder gestohlene Sitzung nicht reicht. */
     public function export(Request $r): Response
     {
-        $error = $this->app->auth->checkPassword($r->post['password'] ?? '', $r->ip, $r->now, $this->secondFactor($r));
+        $error = $this->app->auth->checkPassword($r->post['password'] ?? '', $this->counter($r), $r->now, $this->secondFactor($r));
         if ($error !== null) {
             return $this->exportPage($r, ['password' => $error], 422);
         }
@@ -135,7 +135,7 @@ final class SetupController extends Controller
         if ($file['tmp_name'] === '') {
             return $this->setupPage($r, ['backup' => Upload::failed()], 422);
         }
-        $error = $this->app->auth->checkPassword($r->post['backup_password'] ?? '', $r->ip, $r->now);
+        $error = $this->app->auth->checkPassword($r->post['backup_password'] ?? '', $this->counter($r), $r->now);
         if ($error !== null) {
             return $this->setupPage($r, ['backup_password' => $error], 422);
         }
@@ -158,7 +158,7 @@ final class SetupController extends Controller
         }
         $development = $update->isDevelopment(); // dort wird nur geprüft, nichts ersetzt
         $file = $r->files['update'] ?? null;
-        $error = $development ? null : $this->app->auth->checkPassword($r->post['password'] ?? '', $r->ip, $r->now);
+        $error = $development ? null : $this->app->auth->checkPassword($r->post['password'] ?? '', $this->counter($r), $r->now);
         if ($error !== null) {
             return $this->setupPage($r, ['update' => $error], 422);
         }

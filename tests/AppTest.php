@@ -1189,4 +1189,13 @@ final class AppTest extends TestCase
         $this->assertSame(1, substr_count($home, 'loading="eager"'));
         $this->assertSame(0, substr_count($home, 'loading="lazy"'));
     }
+
+    public function testLongSearchesAreCutToHundredCharacters(): void
+    {
+        $this->post('a', "title: Rhabarber\ndate: 2026-01-01");
+        $body = $this->app()->handle('GET', '/suche', 'q=' . urlencode(str_repeat('ä', 5000)))->body;
+
+        $this->assertStringContainsString('value="' . str_repeat('ä', 100) . '"', $body);
+        $this->assertStringContainsString('maxlength="100"', $body);
+    }
 }

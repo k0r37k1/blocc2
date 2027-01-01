@@ -64,6 +64,14 @@ final class DeployTest extends TestCase
         }
     }
 
+    public function testThePhpVersionAndTheKnownBrowserAreHandledByTheFrontController(): void
+    {
+        $index = $this->read('public/index.php');
+        $this->assertStringContainsString("header_remove('X-Powered-By')", $index);
+        $this->assertMatchesRegularExpression('#device: .*blocc2_device#', $index);
+        $this->assertStringContainsString("setcookie('blocc2_device'", $index);
+    }
+
     public function testHostsWithTheProjectFolderAsRootAreForwardedIntoPublic(): void
     {
         $htaccess = $this->read('.htaccess');

@@ -53,13 +53,8 @@ Newsletter und ein Plugin-System gibt es bewusst nicht.
 
 1. `blocc2_full.zip` entpacken und den **Inhalt** des Ordners `blocc2` auf den Webspace kopieren, auch die versteckte Datei `.htaccess`.
 2. Wenn möglich, das Webverzeichnis beim Hoster auf den Ordner `public` stellen. Sonst leitet die `.htaccess` dorthin weiter.
-3. `/admin` aufrufen und anmelden:
-
-   | Benutzername | Passwort |
-   |---|---|
-   | `admin` | `password` |
-
-4. Sofort den eigenen Login festlegen. Bis dahin kann sich jeder mit diesen Daten anmelden.
+3. `/admin` aufrufen. Dabei entsteht auf dem Webspace die Datei `storage/auth/erster-login.txt` mit einem zufälligen Passwort. Per FTP oder im Dateimanager öffnen und mit Benutzername `admin` und diesem Passwort anmelden.
+4. Den eigenen Login festlegen. Danach verschwindet die Datei.
 5. Unter **Setup → Mailversand** dein Postfach eintragen, damit „Passwort vergessen?“ und Warnungen zuverlässig ankommen. Beim Speichern kommt eine Testmail. Dort lässt sich auch die Zwei-Faktor-Authentifizierung einschalten.
 
 ## Konfiguration
@@ -127,7 +122,7 @@ Eigene Module sind wenige Zeilen PHP: [Anleitung mit Beispiel](modules/README.md
 - **Update:** Setup → Update nimmt `blocc2_update.zip`. Darin sind nur geänderte Dateien, deshalb keine veröffentlichte Version auslassen. Unechte oder unpassende Pakete werden abgelehnt.
 - **Von Hand:** Der Weg per FTP steht in [LIESMICH.txt](release/LIESMICH.txt).
 
-**Passwort weg und keine Mail?** Per FTP `storage/auth/admin.json` löschen. Dann gilt wieder `admin` / `password`, also gleich einen neuen Login festlegen.
+**Passwort weg und keine Mail?** Per FTP `storage/auth/admin.json` löschen. Dann `/admin` aufrufen und wie bei der Einrichtung mit dem Passwort aus `storage/auth/erster-login.txt` anmelden.
 
 ## Sicherheit
 
@@ -137,6 +132,7 @@ Die tägliche Prüfung startet mit dem ersten Besuch nach 24 Stunden, ein Cronjo
 - **`storage/zugangsdaten.txt`** ist ein Köder und öffnet nichts. Benutzt jemand das Login darin, bekommst du sofort eine Mail.
 - **Mails:** Warnungen zu Login, Backup, veränderten Dateien und Köder kommen immer. Mails zu neuen Fehlern und die Wochenübersicht der Angriffe lassen sich abschalten.
 - **Sperren:** Drei Angriffe in einer Stunde sperren die IP-Adresse für eine Stunde. Hinter einem Proxy wie Cloudflare wird nur protokolliert.
+- **Login:** Fünf Fehlversuche sperren die IP-Adresse für 15 Minuten. Ein Browser, in dem du schon angemeldet warst, zählt für sich, damit dich Fremde hinter einem Proxy nicht aussperren. Dafür setzt das Dashboard ein Cookie, Besucher des Blogs bekommen keins.
 - **Datenschutz:** IP-Adressen werden gekürzt gespeichert und nach 7 Tagen gelöscht. Erwähne das Protokoll in deiner Datenschutzerklärung.
 - **Grenzen:** Wer schon beliebigen Code auf dem Webspace ausführen kann, kann auch die Prüfung verändern. Das Passwort für den Mailversand muss Blocc 2 lesen können: Nimm dafür ein eigenes Postfach nur für das Blog.
 
@@ -155,7 +151,8 @@ bin/serve
 |---|---|
 | `bin/serve` | Blog auf <http://localhost:8080> starten |
 | `bin/build` | CSS bauen |
-| `bin/check` | Tests, PHPStan, Code-Stil und Template-Prüfung |
+| `bin/check` | Tests, PHPStan, phpy (falls installiert), Code-Stil und Template-Prüfung |
+| `bin/phpy` | Zweite Codeanalyse mit [DEVSENSE phpy](https://github.com/DEVSENSE/phpy) (`npm install -g phpy`) |
 | `vendor/bin/php-cs-fixer fix` | Code-Stil automatisch richten |
 | `npm ci --prefix e2e` | Browser-Tests einmalig installieren (Node und Chrome nötig) |
 | `npm test --prefix e2e` | Blog und Dashboard im Browser prüfen, mit Barrierefreiheit nach WCAG 2.2 AA |

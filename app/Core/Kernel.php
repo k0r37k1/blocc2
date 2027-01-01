@@ -93,9 +93,9 @@ final class Kernel
         $query = is_string($query) ? $query : '';
         $readOnly = in_array($method, ['GET', 'HEAD'], true);
 
-        // Eine Adresse, ein Ziel: „/blog/x/“ wird zu „/blog/x“. Führende Schrägstriche fallen weg, sonst wäre „//host/“ ein Weg aus der Seite hinaus.
+        // Eine Adresse, ein Ziel: „/blog/x/“ wird zu „/blog/x“. Führende Schrägstriche fallen weg, auch verkehrte (Browser lesen beide gleich), sonst wäre „//host/“ ein Weg aus der Seite hinaus.
         if ($readOnly && $path !== '/' && str_ends_with($path, '/')) {
-            return new Response(301, '', ['Location' => '/' . ltrim(rtrim($path, '/'), '/') . ($query === '' ? '' : "?$query")]);
+            return new Response(301, '', ['Location' => '/' . ltrim(rtrim($path, '/'), '/\\') . ($query === '' ? '' : "?$query")]);
         }
 
         // Die Suche hängt von der Anfrage ab (?q=…) und wird deshalb nie zwischengespeichert.

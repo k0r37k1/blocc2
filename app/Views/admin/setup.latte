@@ -19,7 +19,7 @@
 {/if}
 <section class="panel mt-6">
 	<h2 class="section-title">Login und Sicherheit</h2>
-	<p class="mt-1 text-sm">{if $totp === null}Es gilt noch der Login der Auslieferung (admin / password).{elseif $totp}Login mit Benutzername oder E-Mail, Passwort und Code aus der Authenticator-App.{else}Login mit Benutzername oder E-Mail und Passwort. Mit der Zwei-Faktor-Authentifizierung reicht ein gestohlenes Passwort allein nicht aus.{/if}</p>
+	<p class="mt-1 text-sm">{if $totp === null}Es gilt noch der erste Login aus der Datei storage/auth/erster-login.txt.{elseif $totp}Login mit Benutzername oder E-Mail, Passwort und Code aus der Authenticator-App.{else}Login mit Benutzername oder E-Mail und Passwort. Mit der Zwei-Faktor-Authentifizierung reicht ein gestohlenes Passwort allein nicht aus.{/if}</p>
 	<p class="mt-4 flex flex-wrap gap-2">{if $totp === null}<a href="/admin/start" class="btn btn-secondary btn-sm">Eigenen Login festlegen</a>{else}<a href="/admin/identity" class="btn btn-secondary btn-sm">Benutzername und E-Mail ändern</a><a href="/admin/password" class="btn btn-secondary btn-sm">Passwort ändern</a><a href="/admin/totp" class="btn btn-secondary btn-sm">Zwei-Faktor-Authentifizierung {$totp ? 'ausschalten' : 'einrichten'}</a>{/if}</p>
 </section>
 

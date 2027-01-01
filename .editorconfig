@@ -26,3 +26,21 @@ insert_final_newline = unset
 trim_trailing_whitespace = unset
 indent_style = unset
 indent_size = unset
+
+# DEVSENSE phpy (bin/phpy) und PHP Tools: alle Regeln an, Ausnahmen nur einzeln und mit Grund
+[*.php]
+php_diagnostic = true
+# „\strlen()“ statt „strlen()“: nur Tempo, kein Fehler
+php_diagnostic_php6616 = false
+
+[{app/Core/Hooks.php,app/Core/Modules.php,app/Core/PageCache.php,app/Models/Security.php}]
+# hält „$this->clock === null“ bei ?Closure und $entry (kommt per Referenz) fälschlich für immer falsch
+php_diagnostic_php6617 = false
+
+[{modules/_beispiel/module.php,app/Views/Markdown.php}]
+# Parameter, die eine Schnittstelle vorgibt oder die Vorlage erklärt
+php_diagnostic_php0421 = false
+
+[public/index.php]
+# Grenze von phpy („zu viele Typen“), kein Fund
+php_diagnostic_php6613 = false

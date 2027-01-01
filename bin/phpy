@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# DEVSENSE-Codeanalyse (npm install -g phpy) für app, public, modules und bin: findet Programmierfehler, die auch Sicherheitslücken sein können.
+# phpy ignoriert --exclude und Pfadangaben, prüft mit relativem --root nichts und endet immer mit 0: Deshalb wird hier gefiltert und gezählt.
+# Welche Hinweise abgeschaltet sind, steht in .editorconfig.
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+command -v phpy >/dev/null || { echo "phpy fehlt: npm install -g phpy" >&2; exit 2; }
+
+# Gegenprobe: Meldet phpy einen sicheren Fehler nicht, wäre „keine Funde“ wertlos.
+PROBE="$(mktemp -d)"
+trap 'rm -rf "$PROBE"' EXIT
+echo '<?php blocc_gibt_es_nicht();' > "$PROBE/probe.php"
+phpy --check --root "$PROBE" 2>/dev/null | grep -q 'blocc_gibt_es_nicht' || { echo "phpy arbeitet nicht richtig: Die Gegenprobe wurde nicht erkannt." >&2; exit 2; }
+
+# Liest „void|null“ im Kommentar von Hooks falsch; diese Regel lässt sich in .editorconfig nicht abschalten.
+FALSE_ALARM="^public/index\.php\([0-9, ]+\): Callable return type 'void' is incompatible\. Expected 'null'\.$"
+ALL="$(phpy --check --root "$ROOT" 2>/dev/null)"
+FOUND="$(awk -v root="file://$ROOT/" '{ at = index($0, root); if (at) { line = substr($0, at + length(root)); if (line ~ /^(app|public|modules|bin)\//) print line } }' <<< "$ALL" | sort -u | grep -vE "$FALSE_ALARM" || true)"
+[ -z "$FOUND" ] || { echo "$FOUND"; echo "phpy: $(wc -l <<< "$FOUND" | tr -d ' ') Funde"; exit 1; }
+echo "phpy: keine Funde"

@@ -3,7 +3,7 @@
 {block content}
 <div class="panel mx-auto mt-10 max-w-sm">
 	<h1 class="page-title">Neues Passwort</h1>
-	<p class="page-lead">Gibt es den Login, ist jetzt ein Code per Mail unterwegs. Er gilt 15 Minuten. Schau auch im Spam-Ordner nach.</p>
+	<p class="page-lead">Gibt es den Login, ist jetzt ein Code per Mail unterwegs. Er gilt 15 Minuten, auch wenn danach noch einer kommt. Schau auch im Spam-Ordner nach.</p>
 	{if $errors !== []}{include errors $errors}{/if}
 	<form method="post" action="/admin/reset" class="mt-6 space-y-6">
 		<input type="hidden" name="csrf" value="{$csrf}">

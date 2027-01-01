@@ -5,6 +5,7 @@
 	<h1 class="page-title">Login</h1>
 	{if $reset}{include saved text: 'Das neue Passwort gilt. Du kannst dich jetzt anmelden.'}{/if}
 	{if $expired}{include errors ['Deine Sitzung ist abgelaufen, es wurde nichts gespeichert. Text aus dem Editor liegt noch in diesem Browser: Melde dich an und öffne den Beitrag noch einmal.']}{/if}
+	{if $first}<p class="page-lead">Erster Login: Der Benutzername ist <strong>admin</strong>. Das Passwort steht auf deinem Webspace in der Datei <code class="break-words">storage/auth/erster-login.txt</code>. Öffne sie per FTP oder im Dateimanager deines Hosters.</p>{/if}
 	{if $error !== ''}{include errors [$error]}{/if}
 	<form method="post" action="/admin/login" class="mt-6 space-y-6">
 		<input type="hidden" name="csrf" value="{$csrf}">
@@ -13,6 +14,6 @@
 		{if $needsCode}{include secondFactor}{/if}
 		<button type="submit" class="btn btn-primary w-full">{icon('key-round', 'size-4')}Anmelden</button>
 	</form>
-	<p class="mt-4 text-sm"><a href="/admin/forgot" class="link">Passwort vergessen?</a></p>
+	<p n:if="!$first" class="mt-4 text-sm"><a href="/admin/forgot" class="link">Passwort vergessen?</a></p>
 </div>
 {/block}

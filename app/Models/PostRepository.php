@@ -196,7 +196,7 @@ final class PostRepository
                     return false;
                 }
                 $tokens ??= array_unique(preg_split('/[^\p{L}\p{N}]+/u', $haystack, -1, PREG_SPLIT_NO_EMPTY) ?: []);
-                if (array_filter($tokens, fn(string $t): bool => self::near($word, $t)) === []) {
+                if (!array_any($tokens, fn(string $t): bool => self::near($word, $t))) { // hört beim ersten Treffer auf
                     return false;
                 }
             }
